@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { CaretRight, List as MenuIcon, Sparkle } from '@phosphor-icons/react'
+import { CaretRight, Sparkle } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, qs, type Dashboard, type Page as Paged, type Settings, type Txn } from '../api'
@@ -26,14 +26,7 @@ export default function Home() {
   const t = d.totals
   const showInvest = settings.data?.showInvestmentsOnHome ?? true
 
-  const header = (
-    <header className="flex items-center justify-between pt-1">
-      <h1 className="text-heading font-bold tracking-[-0.02em]">Home</h1>
-      <Link to="/more" aria-label="Menu" className="pressable flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 lg:hidden">
-        <MenuIcon size={20} />
-      </Link>
-    </header>
-  )
+  const header = <h1 className="pt-1 text-heading font-bold tracking-[-0.02em]">Home</h1>
 
   if (d.accounts.length === 0) {
     return (

@@ -116,7 +116,7 @@ Review or remove anything learned under **Settings → What it learned**.
 
 Supported: Canara Bank account (e-Pass Sheet), Axis Bank savings account, Axis Bank credit card, HDFC Bank credit card.
 
-- **Upload** a PDF under *Menu → Import a statement* (or *Statements → Import*), with its password if it has one. Tick *Remember* and that account's statements open without asking next time.
+- **Upload** a PDF under *More → Statements → Import*, with its password if it has one. Tick *Remember* and that account's statements open without asking next time.
 - **By email:** statement emails with a PDF are saved under *Statements* and read automatically with the remembered passwords. If none opens it, the statement shows *Unlock* and Home says it needs a password. Once one is unlocked and imported, other locked statements are retried.
 - **Review first.** Nothing is saved until you confirm. Each line is one of:
   - *Already recorded*: matched by reference number, or by amount plus time (or date). The import fills in what the alert lacked: the payee, the real time, the reference, or the exact rupee amount of a foreign spend.

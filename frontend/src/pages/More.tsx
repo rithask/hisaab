@@ -11,7 +11,7 @@ export default function More() {
   const s = useQuery({ queryKey: ['settings'], queryFn: () => api<S>('/settings') })
   return (
     <Page>
-      <PageHeader back title="Menu" />
+      <PageHeader title="More" />
       <div className="surface flex items-center gap-4 rounded-card p-4">
         <Avatar name={s.data?.ownerName ?? 'Me'} size={56} />
         <div className="min-w-0 flex-1">

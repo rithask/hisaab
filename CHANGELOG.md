@@ -10,6 +10,10 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- **A new tab bar on phones**: a capsule floating just above the bottom of the screen, as on iPhone, with a pill
+  that glides to the tab you're on and the round **+** (add a transaction) beside it on every page. On an account's
+  activity, **+** starts on that account. A new **More** tab (Accounts & cards, Insights, Repeating, Budgets,
+  Statements, Settings) replaces the menu button on Home.
 - **Small buttons are easier to tap**: every button, chip and switch now takes taps across at least 44 × 44 points,
   Apple's minimum, without looking any bigger.
 
