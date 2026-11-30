@@ -10,6 +10,8 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- **Splitting a payment you already have** opens in its own short window over the payment, instead of squeezing
+  into the list under More. A saved split shows with a plain **Edit** link.
 - **Windows open the iPhone way.** A form has **Cancel** at the top left instead of "‹ Back" (its Save button
   stays at the bottom), something you only look at, such as a transaction, has **Done** at the top right, and a
   short choice, such as "To which account?", "Who paid you back?" or a date, rises from the bottom only as tall

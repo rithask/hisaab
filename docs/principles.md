@@ -42,8 +42,8 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
    anything that doesn't help answer it.
 2. **Mobile-first, good on desktop.** Design for a 390px-wide phone first: bottom tab bar, thumb-sized targets
    (44px or more), and sheets (`Sheet`) as on iPhone: a form fills the screen with Cancel at the top and Save at the
-   bottom, something only to look at (`view`) fills it with Done, and a short choice (`half`) rises only as tall as
-   it needs. On wide screens the same pages get a sidebar and two columns, and sheets are centred dialogs. Nothing
+   bottom, something only to look at (`view`) fills it with Done, and a short choice or short form (`half`) rises
+   only as tall as it needs. On wide screens the same pages get a sidebar and two columns, and sheets are centred dialogs. Nothing
    is desktop-only.
 3. **Colour means something, or it isn't there.** Green = money in or good, red = money out or a problem,
    amber = needs attention soon, blue = tappable. Everything else is three greys of ink (`--ink`, `--ink-2`,

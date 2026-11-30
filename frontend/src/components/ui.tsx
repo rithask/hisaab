@@ -290,7 +290,7 @@ const openSheets: object[] = []
  * A window over the page: a centred dialog on wide screens. On phones, as on iPhone:
  * - a form fills the screen, with Cancel at the top left (its Save stays at the bottom, under the thumb);
  * - something only to look at (`view`) fills the screen, with Done at the top right;
- * - a short choice (`half`) rises from the bottom only as tall as it needs, over the dimmed page.
+ * - a short choice or short form (`half`) rises from the bottom only as tall as it needs, over the dimmed page.
  * Escape, Cancel, Done and a tap on the dimmed page close it.
  */
 export function Sheet({ open, onClose, title, children, half, view }: { open: boolean; onClose: () => void; title: string; children: ReactNode; half?: boolean; view?: boolean }) {

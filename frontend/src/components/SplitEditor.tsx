@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { Users } from '@phosphor-icons/react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { api, type Split, type Txn } from '../api'
 import { money } from '../format'
 import { useMoneyMutation, usePeople } from '../hooks'
 import { NOT_SHARED, outcomeOf, rememberShared, SharedPicker, type Shared } from './SharedPicker'
-import { Button, ErrorText, MoreRow } from './ui'
+import { Button, ErrorText, MoreRow, Sheet, TextButton } from './ui'
 
 /**
- * Splitting a payment I made, after it's recorded: the same picker as when adding one, with "Paid by" left out
- * (it came from my account). Leaving only me in it removes the split.
+ * Splitting a payment I made, after it's recorded: the same picker as when adding one, in a half sheet over the
+ * payment, with "Paid by" left out (it came from my account). Leaving only me in it removes the split.
  * @param part "linked": only an existing split; "ask": only the offer to split (under More).
  */
 export function SplitEditor({ txn, part }: { txn: Txn; part: 'linked' | 'ask' }) {
@@ -18,17 +18,8 @@ export function SplitEditor({ txn, part }: { txn: Txn; part: 'linked' | 'ask' })
   const [editing, setEditing] = useState(false)
   const [shared, setShared] = useState<Shared>(NOT_SHARED)
 
-  // Start from the split as saved; amounts as they came out, whichever way they were entered.
-  useEffect(() => {
-    const s = split.data
-    if (!s || s.shares.length === 0) return setShared(NOT_SHARED)
-    setShared({
-      payer: 'me',
-      members: [...(s.myShare > 0 ? (['me'] as const) : []), ...s.shares.map((x) => x.personId)],
-      custom: s.shares[0].method !== 'EQUAL',
-      amounts: Object.fromEntries(s.shares.map((x) => [x.personId, String(x.amount)])),
-    })
-  }, [split.data])
+  // Each time it opens, it starts from the split as saved.
+  const edit = () => (setShared(split.data ? sharedFrom(split.data) : NOT_SHARED), setEditing(true))
 
   const outcome = outcomeOf(txn.amount, shared)
   const save = useMoneyMutation(
@@ -43,29 +34,24 @@ export function SplitEditor({ txn, part }: { txn: Txn; part: 'linked' | 'ask' })
     () => (rememberShared(shared), setEditing(false)),
   )
 
-  const has = (split.data?.shares.length ?? 0) > 0
-  if (!split.data || (part === 'linked' ? !has : has)) return null
-  if (!editing && !has)
-    return (
-      <MoreRow icon={Users} onClick={() => setEditing(true)}>
-        Split with friends
-      </MoreRow>
-    )
-  if (!editing) {
-    const s = split.data
-    return (
-      <div className="rounded-box bg-surface-2 p-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-body font-semibold">{s.shares.length > 0 && s.myShare === 0 ? 'Money you lent' : 'Split with others'}</p>
-            {!s?.shares.length && <p className="ink-2 text-caption">Paid for a group? Track who owes you.</p>}
-            {s.shares.length > 0 && s.myShare === 0 && <p className="ink-2 text-caption">Not counted as your spending.</p>}
+  const s = split.data
+  const has = (s?.shares.length ?? 0) > 0
+  if (!s || (part === 'linked' ? !has : has)) return null
+  const lent = has && s.myShare === 0
+
+  return (
+    <>
+      {has ? (
+        <div className="rounded-box bg-surface-2 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-body font-semibold">{lent ? 'Money you lent' : 'Split with others'}</p>
+              {lent && <p className="ink-2 text-caption">Not counted as your spending.</p>}
+            </div>
+            <TextButton className="text-label" onClick={edit}>
+              Edit
+            </TextButton>
           </div>
-          <Button variant="primary" size="sm" onClick={() => setEditing(true)}>
-            {s?.shares.length ? 'Edit' : 'Split'}
-          </Button>
-        </div>
-        {s && s.shares.length > 0 && (
           <div className="mt-3 space-y-2 text-label">
             {s.shares.map((x) => (
               <div key={x.id} className="flex items-center justify-between">
@@ -78,23 +64,32 @@ export function SplitEditor({ txn, part }: { txn: Txn; part: 'linked' | 'ask' })
               <span className="tabular">{money(s.myShare)}</span>
             </div>
           </div>
-        )}
-      </div>
-    )
-  }
-
-  return (
-    <div className="anim-pop space-y-3">
-      <SharedPicker total={txn.amount} value={shared} onChange={setShared} people={people.data ?? []} fixedPayer />
-      <ErrorText error={save.error} />
-      <div className="flex gap-2">
-        <Button variant="secondary" className="flex-1" onClick={() => setEditing(false)}>
-          Cancel
-        </Button>
-        <Button className="flex-1" onClick={() => save.mutate(undefined)} disabled={save.isPending || !!outcome.problem}>
-          {outcome.kind === 'none' && (split.data?.shares.length ?? 0) > 0 ? 'Remove split' : 'Save split'}
-        </Button>
-      </div>
-    </div>
+        </div>
+      ) : (
+        <MoreRow icon={Users} onClick={edit}>
+          Split with friends
+        </MoreRow>
+      )}
+      <Sheet half open={editing} onClose={() => setEditing(false)} title={`Split ${money(txn.amount)}`}>
+        <SharedPicker total={txn.amount} value={shared} onChange={setShared} people={people.data ?? []} fixedPayer />
+        <div className="space-y-3 pt-6">
+          <ErrorText error={save.error} />
+          <Button className="w-full" onClick={() => save.mutate(undefined)} disabled={save.isPending || !!outcome.problem}>
+            {outcome.kind === 'none' && has ? 'Remove split' : 'Save split'}
+          </Button>
+        </div>
+      </Sheet>
+    </>
   )
+}
+
+/** A saved split as the picker shows it; amounts as they came out, whichever way they were entered. */
+function sharedFrom(s: Split): Shared {
+  if (s.shares.length === 0) return NOT_SHARED
+  return {
+    payer: 'me',
+    members: [...(s.myShare > 0 ? (['me'] as const) : []), ...s.shares.map((x) => x.personId)],
+    custom: s.shares[0].method !== 'EQUAL',
+    amounts: Object.fromEntries(s.shares.map((x) => [x.personId, String(x.amount)])),
+  }
 }
