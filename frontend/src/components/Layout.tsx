@@ -40,21 +40,22 @@ const tabs = [...main, more]
 export const shown = (i: (typeof secondary)[number], f: Partial<Record<Feature, boolean>> | undefined) => !i.feature || f?.[i.feature] !== false
 
 /**
- * Phones: content on top, and floating over its bottom the tab bar (a capsule that only switches sections) with
- * the round Add button beside it, as on iPhone.
+ * Phones: content on top, and floating over its bottom the tab bar (a capsule that only switches sections), as on
+ * iPhone; on Home, the round Add button floats above it.
  * Wide screens: a fixed sidebar with every section and Add, and the content in a readable column.
  */
 export default function Layout() {
-  const { pathname, search } = useLocation()
+  const { pathname } = useLocation()
   // The home-screen shortcut "Add transaction" opens /?add.
-  const [adding, setAdding] = useState<{ accountId?: number } | null>(() => (new URLSearchParams(window.location.search).has('add') ? {} : null))
+  const [adding, setAdding] = useState(() => new URLSearchParams(window.location.search).has('add'))
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has('add')) window.history.replaceState(null, '', window.location.pathname)
   }, [])
   const online = useOnline()
-  // Adding from an account's activity starts on that account.
-  const shownAccount = pathname === '/transactions' ? Number(new URLSearchParams(search).get('accountId')) || undefined : undefined
-  const add = () => setAdding({ accountId: shownAccount })
+  const add = () => setAdding(true)
+  // On phones Add is offered on Home only, and steps aside while the page is being scrolled down.
+  const scrollingDown = useScrollingDown(pathname)
+  const offerAdd = pathname === '/' && !scrollingDown
   const settings = useSettings()
   const rest = secondary.filter((i) => settings.data && shown(i, settings.data.features))
 
@@ -93,23 +94,47 @@ export default function Layout() {
         </Suspense>
       </main>
 
-      {/* Tab bar and Add (phones and tablets), floating just above the home indicator */}
+      {/* Phones and tablets, floating just above the home indicator: Add (on Home) over the tab bar */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 pb-[max(calc(env(safe-area-inset-bottom)_-_0.5rem),0.75rem)] lg:hidden">
-        <div className="mx-auto flex max-w-2xl items-center gap-2 px-3 sm:px-5">
-          <nav aria-label="Main" className="glass pointer-events-auto flex h-16 min-w-0 flex-1 rounded-full border border-line p-1 shadow-[var(--shadow-float)]">
+        <div className="mx-auto max-w-2xl px-3 sm:px-5">
+          {/* the screen's main action, in solid blue so it stands out from the glass bar in either theme */}
+          <div inert={!offerAdd} className={cx('mb-3 flex justify-end transition-[opacity,transform] duration-base ease-standard', !offerAdd && 'translate-y-4 scale-90 opacity-0')}>
+            <button onClick={add} aria-label="Add transaction" className={cx('pressable accent-solid flex h-14 w-14 items-center justify-center rounded-full shadow-[var(--shadow-float)]', offerAdd && 'pointer-events-auto')}>
+              <Plus size={26} weight="bold" />
+            </button>
+          </div>
+          <nav aria-label="Main" className="glass pointer-events-auto flex h-16 rounded-full border border-line p-1 shadow-[var(--shadow-float)]">
             {tabs.map((i) => (
               <TabLink key={i.to} item={i} on={i.match(pathname)} />
             ))}
           </nav>
-          <button onClick={add} aria-label="Add transaction" className="pressable accent-fill pointer-events-auto flex h-16 w-16 shrink-0 items-center justify-center rounded-full shadow-[var(--shadow-float)]">
-            <Plus size={24} weight="bold" />
-          </button>
         </div>
       </div>
 
-      <AddTxnSheet open={!!adding} onClose={() => setAdding(null)} defaultAccountId={adding?.accountId} />
+      <AddTxnSheet open={adding} onClose={() => setAdding(false)} />
     </div>
   )
+}
+
+/**
+ * Whether the page is being scrolled down: from a downward scroll away from the top until any scroll up.
+ * Starts over on each page.
+ */
+function useScrollingDown(page: string) {
+  const [down, setDown] = useState(false)
+  useEffect(() => {
+    setDown(false)
+    let last = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      if (Math.abs(y - last) < 8) return // a finger's jitter isn't a direction
+      setDown(y > last && y > 80)
+      last = y
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [page])
+  return down
 }
 
 /** A section in the tab bar: a pill marks the one you're in, and glides to the next one you open. */

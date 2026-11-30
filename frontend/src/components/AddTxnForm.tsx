@@ -9,10 +9,10 @@ import { BalanceChange } from './PaidBy'
 import { NOT_SHARED, outcomeOf, rememberShared, SharedPicker, type Outcome, type Shared } from './SharedPicker'
 import { Button, cx, Dropdown, ErrorText, Input, pill, Segmented, Sheet, Fold, type DropdownOption } from './ui'
 
-export function AddTxnSheet({ open, onClose, defaultAccountId }: { open: boolean; onClose: () => void; defaultAccountId?: number }) {
+export function AddTxnSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Sheet open={open} onClose={onClose} title="Add transaction" compact>
-      {open && <AddTxnForm onClose={onClose} defaultAccountId={defaultAccountId} />}
+      {open && <AddTxnForm onClose={onClose} />}
     </Sheet>
   )
 }
@@ -26,12 +26,12 @@ type Kind = 'DEBIT' | 'CREDIT' | 'TRANSFER'
  * date and time picker); a recent payee fills them from last time. The rare extras (shared with people, a note)
  * are chips that each open their own few fields. It all fits on a phone screen without scrolling.
  */
-function AddTxnForm({ onClose, defaultAccountId }: { onClose: () => void; defaultAccountId?: number }) {
+function AddTxnForm({ onClose }: { onClose: () => void }) {
   const accounts = useAccounts()
   const cats = useCategories()
   const recent = useQuery({ queryKey: ['transactions', 'payees'], queryFn: () => api<{ items: Txn[] }>('/transactions?size=40') })
   const [direction, setDirection] = useState<'DEBIT' | 'CREDIT'>('DEBIT')
-  const [accountId, setAccountId] = useState<number | ''>(defaultAccountId ?? '')
+  const [accountId, setAccountId] = useState<number | ''>('')
   const [amount, setAmount] = useState('')
   const [currency, setCurrency] = useState('INR')
   const [counterparty, setCounterparty] = useState('')
@@ -42,7 +42,7 @@ function AddTxnForm({ onClose, defaultAccountId }: { onClose: () => void; defaul
   const payeeRef = useRef<HTMLInputElement>(null)
   const [transfer, setTransfer] = useState(false)
   // Once I pick an account myself (or a payee picks it), the default stops following the direction.
-  const [accountPicked, setAccountPicked] = useState(defaultAccountId != null)
+  const [accountPicked, setAccountPicked] = useState(false)
   const [noting, setNoting] = useState(false)
   // Shared with people: who paid (me or a friend) and who it's split between; one control for all of it.
   const people = usePeople()
@@ -100,7 +100,7 @@ function AddTxnForm({ onClose, defaultAccountId }: { onClose: () => void; defaul
   const pickPayee = (t: Txn) => {
     setCounterparty(t.counterparty!)
     if (t.category) setCategoryId(t.category.id)
-    if (t.account && active.some((a) => a.id === t.account!.id) && defaultAccountId == null) (setAccountId(t.account.id), setAccountPicked(true))
+    if (t.account && active.some((a) => a.id === t.account!.id)) (setAccountId(t.account.id), setAccountPicked(true))
   }
   // A transfer is money moved out of the chosen account into another of mine: not spending, so no category or sharing.
   const switchKind = (k: Kind) => {
