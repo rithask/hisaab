@@ -12,8 +12,9 @@ must do when upgrading (marked **Upgrade:**).
 ### Changed
 - **A new tab bar on phones**: a capsule floating just above the bottom of the screen, as on iPhone, with a pill
   that glides to the tab you're on and the round **+** (add a transaction) beside it on every page. On an account's
-  activity, **+** starts on that account. A new **More** tab (Accounts & cards, Insights, Repeating, Budgets,
-  Statements, Settings) replaces the menu button on Home.
+  activity, **+** starts on that account. The tabs are Home, Activity, Splits and **More**, which replaces the menu
+  button on Home and lists everything else: **Investments** (no longer a tab of its own), Accounts & cards,
+  Insights, Repeating, Budgets, Statements and Settings.
 - **Back buttons name where they go** ("‹ More", "‹ Settings", "‹ Home") instead of a plain "‹ Back".
 - **Small buttons are easier to tap**: every button, chip and switch now takes taps across at least 44 × 44 points,
   Apple's minimum, without looking any bigger.

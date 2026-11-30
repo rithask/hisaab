@@ -28,7 +28,7 @@ export function GeneralSection() {
       <Section title="Home">
         <Card className="p-4">
           <Toggle checked={s.data?.showInvestmentsOnHome ?? true} onChange={(v) => homeOpt.mutate(v)} label="Show investments on Home" />
-          <p className="ink-2 mt-1 text-small">When off, Home's net worth leaves out stocks and funds. They're still on the Invest tab.</p>
+          <p className="ink-2 mt-1 text-small">When off, Home's net worth leaves out stocks and funds. They're still under More → Investments.</p>
         </Card>
       </Section>
 

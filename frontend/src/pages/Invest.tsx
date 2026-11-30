@@ -3,7 +3,7 @@ import { ArrowsClockwise, ChartLineUp, PiggyBank, Plus, Trash, UploadSimple } fr
 import { useRef, useState } from 'react'
 import { api, type Holding, type MfScheme, type Portfolio } from '../api'
 import { AllocationBar } from '../components/charts'
-import { Badge, Button, Card, Confirm, cx, Empty, ErrorText, Field, IconButton, Input, List, Notice, PageHeader, PageSkeleton, Section, Segmented, Sheet, Page, BigMoney, IconBadge } from '../components/ui'
+import { Badge, Button, Card, Confirm, cx, Empty, ErrorText, Field, IconButton, Input, List, Notice, PageHeader, PageSkeleton, Section, Segmented, Sheet, Page, BigMoney, IconBadge, MORE } from '../components/ui'
 import { dateTime, money, money0, percent } from '../format'
 import { useMoneyMutation } from '../hooks'
 
@@ -34,6 +34,7 @@ export default function Invest() {
   return (
     <Page>
       <PageHeader
+        back={MORE}
         title="Investments"
         action={<IconButton icon={ArrowsClockwise} label={refresh.isPending ? 'Refreshing…' : 'Refresh prices'} onClick={() => refresh.mutate(undefined)} disabled={refresh.isPending} spinning={refresh.isPending} />}
       />

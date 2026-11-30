@@ -15,7 +15,6 @@ const main: Item[] = [
   { to: '/', label: 'Home', icon: House, match: (p) => p === '/' },
   { to: '/transactions', label: 'Activity', icon: ArrowsLeftRight, match: (p) => p.startsWith('/transactions') },
   { to: '/people', label: 'Splits', icon: Users, match: (p) => p.startsWith('/people') },
-  { to: '/invest', label: 'Invest', icon: ChartLineUp, match: (p) => p.startsWith('/invest') },
 ]
 
 /**
@@ -24,6 +23,7 @@ const main: Item[] = [
  * categories and messages from Settings). Optional features hide when switched off.
  */
 export const secondary: (Item & { hint: string })[] = [
+  { to: '/invest', label: 'Investments', hint: 'Stocks and funds, value and returns', icon: ChartLineUp, match: (p) => p.startsWith('/invest') },
   { to: '/accounts', label: 'Accounts & cards', hint: 'Balances, limits, due dates', icon: Bank, match: (p) => p.startsWith('/accounts') },
   { to: '/reports', label: 'Insights', hint: 'Where money goes and comes from', icon: ChartBar, match: (p) => p.startsWith('/reports') },
   { to: '/repeating', label: 'Repeating', hint: 'Bills and subscriptions', icon: Repeat, match: (p) => ['/repeating', '/bills', '/subscriptions'].some((x) => p.startsWith(x)) },
@@ -117,8 +117,8 @@ function TabLink({ item: { to, label, icon: Icon }, on }: { item: Item; on: bool
   return (
     <NavLink to={to} className={cx('relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full transition-[color,opacity] duration-quick active:opacity-60', on ? 'text-ink' : 'text-ink-2 hover:text-ink')}>
       {on && <motion.span layoutId="tab-pill" transition={MOVE} className="absolute inset-0 rounded-full bg-press" />}
-      <Icon size={22} weight={on ? 'fill' : 'regular'} className="relative" />
-      <span className="relative text-micro font-medium">{label}</span>
+      <Icon size={26} weight={on ? 'fill' : 'regular'} className="relative" />
+      <span className="relative text-caption font-medium">{label}</span>
     </NavLink>
   )
 }

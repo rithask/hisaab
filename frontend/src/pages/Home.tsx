@@ -45,7 +45,7 @@ export default function Home() {
 
   const prev = d.trend.find((m) => m.month === shiftMonth(month, -1))
   const have = t.cash - t.cardOutstanding
-  // Settings → General: investments can be left out of Home's net worth (they stay on the Invest tab).
+  // Settings → General: investments can be left out of Home's net worth (they stay under Investments).
   const worth = showInvest ? t.netWorth : t.netWorth - t.investments
 
   return (
