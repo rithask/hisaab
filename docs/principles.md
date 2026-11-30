@@ -60,8 +60,8 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
    control drawn smaller than 44px also gets `tap`, which makes it take taps across 44 × 44 without looking bigger.
 7. **Plain language.** Write like a helpful person: "No backup in the last 2 days", not "Backup job status:
    STALE". Sentence case. Indian number format (`₹1,50,000`, "₹1.25 lakh"). Say what to do next.
-8. **Icons:** Phosphor (`@phosphor-icons/react`), regular weight, 20px in rows. **Font:** Inter. **Numbers:**
-   `tabular` so columns line up.
+8. **Icons:** Phosphor (`@phosphor-icons/react`), regular weight, 20px in rows. **Font:** the system font (San
+   Francisco on Apple devices), so nothing is downloaded. **Numbers:** `tabular` so columns line up.
 9. **Light and dark.** Every colour is a CSS variable with a dark value. Check both.
 10. **Empty, loading and error states are part of the design.** Skeletons while loading (`PageSkeleton`), a
     friendly `Empty` with a next step, and errors shown where they happened (`ErrorText`).
@@ -74,7 +74,7 @@ If something truly needs a new one, add it there, with a comment saying what it'
 
 | | Values |
 |---|---|
-| **Text** | `text-micro` 11 (badges) · `text-caption` 12 (notes, timestamps, tab labels) · `text-small` 13 (second line of a row, hints) · `text-label` 14 (buttons, chips) · `text-body` 15 (row titles, normal text) · `text-input` 16 (fields; less makes iPhone Safari zoom in) · `text-title` 17 · `text-subheading` 20 · `text-heading` 28 (page titles) · `text-display-sm` / `text-display` / `text-display-lg` 40 / 56 / 72 (big amounts only) |
+| **Text** | `text-micro` 11 (badges) · `text-caption` 12 (notes, timestamps, tab labels) · `text-small` 13 (second line of a row, hints) · `text-label` 14 (buttons, chips) · `text-body` 16 (row titles, normal text) · `text-input` 16 (fields; less makes iPhone Safari zoom in) · `text-title` 17 · `text-subheading` 20 · `text-heading` 28 (page titles) · `text-display-sm` / `text-display` / `text-display-lg` 40 / 56 / 72 (big amounts only) |
 | **Corners** | `rounded-field` 12 (inputs, selects) · `rounded-box` 16 (boxes inside cards) · `rounded-card` 20 (cards, lists) · `rounded-dialog` 24 · `rounded-full` (buttons, chips, badges, icons) |
 | **Colour** | Ink: `text-ink`, `text-ink-2`, `text-ink-3`. Surfaces: `bg-bg`, `bg-surface`, `bg-surface-2`, `border-line`, `border-line-strong`. Meaning: `positive`, `negative`, `attention`, `accent` as text, background or border colours, and `tint-positive` … `tint-accent` (and `tint-neutral`) for a soft wash with the colour on it; `accent-solid` (solid blue, white on it) only for a screen's one main action (Add on Home). Components take a `tone` with the same names. |
 | **Motion** | `duration-quick` 120ms (press feedback, colour changes) · `duration-base` 180ms (things appearing) · the `MOVE` spring, 250ms (things moving: switches, tabs). One easing, `ease-standard`. In code, use the presets in `motion.ts`. |

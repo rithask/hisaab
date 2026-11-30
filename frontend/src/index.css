@@ -1,22 +1,22 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
 
 /* ---- Design system ------------------------------------------------------------------------------
    The only sizes, corners, colours and timings screens use (docs/principles.md §2). Each is a Tailwind class:
    text-small, rounded-card, text-negative, bg-attention/15, duration-quick … Don't add one-off values. */
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  /* the device's own font: San Francisco on iPhone and Mac, Roboto on Android, Segoe UI on Windows. Nothing to load. */
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
   /* Type scale */
-  --text-micro: 11px; /* badges, tab bar labels */
+  --text-micro: 11px; /* badges */
   --text-micro--line-height: 1.35;
-  --text-caption: 12px; /* notes under fields, timestamps */
+  --text-caption: 12px; /* notes under fields, timestamps, tab bar labels */
   --text-caption--line-height: 1.4;
   --text-small: 13px; /* second line of a row, hints */
   --text-small--line-height: 1.4;
   --text-label: 14px; /* buttons, chips */
   --text-label--line-height: 1.4;
-  --text-body: 15px; /* row titles, normal text */
+  --text-body: 16px; /* row titles, normal text */
   --text-body--line-height: 1.45;
   --text-input: 16px; /* fields: 16px or more, or iPhone Safari zooms in when one is tapped */
   --text-input--line-height: 1.4;
@@ -168,7 +168,6 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
-  font-feature-settings: "cv11", "ss01";
 }
 
 ::selection {
