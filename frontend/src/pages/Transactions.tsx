@@ -6,9 +6,11 @@ import { api, qs, type Page as Paged, type Txn } from '../api'
 import TxnRow from '../components/TxnRow'
 import TxnSheet from '../components/TxnSheet'
 import { DatePicker } from '../components/DatePicker'
-import { Button, Chip, cx, Empty, Field, Input, List, Segmented, Sheet, Skeleton, Page, Rise, Toggle, FieldLabel } from '../components/ui'
+import { accountOptions, categoryOptions } from '../components/options'
+import { Button, Chip, cx, Dropdown, Empty, Field, Input, List, Segmented, Sheet, Skeleton, Page, Rise, Toggle, FieldLabel, type DropdownOption } from '../components/ui'
 import { dateLabel, dayKey, money, money0, ymd, zonedInstant } from '../format'
 import { useAccounts, useCategories } from '../hooks'
+import { categoryIcon } from '../icons'
 
 export default function Transactions() {
   const [params, setParams] = useSearchParams()
@@ -156,7 +158,7 @@ export default function Transactions() {
         )}
         {!list.isLoading && groups.length === 0 && (
           <Empty icon={Receipt} title="No transactions">
-            Try clearing filters, or add one with the + button.
+            {active.length > 0 || filters.q ? 'Nothing matches. Try another search, or clear a filter.' : 'They appear as bank alerts arrive, or add one with + on Home.'}
           </Empty>
         )}
         {groups.map((g) => (
@@ -248,6 +250,13 @@ function FilterForm({ params, onApply }: { params: URLSearchParams; onApply: (kv
   const [sort, setSort] = useState<Sort>((params.get('sort') as Sort) || 'newest')
   const num = (v: string) => v.replace(/[^\d.]/g, '')
   const kinds = direction === 'CREDIT' ? ['INCOME'] : direction === 'DEBIT' ? ['EXPENSE'] : ['EXPENSE', 'INCOME']
+  const accountChoices = [{ value: '', label: 'Any account' }, ...accountOptions(accounts.data ?? []).map(byText)]
+  const NoCategory = categoryIcon(null)
+  const categoryChoices = [
+    { value: '', label: 'Any category' },
+    { value: 'none', label: 'No category', icon: <NoCategory size={20} className="ink-2" /> },
+    ...categoryOptions((cats.data ?? []).filter((c) => kinds.includes(c.kind))).map(byText),
+  ]
   return (
     <div className="space-y-5">
       <Group label="Money">
@@ -263,27 +272,10 @@ function FilterForm({ params, onApply }: { params: URLSearchParams; onApply: (kv
         />
       </Group>
       <Group label="Account">
-        <Chip active={!accountId} onClick={() => setAccountId('')}>
-          Any
-        </Chip>
-        {(accounts.data ?? []).map((a) => (
-          <Chip key={a.id} active={accountId === String(a.id)} onClick={() => setAccountId(String(a.id))}>
-            {a.name}
-          </Chip>
-        ))}
+        <Picker label="Account" value={accountId} onChange={setAccountId} options={accountChoices} />
       </Group>
       <Group label="Category">
-        <Chip active={!category} onClick={() => setCategory('')}>
-          Any
-        </Chip>
-        <Chip active={category === 'none'} onClick={() => setCategory('none')}>
-          No category
-        </Chip>
-        {(cats.data ?? []).filter((c) => kinds.includes(c.kind)).map((c) => (
-          <Chip key={c.id} active={category === String(c.id)} onClick={() => setCategory(String(c.id))}>
-            {c.name}
-          </Chip>
-        ))}
+        <Picker label="Category" value={category} onChange={setCategory} options={categoryChoices} />
       </Group>
       <Group label="When">
         <Chip active={!from && !to} onClick={() => (setFrom(''), setTo(''))}>
@@ -345,6 +337,20 @@ function FilterForm({ params, onApply }: { params: URLSearchParams; onApply: (kv
         Show results
       </Button>
     </div>
+  )
+}
+
+/** A choice kept as text, like the filters in the address. */
+const byText = (o: DropdownOption<number>): DropdownOption<string> => ({ ...o, value: String(o.value) })
+
+/** A dropdown that shows the chosen option, icon and all. */
+function Picker({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: DropdownOption<string>[] }) {
+  const chosen = options.find((o) => o.value === value) ?? options[0]
+  return (
+    <Dropdown label={label} value={value} onChange={onChange} options={options}>
+      {chosen.icon}
+      <span className="truncate">{chosen.label}</span>
+    </Dropdown>
   )
 }
 

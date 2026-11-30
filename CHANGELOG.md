@@ -12,6 +12,8 @@ must do when upgrading (marked **Upgrade:**).
 ### Changed
 - **The app uses your device's own font**, San Francisco on iPhone and Mac, instead of Inter, so it looks native
   and has one file less to download. Body text is a little larger.
+- **Activity's filters pick the account and the category from a list**, as when adding a payment, instead of long
+  rows of buttons.
 - **A new tab bar on phones**: a capsule floating just above the bottom of the screen, as on iPhone, with a pill
   that glides to the tab you're on. The tabs are Home, Activity, Splits and **More**, which replaces the menu
   button on Home and lists everything else: **Investments** (no longer a tab of its own), Accounts & cards,

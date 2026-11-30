@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowCounterClockwise, Bank, NotePencil, Users, UsersThree, CalendarBlank, CaretDown, ClockCounterClockwise, CreditCard, Sparkle, Storefront, Wallet } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, type Txn } from '../api'
-import { dateTime, firstName, fromLocalInput, money, money0, toLocalInput } from '../format'
+import { dateTime, firstName, fromLocalInput, money, toLocalInput } from '../format'
 import { useAccounts, useCategories, useMoneyMutation, usePeople } from '../hooks'
 import { categoryIcon } from '../icons'
+import { accountOptions, categoryOptions } from './options'
 import { BalanceChange } from './PaidBy'
 import { NOT_SHARED, outcomeOf, rememberShared, SharedPicker, type Outcome, type Shared } from './SharedPicker'
 import { Button, cx, Dropdown, ErrorText, Input, pill, Segmented, Sheet, Fold, type DropdownOption } from './ui'
@@ -145,25 +146,10 @@ function AddTxnForm({ onClose }: { onClose: () => void }) {
     onClose,
   )
 
-  const accountOptions: DropdownOption<number>[] = [...active]
-    .sort((x, y) => Number(y.type === 'CREDIT_CARD') - Number(x.type === 'CREDIT_CARD'))
-    .map((a) => {
-      const Icon = a.type === 'CREDIT_CARD' ? CreditCard : a.type === 'CASH' ? Wallet : Bank
-      const card = a.type === 'CREDIT_CARD'
-      return {
-        value: a.id,
-        label: a.name,
-        detail: [a.last4 && `•••• ${a.last4}`, card ? `${money0(a.balance)} to pay` : money0(a.balance)].filter(Boolean).join(' · '),
-        icon: <Icon size={20} className="ink-2" />,
-        group: card ? 'Cards' : 'Bank & cash',
-      }
-    })
-  const categoryOptions: DropdownOption<number | ''>[] = [
+  const accountChoices = accountOptions(active)
+  const categoryChoices: DropdownOption<number | ''>[] = [
     { value: '', label: paidByOther ? 'No category' : 'Let the app guess', detail: paidByOther ? undefined : 'From the payee and your earlier choices', icon: <Sparkle size={20} className="ink-2" /> },
-    ...kindCats.map((c) => {
-      const Icon = categoryIcon(c)
-      return { value: c.id, label: c.name, icon: <Icon size={20} style={{ color: c.color }} /> }
-    }),
+    ...categoryOptions(kindCats),
   ]
 
   const sign = direction === 'DEBIT' ? '−' : '+'
@@ -279,13 +265,13 @@ function AddTxnForm({ onClose }: { onClose: () => void }) {
           label="Account"
           value={paidByOther ? undefined : accountId === '' ? undefined : accountId}
           onChange={(id) => (setAccountId(id), setAccountPicked(true), setShared({ ...shared, payer: 'me' }))}
-          options={accountOptions}
+          options={accountChoices}
         >
           {paidByOther ? <Users size={17} /> : <AccountIcon size={17} />}
           {paidByOther ? `By ${payer ? firstName(payer.name) : 'someone else'}` : `${transfer ? 'From ' : ''}${account?.name ?? 'Account'}`}
         </Dropdown>
         {!transfer && !lendNow && (
-          <Dropdown className="max-w-[11rem]" label="Category" value={categoryId} onChange={setCategoryId} options={categoryOptions}>
+          <Dropdown className="max-w-[11rem]" label="Category" value={categoryId} onChange={setCategoryId} options={categoryChoices}>
             <CatIcon size={17} style={category ? { color: category.color } : undefined} />
             {category?.name ?? (paidByOther ? 'No category' : 'Auto')}
           </Dropdown>
