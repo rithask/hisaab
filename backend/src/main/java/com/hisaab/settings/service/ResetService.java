@@ -53,8 +53,7 @@ public class ResetService {
         if (parts.contains(ResetPart.DATA)) {
             sql.addAll(List.of(
                     "delete from refund_watch", "delete from txn_tag", "delete from split_share", "delete from settlement",
-                    "delete from alert", "delete from statement_import_line", "delete from statement_import",
-                    "delete from statement_file", "delete from reward_rule", "delete from reward_program",
+                    "delete from alert", "delete from statement_import_line", "delete from statement_import", "delete from statement_file",
                     "delete from budget", "update txn set linked_txn_id = null", "delete from txn", "delete from tag",
                     "delete from person", "delete from account_hint", "delete from account", "delete from holding",
                     "delete from learned_example", "delete from raw_email", "delete from bill_ignore",

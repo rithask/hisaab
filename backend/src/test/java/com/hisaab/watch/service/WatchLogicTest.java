@@ -10,7 +10,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Subscription price steps, reward billing cycles and monthly cost. Made-up amounts. */
+/** Subscription price steps and monthly cost. Made-up amounts. */
 class WatchLogicTest {
     private static List<Payment> monthly(double... amounts) {
         List<Payment> out = new ArrayList<>();
@@ -47,30 +47,6 @@ class WatchLogicTest {
     void priceMustBeEstablishedBeforeItChanges() {
         assertNull(BillService.steps(monthly(300, 650, 650)));                   // first run is one payment
         assertNull(BillService.steps(monthly(1640, 1810, 1960)));                // varying bill, not fixed
-    }
-
-    @Test
-    void rewardCyclesFollowTheStatementDay() {
-        var cycles = RewardService.cycles(12, LocalDate.of(2026, 11, 10), 3);
-        assertEquals(LocalDate.of(2026, 10, 13), cycles.get(0)[0]);              // running cycle
-        assertEquals(LocalDate.of(2026, 11, 12), cycles.get(0)[1]);
-        assertEquals(LocalDate.of(2026, 9, 13), cycles.get(1)[0]);
-        assertEquals(LocalDate.of(2026, 10, 12), cycles.get(1)[1]);
-    }
-
-    @Test
-    void rewardCyclesHandleShortMonthsAndStatementDayToday() {
-        var cycles = RewardService.cycles(31, LocalDate.of(2026, 2, 28), 2);    // February ends on the 28th
-        assertEquals(LocalDate.of(2026, 2, 1), cycles.get(0)[0]);
-        assertEquals(LocalDate.of(2026, 2, 28), cycles.get(0)[1]);
-        assertEquals(LocalDate.of(2026, 1, 31), cycles.get(1)[1]);
-    }
-
-    @Test
-    void rewardCyclesWithoutStatementDayAreCalendarMonths() {
-        var cycles = RewardService.cycles(null, LocalDate.of(2026, 11, 10), 2);
-        assertEquals(LocalDate.of(2026, 11, 1), cycles.get(0)[0]);
-        assertEquals(LocalDate.of(2026, 10, 31), cycles.get(1)[1]);
     }
 
     @Test

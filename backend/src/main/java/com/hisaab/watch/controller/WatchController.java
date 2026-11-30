@@ -3,17 +3,12 @@ package com.hisaab.watch.controller;
 import com.hisaab.watch.dto.BillKeyRequest;
 import com.hisaab.watch.dto.BillKeyResponse;
 import com.hisaab.watch.dto.BillResponse;
-import com.hisaab.watch.dto.CardRewardsResponse;
 import com.hisaab.watch.dto.RefundRequest;
 import com.hisaab.watch.dto.RefundResponse;
-import com.hisaab.watch.dto.RewardProgramRequest;
 import com.hisaab.watch.dto.SubscriptionOverviewResponse;
 import com.hisaab.watch.dto.UnusualOverviewResponse;
-import com.hisaab.settings.model.Feature;
 import com.hisaab.common.util.Money;
-import com.hisaab.settings.service.RequiresFeature;
 import com.hisaab.watch.service.BillService;
-import com.hisaab.watch.service.RewardService;
 import com.hisaab.watch.service.SubscriptionService;
 import com.hisaab.watch.service.UnusualService;
 import com.hisaab.watch.service.WatchDismissals;
@@ -23,24 +18,21 @@ import org.springframework.web.bind.annotation.*;
 import com.hisaab.common.exception.BadRequestException;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
-/** Subscription watch, unusual activity (with refunds I'm waiting for) and card rewards. */
+/** Bills and subscriptions, and unusual activity (with refunds I'm waiting for). */
 @RestController
 @RequestMapping("/api")
 public class WatchController {
     private final BillService bills;
     private final SubscriptionService subscriptions;
     private final UnusualService unusual;
-    private final RewardService rewards;
     private final WatchDismissals dismissals;
 
     public WatchController(BillService bills, SubscriptionService subscriptions, UnusualService unusual,
-                           RewardService rewards, WatchDismissals dismissals) {
+                           WatchDismissals dismissals) {
         this.bills = bills;
         this.subscriptions = subscriptions;
         this.unusual = unusual;
-        this.rewards = rewards;
         this.dismissals = dismissals;
     }
 
@@ -96,27 +88,6 @@ public class WatchController {
     @DeleteMapping("/refunds/{txnId}")
     public void stopWaiting(@PathVariable long txnId) {
         unusual.stopWaiting(txnId);
-    }
-
-    // ---- rewards
-
-    @GetMapping("/rewards")
-    @RequiresFeature(Feature.REWARDS)
-    public List<CardRewardsResponse> rewards() {
-        return rewards.all();
-    }
-
-    @PutMapping("/rewards/{accountId}")
-    @RequiresFeature(Feature.REWARDS)
-    public Map<String, Boolean> saveRewards(@PathVariable long accountId, @RequestBody RewardProgramRequest in) {
-        rewards.save(accountId, in);
-        return Map.of("saved", true);
-    }
-
-    @DeleteMapping("/rewards/{accountId}")
-    @RequiresFeature(Feature.REWARDS)
-    public void removeRewards(@PathVariable long accountId) {
-        rewards.remove(accountId);
     }
 
     private static String key(BillKeyRequest in) {

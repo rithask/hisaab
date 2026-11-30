@@ -14,7 +14,6 @@ const Categories = lazy(() => import('./pages/Categories'))
 const Budgets = lazy(() => import('./pages/Budgets'))
 const NetWorth = lazy(() => import('./pages/NetWorth'))
 const Review = lazy(() => import('./pages/Review'))
-const Rewards = lazy(() => import('./pages/Rewards'))
 const Repeating = lazy(() => import('./pages/Repeating'))
 const ToRepeating = lazy(() => import('./pages/Repeating').then((m) => ({ default: m.ToRepeating })))
 const Unusual = lazy(() => import('./pages/Unusual'))
@@ -64,7 +63,6 @@ export default function App() {
           <Route path="review" element={<Review />} />
           <Route path="subscriptions" element={<ToRepeating />} />
           <Route path="unusual" element={<Unusual />} />
-          <Route path="rewards" element={<Rewards />} />
           <Route path="import" element={<ImportStatement />} />
           <Route path="import/:id" element={<ImportStatement />} />
           <Route path="reports" element={<Reports />} />

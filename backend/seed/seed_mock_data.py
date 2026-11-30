@@ -172,16 +172,9 @@ if late_night:
 if returned:
     call("POST", "/refunds", {"txnId": returned})                       # already refunded
 
-# ---- budgets and card rewards (made-up card terms) -------------------------------------------------------
+# ---- budgets ------------------------------------------------------------------------------------------------
 for name, limit in [("Food & Dining", 8000), ("Groceries", 6000), ("Transport", 2500)]:
     call("PUT", f"/budgets/{cat[name]}", {"limit": limit})
-call("PUT", f"/rewards/{HDFC}", {"kind": "CASHBACK", "baseRate": 1, "cycleCap": None, "rules": [
-    {"label": "Swiggy", "merchantMatch": "swiggy", "rate": 10, "cycleCap": 1500},
-    {"label": "Online shopping", "merchantMatch": "amazon", "rate": 5, "cycleCap": 1500},
-    {"label": "Online shopping (Myntra)", "merchantMatch": "myntra", "rate": 5, "cycleCap": 1500},
-    {"label": "Fuel", "categoryId": cat["Fuel"], "rate": 0}]})
-call("PUT", f"/rewards/{AXCARD}", {"kind": "POINTS", "baseRate": 2, "pointValue": 0.2, "pointsBalance": 1240,
-                                   "pointsAsOf": "2026-10-12", "rules": [{"label": "Fuel", "categoryId": cat["Fuel"], "rate": 0}]})
 
 # ---- splits and repayments ----------------------------------------------------------------------------
 def shared(d, acct, amount, payee, category, with_people, hour=21):

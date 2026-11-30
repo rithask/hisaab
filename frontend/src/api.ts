@@ -313,7 +313,7 @@ export interface Settings {
   features: Record<Feature, boolean>
 }
 
-export type Feature = 'backups' | 'budgets' | 'rewards' | 'data_api'
+export type Feature = 'backups' | 'budgets' | 'data_api'
 
 export interface Bill {
   key: string
@@ -633,57 +633,4 @@ export interface RefundWatch {
 export interface Unusual {
   items: UnusualItem[]
   refunds: RefundWatch[]
-}
-
-// ---- Card rewards -------------------------------------------------------------------------------------------
-export interface RewardRule {
-  id?: number
-  label: string
-  merchantMatch?: string | null
-  categoryId?: number | null
-  category?: string
-  rate: number
-  cycleCap?: number | null
-}
-export interface RewardProgram {
-  kind: 'CASHBACK' | 'POINTS'
-  /** % cashback, or points per ₹100 */
-  baseRate: number
-  cycleCap?: number | null
-  pointValue?: number | null
-  pointsBalance?: number | null
-  pointsAsOf?: string | null
-  rules: RewardRule[]
-}
-export interface RewardLine {
-  label: string
-  rate: number
-  spent: number
-  earned: number
-  cap?: number
-  capped: boolean
-}
-export interface RewardCycle {
-  from: string
-  to: string
-  current: boolean
-  spent: number
-  /** ₹ for cashback, points for points cards */
-  earned: number
-  value?: number
-  received: number
-  capped: boolean
-  lines: RewardLine[]
-}
-export interface CardRewards {
-  accountId: number
-  account: string
-  last4?: string
-  statementCycles: boolean
-  program?: RewardProgram
-  cycles: RewardCycle[]
-  yearEarned?: number
-  yearValue?: number
-  yearReceived?: number
-  points?: { balance: number; asOf: string; earnedSince: number; estimate: number; value?: number }
 }

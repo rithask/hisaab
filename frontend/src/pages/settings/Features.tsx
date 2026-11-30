@@ -5,7 +5,6 @@ import { useMoneyMutation, useSettings } from '../../hooks'
 const FEATURES: { key: Feature; name: string; hint: string; off?: boolean }[] = [
   { key: 'backups', name: 'Automatic backups', hint: 'Nightly copy of everything, kept on the server' },
   { key: 'budgets', name: 'Budgets', hint: 'Monthly limits per category' },
-  { key: 'rewards', name: 'Rewards', hint: 'Cashback and points on your credit cards' },
   { key: 'data_api', name: 'Data API', hint: 'Let other apps read or add transactions with a token (Security → API tokens)', off: true },
 ]
 

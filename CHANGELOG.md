@@ -9,6 +9,12 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+### Removed
+- **Card rewards** (cashback and points per card, and the Rewards switch in Settings → Features) are gone.
+  **Upgrade:** upgrading deletes the saved reward settings (each card's programme, points balance and special
+  rates). The automatic backup taken before the upgrade still has them; going back to 0.17.0 needs that backup
+  restored first, since the older version won't start on the upgraded database.
+
 ## [0.17.0] - 2026-11-24
 
 ### Added

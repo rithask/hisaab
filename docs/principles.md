@@ -27,7 +27,7 @@ counted in the time zone set with `TZ` (section 3.4).
    hides it; it doesn't delete its data.
 5. **A switch only for a real choice.** Something that just watches your own data (bills, subscriptions, unusual
    activity, net worth, year in review, search) is always on: turning it off saves nothing and hides answers.
-   Only what takes setup, space or trust gets a switch in Settings → Features: budgets, rewards, backups, and the
+   Only what takes setup, space or trust gets a switch in Settings → Features: budgets, backups, and the
    Data API (which lets other apps in, so it starts off). A feature that's off is hidden from every screen, its
    endpoints refuse requests, and its background jobs don't run. New switches follow section 3.7.
 6. **Private by default.** Personal data stays on the user's server. No analytics or third-party calls apart
@@ -134,7 +134,7 @@ named after what they hold (`account`, not `a`), except loop counters and short 
 | `messages` | Bank emails and SMS: IMAP sync, taking messages in (`MessageProcessor`), teaching, learned formats; `parser/` (one parser per bank and format, behind `BankEmailParser`, plus `SmsParser`) and `reading/` (the reading pipeline) |
 | `statements` | PDF text, statement parsers (one per bank and card, behind `StatementParser`), the review-then-import flow |
 | `reports` | Home's totals, income and spending reports, net worth history, year in review |
-| `watch` | Bills, subscriptions, unusual activity, card rewards |
+| `watch` | Bills, subscriptions, unusual activity |
 | `budgets`, `backups` | Those optional features |
 | `settings` | Small settings, feature switches (`FeatureService`, `@RequiresFeature`), Reset |
 | `dataapi` | The Data API (`/api/v1`) and its tokens |
@@ -183,7 +183,7 @@ in `common` only when no feature owns it.
   converts with `at time zone current_setting('TimeZone')`, never a hard-coded zone. The browser takes the same
   zone from `/api/health` (`format.ts`: `ymd`, `zonedInstant`, `formatDay`); never call `toLocaleDateString` without it.
   Anything an Indian bank or market defines uses `Money.INDIA` (`Asia/Kolkata`) whatever `TZ` is: times in alerts,
-  SMS and statements, card billing and reward cycles, NSE hours, NAV dates.
+  SMS and statements, card billing cycles, NSE hours, NAV dates.
   The Indian financial year runs from 1 April.
 - **Transfers between your own accounts** are not income or spending. Every total excludes them. **Splits:**
   spending totals count only your share.
@@ -277,5 +277,5 @@ First ask whether it needs a switch at all (principle 5). If it only reads your 
   Comments explain *why*. Write user-facing text for a non-technical reader.
 - **Don't commit or push unless asked**, and don't rewrite history. Record user-visible changes in
   `CHANGELOG.md` under *Unreleased*.
-- When a change touches money maths (balances, splits, transfers, budgets, rewards), add or update a test and check
+- When a change touches money maths (balances, splits, transfers, budgets), add or update a test and check
   the totals against the mock data before and after.

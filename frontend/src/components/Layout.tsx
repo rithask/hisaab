@@ -18,11 +18,11 @@ const main: Item[] = [
 
 /**
  * The rest, in the sidebar on wide screens and under the menu button on phones. Kept short on purpose: the other
- * pages are reached from where they belong (unusual payments from To check, net worth from Home's number, rewards
- * from each card, categories and messages from Settings). Optional features hide when switched off.
+ * pages are reached from where they belong (unusual payments from To check, net worth from Home's number,
+ * categories and messages from Settings). Optional features hide when switched off.
  */
 export const secondary: (Item & { hint: string })[] = [
-  { to: '/accounts', label: 'Accounts & cards', hint: 'Balances, limits, due dates, rewards', icon: Bank, match: (p) => p.startsWith('/accounts') || p.startsWith('/rewards') },
+  { to: '/accounts', label: 'Accounts & cards', hint: 'Balances, limits, due dates', icon: Bank, match: (p) => p.startsWith('/accounts') },
   { to: '/reports', label: 'Insights', hint: 'Where money goes and comes from', icon: ChartBar, match: (p) => p.startsWith('/reports') },
   { to: '/repeating', label: 'Repeating', hint: 'Bills and subscriptions', icon: Repeat, match: (p) => ['/repeating', '/bills', '/subscriptions'].some((x) => p.startsWith(x)) },
   { to: '/budgets', label: 'Budgets', hint: 'Monthly limits per category', icon: Target, match: (p) => p.startsWith('/budgets'), feature: 'budgets' },
