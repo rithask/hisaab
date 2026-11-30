@@ -15,6 +15,10 @@ must do when upgrading (marked **Upgrade:**).
   rates). The automatic backup taken before the upgrade still has them; going back to 0.17.0 needs that backup
   restored first, since the older version won't start on the upgraded database.
 
+### Fixed
+- An address the app doesn't have (an old bookmark, such as the Rewards page, or a mistyped one) opens Home instead
+  of a blank page.
+
 ## [0.17.0] - 2026-11-24
 
 ### Added

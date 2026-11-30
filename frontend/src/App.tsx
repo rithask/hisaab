@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, useEffect } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { api } from './api'
 import Layout from './components/Layout'
 import { PageSkeleton } from './components/ui'
@@ -69,6 +69,8 @@ export default function App() {
           <Route path="settings" element={<Settings />} />
           <Route path="settings/:section" element={<Settings />} />
           <Route path="setup" element={<Setup />} />
+          {/* an old or mistyped address (a removed page, a stale bookmark) goes Home, not to a blank page */}
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
     </BrowserRouter>
