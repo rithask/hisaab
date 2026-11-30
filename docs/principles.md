@@ -56,7 +56,8 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
 5. **Motion is short and explains.** At most 250ms, only to show where something came from or went (a window
    opening, a row expanding), with the timings in §2.1. No decorative animation. Respect `prefers-reduced-motion`.
 6. **Feedback on every press.** Clickable things get the `pressable`, `row` or `link` utility: a hover state with
-   a mouse, a press state everywhere, and a focus ring **only** for keyboard users (`html[data-keyboard]`).
+   a mouse, a press state everywhere, and a focus ring **only** for keyboard users (`html[data-keyboard]`). A
+   control drawn smaller than 44px also gets `tap`, which makes it take taps across 44 × 44 without looking bigger.
 7. **Plain language.** Write like a helpful person: "No backup in the last 2 days", not "Backup job status:
    STALE". Sentence case. Indian number format (`₹1,50,000`, "₹1.25 lakh"). Say what to do next.
 8. **Icons:** Phosphor (`@phosphor-icons/react`), regular weight, 20px in rows. **Font:** Inter. **Numbers:**

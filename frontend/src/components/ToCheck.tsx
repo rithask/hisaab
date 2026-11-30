@@ -230,7 +230,7 @@ function Answers({ children, error }: { children: ReactNode; error?: unknown }) 
 function Go({ to, children }: { to: string; children: string }) {
   return (
     <Answers>
-      <Link to={to} className="pressable accent-fill inline-flex h-9 items-center rounded-full px-4 text-label font-semibold">
+      <Link to={to} className="pressable tap accent-fill inline-flex h-9 items-center rounded-full px-4 text-label font-semibold">
         {children}
       </Link>
     </Answers>

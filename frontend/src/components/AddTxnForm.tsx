@@ -263,7 +263,7 @@ function AddTxnForm({ onClose, defaultAccountId }: { onClose: () => void; defaul
         {payees.length > 0 && (
           <ChipRow className="mt-2.5">
             {payees.map((t) => (
-              <button key={t.id} type="button" onClick={() => pickPayee(t)} className="pressable surface flex h-9 shrink-0 items-center gap-1.5 rounded-full pl-2.5 pr-3.5 text-small font-medium">
+              <button key={t.id} type="button" onClick={() => pickPayee(t)} className="pressable tap surface flex h-9 shrink-0 items-center gap-1.5 rounded-full pl-2.5 pr-3.5 text-small font-medium">
                 <ClockCounterClockwise size={14} className="ink-3" />
                 <span className="max-w-[150px] truncate">{t.counterparty}</span>
               </button>

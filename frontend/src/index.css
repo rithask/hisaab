@@ -268,6 +268,20 @@ html[data-keyboard] select:focus-visible {
     background-color: var(--press);
   }
 }
+/* A control that looks smaller than 44×44 (Apple's minimum touch target) still takes taps across 44×44: an
+   invisible area centred on it. It positions the control, so it doesn't go on one that's `absolute`. */
+@utility tap {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
 /* Small text links ("See all", "Back"): underline on hover, dim while pressed. */
 @utility link {
   transition: opacity var(--duration-quick);

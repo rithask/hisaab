@@ -107,7 +107,7 @@ export function Button({
       {...p}
       className={cx(
         'pressable inline-flex items-center justify-center gap-1.5 rounded-full font-semibold disabled:pointer-events-none disabled:opacity-40',
-        size === 'sm' ? 'h-9 px-4 text-label' : 'h-12 px-5 text-body',
+        size === 'sm' ? 'tap h-9 px-4 text-label' : 'h-12 px-5 text-body',
         v[variant],
         className,
       )}
@@ -133,7 +133,7 @@ export function IconButton({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { icon: PhIcon; label: string; spinning?: boolean; size?: keyof typeof iconSizes; variant?: keyof typeof iconButtonStyles }) {
   const [box, icon] = iconSizes[size]
   return (
-    <button type="button" {...p} aria-label={label} title={label} className={cx('pressable flex shrink-0 items-center justify-center rounded-full disabled:opacity-30', box, iconButtonStyles[variant], className)}>
+    <button type="button" {...p} aria-label={label} title={label} className={cx('pressable tap flex shrink-0 items-center justify-center rounded-full disabled:opacity-30', box, iconButtonStyles[variant], className)}>
       <Icon size={icon} weight={size === 'xs' ? 'bold' : 'regular'} className={cx(spinning && 'motion-safe:animate-spin')} />
     </button>
   )
@@ -170,13 +170,13 @@ export function InfoBox({ icon: Icon, tone = 'neutral', title, children, action,
 
 /** A blue text action: "Change amounts", "See all", "It wasn't". */
 export function TextButton({ className, ...p }: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" {...p} className={cx('link font-semibold text-accent', className)} />
+  return <button type="button" {...p} className={cx('link tap font-semibold text-accent', className)} />
 }
 
 /** "‹ Back" at the top of a page or a full-screen window. */
 export function BackButton({ label = 'Back', onClick, className }: { label?: string; onClick: () => void; className?: string }) {
   return (
-    <button type="button" onClick={onClick} className={cx('link -ml-2 mb-1 flex items-center gap-1 rounded-full px-2 py-1 text-body text-accent', className)}>
+    <button type="button" onClick={onClick} className={cx('link tap -ml-2 mb-1 flex items-center gap-1 rounded-full px-2 py-1 text-body text-accent', className)}>
       <CaretLeft size={16} weight="bold" /> {label}
     </button>
   )
@@ -222,7 +222,7 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
           type="button"
           key={o.value}
           onClick={() => onChange(o.value)}
-          className={cx('relative h-9 rounded-full text-small font-semibold transition-[color,opacity] duration-quick active:opacity-60', o.value === value ? 'text-ink' : 'text-ink-2 hover:text-ink')}
+          className={cx('tap h-9 rounded-full text-small font-semibold transition-[color,opacity] duration-quick active:opacity-60', o.value === value ? 'text-ink' : 'text-ink-2 hover:text-ink')}
         >
           {o.value === value && <motion.span layoutId={`seg-${id}`} transition={MOVE} className="absolute inset-0 rounded-full bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.1)] dark:bg-white/12" />}
           <span className="relative">{o.label}</span>
@@ -239,7 +239,7 @@ export function PillSelect({ active, className, ...p }: SelectHTMLAttributes<HTM
       <select
         {...p}
         className={cx(
-          'pressable h-9 appearance-none rounded-full pl-3.5 pr-8 text-small font-semibold outline-none',
+          'pressable h-11 appearance-none rounded-full pl-4 pr-9 text-small font-semibold outline-none',
           active ? 'bg-ink text-surface' : 'bg-surface text-ink ring-1 ring-line-strong',
           className,
         )}
@@ -255,7 +255,7 @@ export function Chip({ active, children, onClick }: { active?: boolean; children
       type="button"
       onClick={onClick}
       className={cx(
-        'pressable inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-small font-semibold transition-colors duration-quick',
+        'pressable tap inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-small font-semibold transition-colors duration-quick',
         active ? 'bg-ink text-surface' : 'bg-surface text-ink ring-1 ring-line-strong',
       )}
     >
@@ -266,7 +266,7 @@ export function Chip({ active, children, onClick }: { active?: boolean; children
 
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="group flex w-full items-center justify-between gap-3 py-1 text-left text-body">
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="group tap flex w-full items-center justify-between gap-3 py-1 text-left text-body">
       <span>{label}</span>
       <span className={cx('flex h-7 w-12 shrink-0 rounded-full p-0.5 transition-[background-color,filter] duration-base group-hover:[filter:var(--hover-filter)] group-active:[filter:var(--press-filter)]', checked ? 'justify-end bg-positive' : 'justify-start bg-line-strong')}>
         <motion.span layout transition={MOVE} className="h-6 w-6 rounded-full bg-white shadow" />
@@ -325,7 +325,7 @@ export function Sheet({ open, onClose, title, children, compact }: { open: boole
               <div className="sticky top-0 z-20 -mx-5 mb-3 rounded-t-dialog bg-surface px-5 pb-2 pt-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-subheading font-semibold">{title}</h3>
-                  <button onClick={onClose} className="pressable flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-ink-2 hover:text-ink" aria-label="Close">
+                  <button onClick={onClose} className="pressable tap flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-ink-2 hover:text-ink" aria-label="Close">
                     <X size={15} weight="bold" />
                   </button>
                 </div>

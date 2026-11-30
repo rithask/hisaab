@@ -115,7 +115,7 @@ export default function Transactions() {
               onBlur={() => set('q', q.trim() || undefined)}
             />
             {q && (
-              <button type="button" className="ink-3 absolute right-3 top-1/2 -translate-y-1/2 p-1" onClick={() => (setQ(''), set('q', undefined))} aria-label="Clear search">
+              <button type="button" className="ink-3 absolute inset-y-0 right-0 flex w-11 items-center justify-center" onClick={() => (setQ(''), set('q', undefined))} aria-label="Clear search">
                 <X size={16} />
               </button>
             )}

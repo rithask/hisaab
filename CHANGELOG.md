@@ -9,6 +9,10 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+### Changed
+- **Small buttons are easier to tap**: every button, chip and switch now takes taps across at least 44 × 44 points,
+  Apple's minimum, without looking any bigger.
+
 ## [0.18.0] - 2026-11-30
 
 ### Added
