@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-01
+
 ### Changed
 - **Splitting a payment you already have** opens in its own short window over the payment, instead of squeezing
   into the list under More. A saved split shows with a plain **Edit** link.
