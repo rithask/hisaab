@@ -6,7 +6,7 @@ export { AddTxnSheet } from './AddTxnForm'
 
 export default function TxnSheet({ txn, onClose }: { txn: Txn | null; onClose: () => void }) {
   return (
-    <Sheet open={!!txn} onClose={onClose} title="Transaction">
+    <Sheet view open={!!txn} onClose={onClose} title="Transaction">
       {txn && <TxnDetail key={txn.id} txn={txn} onClose={onClose} />}
     </Sheet>
   )

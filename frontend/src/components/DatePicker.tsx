@@ -256,7 +256,7 @@ function CalendarDatePicker({
       </button>
 
       {phone ? (
-        <Sheet open={open} onClose={() => setOpen(false)} title="Choose a date">
+        <Sheet half open={open} onClose={() => setOpen(false)} title="Choose a date">
           <div id={id} onKeyDown={onKey} className="pb-2">
             {calendar}
           </div>

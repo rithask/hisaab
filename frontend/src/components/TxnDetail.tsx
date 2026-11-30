@@ -348,7 +348,7 @@ function TransferTo({ txn, onDone }: { txn: Txn; onDone: (t: Txn) => void }) {
       <MoreRow icon={ArrowsLeftRight} onClick={() => setPicking(true)}>
         Money moved between my accounts
       </MoreRow>
-      <Sheet open={picking} onClose={() => setPicking(false)} title={out ? 'To which account?' : 'From which account?'}>
+      <Sheet half open={picking} onClose={() => setPicking(false)} title={out ? 'To which account?' : 'From which account?'}>
         <List>
           {others.map((a) => {
             const Icon = a.type === 'CREDIT_CARD' ? CreditCard : a.type === 'CASH' ? Wallet : Bank

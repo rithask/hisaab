@@ -74,7 +74,7 @@ export function RepaymentRow({ txn, part }: { txn: Txn; part?: 'linked' | 'ask' 
         </p>
       )}
       <ErrorText error={confirm.error ?? reject.error ?? undo.error} />
-      <Sheet open={picking} onClose={() => setPicking(false)} title={incoming ? 'Who paid you back?' : 'Who are you paying back?'}>
+      <Sheet half open={picking} onClose={() => setPicking(false)} title={incoming ? 'Who paid you back?' : 'Who are you paying back?'}>
         {picking && <LinkForm txn={txn} people={people.data} onDone={(r) => (setPicking(false), learnt(r))} />}
       </Sheet>
     </div>

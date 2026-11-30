@@ -12,7 +12,7 @@ import { Button, cx, Dropdown, ErrorText, Input, pill, Segmented, Sheet, Fold, t
 
 export function AddTxnSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Add transaction" compact>
+    <Sheet open={open} onClose={onClose} title="Add transaction">
       {open && <AddTxnForm onClose={onClose} />}
     </Sheet>
   )

@@ -160,7 +160,7 @@ export default function PersonDetail() {
       <Sheet open={sheet === 'theyPaid'} onClose={() => setSheet(null)} title={`${first} paid`}>
         {sheet === 'theyPaid' && <PaidByForm person={p} onDone={() => setSheet(null)} />}
       </Sheet>
-      <Sheet open={sheet === 'iPaid'} onClose={() => setSheet(null)} title="Which payment?">
+      <Sheet half open={sheet === 'iPaid'} onClose={() => setSheet(null)} title="Which payment?">
         {sheet === 'iPaid' && <PickPayment first={first} onPick={(t) => (setSheet(null), setOpen(t))} />}
       </Sheet>
       <PersonSheet open={sheet === 'edit'} onClose={() => setSheet(null)} person={p} />

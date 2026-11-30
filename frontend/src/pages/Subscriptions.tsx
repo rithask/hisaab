@@ -104,7 +104,7 @@ export function SubscriptionsPart() {
             </p>
           </>
         )}
-        <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.name ?? ''}>
+        <Sheet view open={!!open} onClose={() => setOpen(null)} title={open?.name ?? ''}>
           {open && <SubDetail s={open} onDone={() => setOpen(null)} />}
         </Sheet>
         <TxnSheetById id={txn} onClose={() => setTxn(null)} />

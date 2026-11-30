@@ -191,7 +191,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
         <ItemCard key={shown.key} item={shown} onLater={queue.length > 1 ? putOff : undefined} />
       )}
       <TxnSheetById id={txn} onClose={() => setTxn(null)} />
-      <Sheet open={email != null} onClose={() => setEmail(null)} title="Message">
+      <Sheet view open={email != null} onClose={() => setEmail(null)} title="Message">
         {email != null && <EmailView id={email} onDone={() => setEmail(null)} />}
       </Sheet>
     </section>

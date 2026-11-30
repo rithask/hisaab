@@ -91,7 +91,7 @@ export default function Inbox() {
       </Section>
 
       <SmsPasteSheet open={pasting} onClose={() => setPasting(false)} initialText={shared} />
-      <Sheet open={open != null} onClose={() => setOpen(null)} title="Message">
+      <Sheet view open={open != null} onClose={() => setOpen(null)} title="Message">
         {open != null && <EmailView id={open} onDone={() => setOpen(null)} />}
       </Sheet>
     </Page>

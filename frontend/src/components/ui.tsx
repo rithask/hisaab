@@ -180,8 +180,8 @@ export function TextButton({ className, ...p }: ButtonHTMLAttributes<HTMLButtonE
   return <button type="button" {...p} className={cx('link tap font-semibold text-accent', className)} />
 }
 
-/** "‹ Back" at the top of a page or a full-screen window. */
-export function BackButton({ label = 'Back', onClick, className }: { label?: string; onClick: () => void; className?: string }) {
+/** "‹ More", "‹ Settings": the way back at the top of a page, named after where it goes. */
+export function BackButton({ label, onClick, className }: { label: string; onClick: () => void; className?: string }) {
   return (
     <button type="button" onClick={onClick} className={cx('link tap -ml-2 mb-1 flex items-center gap-1 rounded-full px-2 py-1 text-body text-accent', className)}>
       <CaretLeft size={16} weight="bold" /> {label}
@@ -287,15 +287,13 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 const openSheets: object[] = []
 
 /**
- * A form or detail on top of the page. On phones it's a full-screen window that opens like a page (a short fade
- * and rise) with the page header: Back, then the title. On wider screens it's a centred dialog over the page.
- * Escape closes the top one either way.
+ * A window over the page: a centred dialog on wide screens. On phones, as on iPhone:
+ * - a form fills the screen, with Cancel at the top left (its Save stays at the bottom, under the thumb);
+ * - something only to look at (`view`) fills the screen, with Done at the top right;
+ * - a short choice (`half`) rises from the bottom only as tall as it needs, over the dimmed page.
+ * Escape, Cancel, Done and a tap on the dimmed page close it.
  */
-/**
- * A window for a form: centred on wide screens, full screen on phones.
- * @param compact on phones, Back and the title share one line, for forms that need the room (adding a payment)
- */
-export function Sheet({ open, onClose, title, children, compact }: { open: boolean; onClose: () => void; title: string; children: ReactNode; compact?: boolean }) {
+export function Sheet({ open, onClose, title, children, half, view }: { open: boolean; onClose: () => void; title: string; children: ReactNode; half?: boolean; view?: boolean }) {
   const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches
 
   const closeRef = useRef(onClose)
@@ -321,7 +319,7 @@ export function Sheet({ open, onClose, title, children, compact }: { open: boole
       {open &&
         (wide ? (
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-6" role="dialog" aria-modal="true" aria-label={title}>
-            <motion.div className="absolute inset-0 bg-black/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: QUICK }} transition={BASE} onClick={onClose} />
+            <Dim onClose={onClose} />
             <motion.div
               className="relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-dialog bg-surface px-5 pb-6 shadow-[var(--shadow-float)]"
               initial={{ opacity: 0, y: 16, scale: 0.98 }}
@@ -340,6 +338,23 @@ export function Sheet({ open, onClose, title, children, compact }: { open: boole
               <div className="flex flex-1 flex-col">{children}</div>
             </motion.div>
           </div>
+        ) : half ? (
+          <div className="fixed inset-0 z-[60] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label={title}>
+            <Dim onClose={onClose} />
+            <motion.div
+              className="relative flex max-h-[85dvh] flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-dialog bg-surface px-5 pb-safe shadow-[var(--shadow-float)]"
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%', transition: QUICK }}
+              transition={MOVE}
+            >
+              <div className="sticky top-0 z-20 -mx-5 bg-surface px-5">
+                <div className="mx-auto mt-2 h-1 w-9 rounded-full bg-line-strong" aria-hidden />
+                <SheetBar title={title} onClose={onClose} view={view} />
+              </div>
+              <div className="flex flex-col pb-3">{children}</div>
+            </motion.div>
+          </div>
         ) : (
           <motion.div
             role="dialog"
@@ -351,24 +366,37 @@ export function Sheet({ open, onClose, title, children, compact }: { open: boole
             exit={{ opacity: 0, y: 8, transition: QUICK }}
             transition={BASE}
           >
-            {/* the page header, kept in view while the window scrolls */}
-            {compact ? (
-              <header className="sticky top-0 z-20 -mx-5 mb-3 grid grid-cols-[1fr_auto_1fr] items-center bg-surface px-5 pb-2 pt-[max(env(safe-area-inset-top),0.75rem)]">
-                <BackButton onClick={onClose} className="mb-0 justify-self-start" />
-                <h1 className="text-title font-semibold">{title}</h1>
-              </header>
-            ) : (
-              <header className="sticky top-0 z-20 -mx-5 mb-4 bg-surface px-5 pb-2 pt-[max(env(safe-area-inset-top),0.75rem)]">
-                <BackButton onClick={onClose} />
-                <h1 className="text-heading font-bold leading-tight tracking-[-0.02em]">{title}</h1>
-              </header>
-            )}
+            {/* kept in view while the window scrolls */}
+            <div className="sticky top-0 z-20 -mx-5 bg-surface px-5 pt-[max(env(safe-area-inset-top),0.5rem)]">
+              <SheetBar title={title} onClose={onClose} view={view} />
+            </div>
             {/* fills the rest of the screen, so a form can keep its button at the bottom (mt-auto) */}
             <div className="flex flex-1 flex-col">{children}</div>
           </motion.div>
         ))}
     </AnimatePresence>,
     document.body,
+  )
+}
+
+/** The dimmed page behind a dialog or a half sheet; a tap on it closes the window. */
+function Dim({ onClose }: { onClose: () => void }) {
+  return <motion.div className="absolute inset-0 bg-black/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: QUICK }} transition={BASE} onClick={onClose} />
+}
+
+/** A phone sheet's top bar: Cancel on the left (or Done on the right, for a view) and the title between. */
+function SheetBar({ title, onClose, view }: { title: string; onClose: () => void; view?: boolean }) {
+  const close = (label: string, className: string) => (
+    <button type="button" onClick={onClose} className={cx('link tap text-body text-accent', className)}>
+      {label}
+    </button>
+  )
+  return (
+    <header className="mb-3 grid h-12 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2">
+      {view ? <span /> : close('Cancel', 'justify-self-start')}
+      <h1 className="truncate text-title font-semibold">{title}</h1>
+      {view && close('Done', 'justify-self-end font-semibold')}
+    </header>
   )
 }
 

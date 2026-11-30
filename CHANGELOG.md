@@ -10,6 +10,10 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- **Windows open the iPhone way.** A form has **Cancel** at the top left instead of "‹ Back" (its Save button
+  stays at the bottom), something you only look at, such as a transaction, has **Done** at the top right, and a
+  short choice, such as "To which account?", "Who paid you back?" or a date, rises from the bottom only as tall
+  as it needs, over the dimmed page; tap outside it to close.
 - **The app uses your device's own font**, San Francisco on iPhone and Mac, instead of Inter, so it looks native
   and has one file less to download. Body text is a little larger.
 - **Activity's filters pick the account and the category from a list**, as when adding a payment, instead of long
