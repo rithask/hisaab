@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { api, type Account } from '../api'
 import AccountForm from '../components/AccountForm'
 import BankCard from '../components/BankCard'
-import { Badge, Card, Empty, IconButton, List, PageHeader, PageSkeleton, Section, Sheet, Page, IconBadge } from '../components/ui'
+import { Badge, Card, Empty, IconButton, List, PageHeader, PageSkeleton, Section, Sheet, Page, IconBadge, MORE } from '../components/ui'
 import { money, shortDate } from '../format'
 
 
@@ -19,7 +19,7 @@ export default function Accounts() {
 
   return (
     <Page>
-      <PageHeader back title="Accounts & cards" action={<IconButton icon={Plus} label="Add account" onClick={() => setEditing('new')} />} />
+      <PageHeader back={MORE} title="Accounts & cards" action={<IconButton icon={Plus} label="Add account" onClick={() => setEditing('new')} />} />
       {active.length === 0 && <Empty icon={Bank} title="No accounts yet">Add your bank accounts and cards to start tracking.</Empty>}
 
       {cards.length > 0 && (

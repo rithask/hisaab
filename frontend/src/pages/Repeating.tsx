@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom'
-import { Page, PageHeader } from '../components/ui'
+import { Page, PageHeader, MORE } from '../components/ui'
 import { BillsPart } from './Bills'
 import { SubscriptionsPart } from './Subscriptions'
 
@@ -10,7 +10,7 @@ import { SubscriptionsPart } from './Subscriptions'
 export default function Repeating() {
   return (
     <Page>
-      <PageHeader back title="Repeating" subtitle="Bills and subscriptions, learned from payments that repeat" />
+      <PageHeader back={MORE} title="Repeating" subtitle="Bills and subscriptions, learned from payments that repeat" />
       <BillsPart />
       <div className="mt-8">
         <h2 className="mb-3 px-1 text-subheading font-bold tracking-tight">Subscriptions</h2>

@@ -3,7 +3,7 @@ import { CaretRight, Database, Envelope, GraduationCap, LockSimple, SlidersHoriz
 import { type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { api, type BackupStatus } from '../api'
-import { Badge, cx, List, PageHeader, Page, IconBadge } from '../components/ui'
+import { Badge, cx, List, PageHeader, Page, IconBadge, MORE } from '../components/ui'
 import { useSettings } from '../hooks'
 import { GeneralSection } from './settings/General'
 import { FeaturesCard } from './settings/Features'
@@ -42,12 +42,12 @@ export default function Settings() {
     <Page key={section ?? ''}>
       <div className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-8">
         <div className={cx(section && 'hidden lg:block')}>
-          <PageHeader back title="Settings" />
+          <PageHeader back={MORE} title="Settings" />
           <SectionMenu active={shown.key} />
           <AppVersion />
         </div>
         <div className={cx(!section && 'hidden lg:block', '[&>section:first-child]:mt-0')}>
-          <PageHeader back title={shown.label} />
+          <PageHeader back={{ to: '/settings', label: 'Settings' }} title={shown.label} />
           {shown.key === 'general' && <GeneralSection />}
           {shown.key === 'features' && <FeaturesCard />}
           {shown.key === 'mail' && <MailSection />}

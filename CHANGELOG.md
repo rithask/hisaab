@@ -14,6 +14,7 @@ must do when upgrading (marked **Upgrade:**).
   that glides to the tab you're on and the round **+** (add a transaction) beside it on every page. On an account's
   activity, **+** starts on that account. A new **More** tab (Accounts & cards, Insights, Repeating, Budgets,
   Statements, Settings) replaces the menu button on Home.
+- **Back buttons name where they go** ("‹ More", "‹ Settings", "‹ Home") instead of a plain "‹ Back".
 - **Small buttons are easier to tap**: every button, chip and switch now takes taps across at least 44 × 44 points,
   Apple's minimum, without looking any bigger.
 

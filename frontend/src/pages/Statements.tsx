@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { FileText, UploadSimple } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError, type Statement, type StatementImport } from '../api'
-import { Badge, Button, Empty, ErrorText, List, PageHeader, PageSkeleton, PillSelect, Page, IconBadge } from '../components/ui'
+import { Badge, Button, Empty, ErrorText, List, PageHeader, PageSkeleton, PillSelect, Page, IconBadge, MORE } from '../components/ui'
 import { dateTime } from '../format'
 import { useAccounts, useMoneyMutation } from '../hooks'
 
@@ -29,7 +29,7 @@ export default function Statements() {
   return (
     <Page>
       <PageHeader
-        back
+        back={MORE}
         title="Statements"
         subtitle="Saved statement PDFs"
         action={

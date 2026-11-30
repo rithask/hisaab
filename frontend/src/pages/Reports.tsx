@@ -7,7 +7,7 @@ import { api, qs, type Page as Paged, type Report, type Txn } from '../api'
 import { CategoryList, PeriodBars, SpendCalendar } from '../components/charts'
 import TxnRow from '../components/TxnRow'
 import TxnSheet from '../components/TxnSheet'
-import { Card, cx, Delta, Empty, List, Page, PageHeader, Section, Segmented, Skeleton, IconButton } from '../components/ui'
+import { Card, cx, Delta, Empty, List, Page, PageHeader, Section, Segmented, Skeleton, IconButton, MORE } from '../components/ui'
 import { money, money0, ymd, zonedInstant } from '../format'
 import { BASE } from '../motion'
 
@@ -91,7 +91,7 @@ export default function Reports() {
 
   return (
     <Page>
-      <PageHeader back title="Insights" />
+      <PageHeader back={MORE} title="Insights" />
       {/* Year in review lives here all year (it also comes to Home in December and January). */}
       <Link to="/review" className="row surface -mt-1 mb-4 flex items-center gap-3 rounded-card px-4 py-3">
         <Sparkle size={20} weight="fill" className="text-accent" />

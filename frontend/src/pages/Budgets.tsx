@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Target } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { api, type Budget } from '../api'
-import { Button, Card, Empty, FeatureGate, Input, List, Page, PageHeader, PageSkeleton, Section, Sheet, IconBadge } from '../components/ui'
+import { Button, Card, Empty, FeatureGate, Input, List, Page, PageHeader, PageSkeleton, Section, Sheet, IconBadge, MORE } from '../components/ui'
 import { money, money0 } from '../format'
 import { categoryIcon } from '../icons'
 import { useCategories, useFeature, useMoneyMutation } from '../hooks'
@@ -21,7 +21,7 @@ export default function Budgets() {
   return (
     <FeatureGate on={on} name="Budgets">
       <Page>
-        <PageHeader back title="Budgets" subtitle="This month" action={<Button size="sm" onClick={() => setEditing({})}>Add</Button>} />
+        <PageHeader back={MORE} title="Budgets" subtitle="This month" action={<Button size="sm" onClick={() => setEditing({})}>Add</Button>} />
         {!q.data ? (
           <PageSkeleton />
         ) : list.length === 0 ? (

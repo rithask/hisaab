@@ -21,7 +21,7 @@ export default function Setup() {
 
   return (
     <Page>
-      <PageHeader back title="Setup" />
+      <PageHeader up={{ to: '/', label: 'Home' }} title="Setup" />
       <div className="mb-5 flex gap-2">
         {[0, 1].map((i) => (
           <span key={i} className={cx('h-1.5 flex-1 rounded-full transition-colors duration-base', i <= step ? 'bg-ink' : 'bg-line-strong')} />

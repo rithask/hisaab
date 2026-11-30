@@ -66,15 +66,22 @@ export function List({ children, className }: { children: ReactNode; className?:
   return <div className={cx('list-enter surface overflow-hidden rounded-card [&>*+*]:border-t [&>*+*]:border-line', className)}>{children}</div>
 }
 
+type Parent = { to: string; label: string }
+/** The parent of every page listed under the More tab. */
+export const MORE: Parent = { to: '/more', label: 'More' }
+
 /**
- * @param back "Back" on phones (wide screens have the sidebar instead)
- * @param up   for a page opened from inside another one (Settings → Messages): a link back to it, on every screen
+ * The back button names the page it goes to, as on iPhone.
+ * @param back a link to the page above, on phones only (wide screens have the sidebar): {@link MORE} for a page
+ *             listed under the More tab
+ * @param up   the same on every screen, for a page opened from inside another one (Settings → Messages)
  */
-export function PageHeader({ title, subtitle, action, back, up }: { title: string; subtitle?: ReactNode; action?: ReactNode; back?: boolean; up?: { to: string; label: string } }) {
+export function PageHeader({ title, subtitle, action, back, up }: { title: string; subtitle?: ReactNode; action?: ReactNode; back?: Parent; up?: Parent }) {
   const nav = useNavigate()
+  const parent = up ?? back
   return (
     <header className="mb-5 pt-1">
-      {up ? <BackButton label={up.label} onClick={() => nav(up.to)} /> : back && <BackButton onClick={() => nav(-1)} className="lg:hidden" />}
+      {parent && <BackButton label={parent.label} onClick={() => nav(parent.to)} className={cx(!up && 'lg:hidden')} />}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-heading font-bold leading-tight tracking-[-0.02em]">{title}</h1>
@@ -748,7 +755,7 @@ export function FeatureGate({ on, name, children }: { on: boolean | undefined; n
   if (!on)
     return (
       <Page>
-        <PageHeader back title={name} />
+        <PageHeader back={MORE} title={name} />
         <Empty title={`${name} is turned off`} action={<Button variant="secondary" onClick={() => nav('/settings/features')}>Open Settings</Button>}>
           Switch it on under Settings → Features.
         </Empty>
