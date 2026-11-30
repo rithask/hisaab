@@ -9,6 +9,7 @@ import com.hisaab.transactions.dto.TransactionResponse;
 import com.hisaab.transactions.dto.TransactionUpdateRequest;
 import com.hisaab.transactions.dto.TransactionUpdateResponse;
 import com.hisaab.transactions.dto.TransferLinkRequest;
+import com.hisaab.transactions.dto.TransferToRequest;
 import com.hisaab.common.model.Direction;
 import org.springframework.web.bind.annotation.*;
 import com.hisaab.common.dto.PageResponse;
@@ -84,6 +85,12 @@ public class TransactionController {
     @PostMapping("/{id}/link")
     public TransactionResponse link(@PathVariable Long id, @RequestBody TransferLinkRequest req) {
         return transactions.link(id, req);
+    }
+
+    /** Money moved to (or from) another of my accounts that never reported it: make that side and link them. */
+    @PostMapping("/{id}/transfer")
+    public TransactionResponse transferTo(@PathVariable Long id, @RequestBody TransferToRequest req) {
+        return transactions.transferTo(id, req);
     }
 
     @PostMapping("/{id}/unlink")

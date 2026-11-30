@@ -9,6 +9,14 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+### Added
+- **Card bills paid from a bank, with no email from the card**, now pay the card too. When a payment from your bank
+  looks like a card's bill (it's what the card owes, or it names the card's bank or number, or it went to CRED),
+  To check asks "Paying your … bill?"; **Yes** adds the payment on the card and links the two, so the card's
+  balance and "Pay your card" are right and the bill isn't counted as spending. On any payment, "Money moved
+  between my accounts" now asks **which account** it went to and does the same. If the card's own alert turns up
+  later, it's recognised as that payment, not counted again.
+
 ### Removed
 - **Card rewards** (cashback and points per card, and the Rewards switch in Settings → Features) are gone.
   **Upgrade:** upgrading deletes the saved reward settings (each card's programme, points balance and special

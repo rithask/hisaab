@@ -62,6 +62,19 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
                                              @Param("amount") BigDecimal amount, @Param("from") Instant from,
                                              @Param("to") Instant to);
 
+    /**
+     * Money that left one of my bank or cash accounts and isn't paired with anything yet: the payments that could be
+     * a card bill whose card side never arrived. Payments someone else made aren't mine to move.
+     */
+    @Query("""
+            select t from Transaction t
+            where t.direction = com.hisaab.common.model.Direction.DEBIT and t.linkedTxn is null and t.paidBy is null
+              and t.account is not null and t.account.type <> com.hisaab.common.model.AccountType.CREDIT_CARD
+              and t.account.archived = false and t.occurredAt >= :since
+            order by t.occurredAt desc
+            """)
+    List<Transaction> findUnpairedBankDebitsSince(@Param("since") Instant since);
+
     @Query("""
             select coalesce(sum(case when t.direction = :credit then t.amount else -t.amount end), 0)
             from Transaction t

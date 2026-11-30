@@ -115,7 +115,7 @@ export interface Txn {
   category?: Category
   tags: string[]
   notes?: string
-  source: 'EMAIL' | 'SMS' | 'STATEMENT' | 'MANUAL' | 'ADJUSTMENT' | 'PERSON'
+  source: 'EMAIL' | 'SMS' | 'STATEMENT' | 'MANUAL' | 'ADJUSTMENT' | 'PERSON' | 'TRANSFER'
   rawEmailId?: number
   transfer: boolean
   linkedTxnId?: number
@@ -633,4 +633,15 @@ export interface RefundWatch {
 export interface Unusual {
   items: UnusualItem[]
   refunds: RefundWatch[]
+}
+
+/** A bank payment that looks like a card's bill, though the card never reported it (asked about in To check). */
+export interface CardPaymentSuggestion {
+  txnId: number
+  amount: number
+  occurredAt: string
+  from: string
+  payee?: string
+  cardId: number
+  card: string
 }

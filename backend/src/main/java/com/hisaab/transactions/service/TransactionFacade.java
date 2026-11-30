@@ -17,6 +17,7 @@ import com.hisaab.transactions.dto.TransactionResponse;
 import com.hisaab.transactions.dto.TransactionUpdateRequest;
 import com.hisaab.transactions.dto.TransactionUpdateResponse;
 import com.hisaab.transactions.dto.TransferLinkRequest;
+import com.hisaab.transactions.dto.TransferToRequest;
 import com.hisaab.transactions.model.Transaction;
 import com.hisaab.transactions.service.TransactionService.Filter;
 import java.math.BigDecimal;
@@ -124,6 +125,15 @@ public class TransactionFacade {
         Transaction t = transactions.get(id), other = transactions.get(req.otherId());
         if (t.isPaidByPerson() || other.isPaidByPerson()) throw new BadRequestException("Someone else paid for this, so it isn't a transfer");
         transfers.link(t, other);
+        return dto(t);
+    }
+
+    /** The money went to (or came from) another of my accounts; the side nobody reported is made there. */
+    @Transactional
+    public TransactionResponse transferTo(Long id, TransferToRequest req) {
+        if (req == null || req.accountId() == null) throw new BadRequestException("Pick the account the money went to");
+        Transaction t = transactions.get(id);
+        transfers.transferTo(t, accounts.get(req.accountId()));
         return dto(t);
     }
 

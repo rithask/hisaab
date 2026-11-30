@@ -1,6 +1,7 @@
 package com.hisaab.watch.controller;
 
 import com.hisaab.watch.dto.BillKeyRequest;
+import com.hisaab.watch.dto.CardPaymentSuggestionResponse;
 import com.hisaab.watch.dto.BillKeyResponse;
 import com.hisaab.watch.dto.BillResponse;
 import com.hisaab.watch.dto.RefundRequest;
@@ -9,6 +10,7 @@ import com.hisaab.watch.dto.SubscriptionOverviewResponse;
 import com.hisaab.watch.dto.UnusualOverviewResponse;
 import com.hisaab.common.util.Money;
 import com.hisaab.watch.service.BillService;
+import com.hisaab.watch.service.CardPaymentService;
 import com.hisaab.watch.service.SubscriptionService;
 import com.hisaab.watch.service.UnusualService;
 import com.hisaab.watch.service.WatchDismissals;
@@ -19,20 +21,22 @@ import com.hisaab.common.exception.BadRequestException;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Bills and subscriptions, and unusual activity (with refunds I'm waiting for). */
+/** Bills and subscriptions (and card bills paid from a bank), and unusual activity (with refunds I'm waiting for). */
 @RestController
 @RequestMapping("/api")
 public class WatchController {
     private final BillService bills;
     private final SubscriptionService subscriptions;
     private final UnusualService unusual;
+    private final CardPaymentService cardPayments;
     private final WatchDismissals dismissals;
 
     public WatchController(BillService bills, SubscriptionService subscriptions, UnusualService unusual,
-                           WatchDismissals dismissals) {
+                           CardPaymentService cardPayments, WatchDismissals dismissals) {
         this.bills = bills;
         this.subscriptions = subscriptions;
         this.unusual = unusual;
+        this.cardPayments = cardPayments;
         this.dismissals = dismissals;
     }
 
@@ -88,6 +92,20 @@ public class WatchController {
     @DeleteMapping("/refunds/{txnId}")
     public void stopWaiting(@PathVariable long txnId) {
         unusual.stopWaiting(txnId);
+    }
+
+    // ---- card bills paid from a bank, with no alert from the card
+
+    /** Bank payments that look like a card's bill the card never reported (asked about in To check). */
+    @GetMapping("/card-payments")
+    public List<CardPaymentSuggestionResponse> cardPayments() {
+        return cardPayments.suggestions();
+    }
+
+    /** "Not a card bill": stop asking about this payment. */
+    @PostMapping("/card-payments/{txnId}/dismiss")
+    public void notACardPayment(@PathVariable long txnId) {
+        cardPayments.dismiss(txnId);
     }
 
     private static String key(BillKeyRequest in) {

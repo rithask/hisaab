@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { CheckCircle, CloudWarning, CreditCard, FileText, HandCoins, LockKey, Question, Repeat, ShieldWarning, Target, Tray, Warning, type Icon as PhIcon } from '@phosphor-icons/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { api, qs, type Alert, type BackupStatus, type Budget, type Dashboard, type Email, type Page as Paged, type Settlement, type Subscriptions, type Txn, type Unusual } from '../api'
+import { api, qs, type Alert, type BackupStatus, type Budget, type CardPaymentSuggestion, type Dashboard, type Email, type Page as Paged, type Settlement, type Subscriptions, type Txn, type Unusual } from '../api'
 import { money0, moneyAuto, shortDate } from '../format'
 import { useCategories, useMoneyMutation, useSettings } from '../hooks'
 import { categoryIcon } from '../icons'
@@ -57,6 +57,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
   const subs = useQuery({ queryKey: ['subscriptions'], queryFn: () => api<Subscriptions>('/subscriptions') })
   const budgets = useQuery({ queryKey: ['budgets'], queryFn: () => api<Budget[]>('/budgets'), enabled: f?.budgets === true })
   const backup = useQuery({ queryKey: ['backups'], queryFn: () => api<BackupStatus>('/backups'), enabled: f?.backups === true })
+  const cardBills = useQuery({ queryKey: ['card-payments'], queryFn: () => api<CardPaymentSuggestion[]>('/card-payments') })
 
   // The categories I use most, so the right one is usually a single tap.
   const used = d.month.expenseByCategory.map((c) => c.categoryId).filter((id): id is number => id != null)
@@ -79,6 +80,20 @@ export default function ToCheck({ d }: { d: Dashboard }) {
     items.push({ key: `due-${c.id}`, icon: CreditCard, urgent: true, title: `Pay ${c.name}: ${money0(c.balance)}`, detail: c.card!.daysToDue === 0 ? 'Due today.' : `Due in ${c.card!.daysToDue} day${c.card!.daysToDue > 1 ? 's' : ''}.`, body: <Go to="/accounts">See the card</Go> })
   if (f?.backups && backup.data && (backup.data.lastError || backup.data.stale) && (backup.data.lastError || backup.data.lastOk))
     items.push({ key: 'backup', icon: CloudWarning, urgent: true, title: backup.data.lastError ? 'Backups are failing' : 'No backup in 2 days', detail: 'Your data isn\'t being saved anywhere else.', body: <Go to="/settings/data">Fix backups</Go> })
+  // A card bill paid from a bank, with no alert from the card: yes makes the card's side, so it's paid there too.
+  for (const x of cardBills.data ?? [])
+    items.push({
+      key: `cardbill-${x.txnId}`,
+      icon: CreditCard,
+      title: `${moneyAuto(x.amount)} from ${x.from}${x.payee ? ` to ${x.payee}` : ''}`,
+      detail: `${shortDate(x.occurredAt)} · Paying your ${x.card} bill?`,
+      body: (
+        <YesNo
+          yes={() => api(`/transactions/${x.txnId}/transfer`, { body: { accountId: x.cardId } })}
+          no={() => api(`/card-payments/${x.txnId}/dismiss`, { method: 'POST' })}
+        />
+      ),
+    })
   for (const x of repay.data ?? []) {
     const inn = x.direction === 'IN'
     items.push({
@@ -86,7 +101,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
       icon: HandCoins,
       title: inn ? `${x.txnCounterparty ?? x.personName} sent you ${moneyAuto(x.amount)}` : `You sent ${x.txnCounterparty ?? x.personName} ${moneyAuto(x.amount)}`,
       detail: inn ? `Is this ${x.personName} paying you back?` : `Is this you paying ${x.personName} back?`,
-      body: <RepayAnswers id={x.id} />,
+      body: <YesNo yes={() => api(`/settlements/${x.id}/confirm`, { method: 'POST' })} no={() => api(`/settlements/${x.id}/reject`, { method: 'POST' })} />,
     })
   }
   for (const i of unusual.data?.items ?? [])
@@ -133,7 +148,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
   const queue = held ? [held, ...ordered.filter((i) => i !== held)] : ordered
   const shown = queue[0]
   // Nothing shows until every source has answered, for the same reason.
-  const loading = [alerts, repay, emails, loose, unusual, subs, budgets, backup, cats].some((q) => q.isLoading) || !s.data
+  const loading = [alerts, repay, cardBills, emails, loose, unusual, subs, budgets, backup, cats].some((q) => q.isLoading) || !s.data
   useEffect(() => {
     if (!loading && shown && shown.key !== current) setCurrent(shown.key)
   }, [loading, shown, current])
@@ -238,16 +253,17 @@ function AlertAnswers({ id }: { id: number }) {
   )
 }
 
-function RepayAnswers({ id }: { id: number }) {
-  const yes = useMoneyMutation(() => api(`/settlements/${id}/confirm`, { method: 'POST' }))
-  const no = useMoneyMutation(() => api(`/settlements/${id}/reject`, { method: 'POST' }))
-  const busy = yes.isPending || no.isPending
+/** A yes-or-no question: each answer is one request, and the card goes once it's answered. */
+function YesNo({ yes, no }: { yes: () => Promise<unknown>; no: () => Promise<unknown> }) {
+  const y = useMoneyMutation(yes)
+  const n = useMoneyMutation(no)
+  const busy = y.isPending || n.isPending
   return (
-    <Answers error={yes.error ?? no.error}>
-      <Button size="sm" className="min-w-20" disabled={busy} onClick={() => yes.mutate(undefined)}>
+    <Answers error={y.error ?? n.error}>
+      <Button size="sm" className="min-w-20" disabled={busy} onClick={() => y.mutate(undefined)}>
         Yes
       </Button>
-      <Button size="sm" variant="secondary" className="min-w-20" disabled={busy} onClick={() => no.mutate(undefined)}>
+      <Button size="sm" variant="secondary" className="min-w-20" disabled={busy} onClick={() => n.mutate(undefined)}>
         No
       </Button>
     </Answers>

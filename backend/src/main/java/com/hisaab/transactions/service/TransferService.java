@@ -6,6 +6,7 @@ import com.hisaab.accounts.model.Account;
 import com.hisaab.common.util.Names;
 import com.hisaab.settings.service.SettingsService;
 import com.hisaab.transactions.model.Transaction;
+import com.hisaab.transactions.model.TransactionSource;
 import com.hisaab.transactions.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,8 +17,9 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Detects money moving between my own accounts (bank → bank, bank → credit card bill) so it is
- * kept out of income/expense totals. Both legs stay in the ledger, flagged as transfers.
+ * Money moving between my own accounts (bank → bank, bank → credit card bill), kept out of income and spending.
+ * Both sides stay in the ledger, flagged as transfers and linked. When only one side was reported (a card bill paid
+ * from a bank whose card sends no alert), {@link #transferTo} makes the other side on the account I name.
  */
 @Service
 public class TransferService {
@@ -84,15 +86,51 @@ public class TransferService {
         log.info("Transfer linked: transaction {} (account {}) and {} (account {})", a.getId(), a.getAccount().getId(), b.getId(), b.getAccount().getId());
     }
 
+    /**
+     * The money in {@code t} went to (or came from) {@code other}, another of my accounts. Links it to that side if
+     * it's already recorded (its alert came after all), otherwise makes it; returns the other side.
+     */
+    @Transactional
+    public Transaction transferTo(Transaction t, Account other) {
+        if (t.isPaidByPerson()) throw new BadRequestException("Someone else paid for this, so it isn't a transfer");
+        if (t.getAccount().getId().equals(other.getId())) throw new BadRequestException("Pick a different account");
+        Transaction linked = t.getLinkedTxn();
+        if (linked != null) {
+            if (linked.getAccount().getId().equals(other.getId())) return linked;
+            unlink(t);
+        }
+        Direction otherDirection = t.getDirection() == Direction.DEBIT ? Direction.CREDIT : Direction.DEBIT;
+        Transaction otherSide = txns.findTransferCandidates(t.getAccount(), otherDirection, t.getAmount(),
+                        t.getOccurredAt().minus(WINDOW), t.getOccurredAt().plus(WINDOW)).stream()
+                .filter(c -> c.getAccount().getId().equals(other.getId()))
+                .min(Comparator.comparing(c -> Duration.between(c.getOccurredAt(), t.getOccurredAt()).abs()))
+                .orElseGet(() -> txns.save(otherSide(t, other, otherDirection)));
+        link(t, otherSide);
+        return otherSide;
+    }
+
+    /** The side nobody reported: same money and moment, on the other account, named after where it came from. */
+    private static Transaction otherSide(Transaction t, Account account, Direction direction) {
+        Transaction side = new Transaction();
+        side.setAccount(account);
+        side.setDirection(direction);
+        side.setAmount(t.getAmount());
+        side.setOccurredAt(t.getOccurredAt());
+        side.setTimeEstimated(t.isTimeEstimated());
+        side.setCounterparty(t.getAccount().getName());
+        side.setSource(TransactionSource.TRANSFER);
+        return side;
+    }
+
+    /** Not a transfer after all. A side the app made only existed for it, so it goes. */
     @Transactional
     public void unlink(Transaction a) {
         Transaction b = a.getLinkedTxn();
         log.info("Transfer unlinked: transaction {}{}", a.getId(), b == null ? "" : " and " + b.getId());
-        a.setLinkedTxn(null);
-        a.setTransfer(false);
-        if (b != null) {
-            b.setLinkedTxn(null);
-            b.setTransfer(false);
+        for (Transaction t : b == null ? List.of(a) : List.of(a, b)) {
+            t.setLinkedTxn(null);
+            t.setTransfer(false);
         }
+        if (b != null && b.getSource() == TransactionSource.TRANSFER) txns.delete(b);
     }
 }

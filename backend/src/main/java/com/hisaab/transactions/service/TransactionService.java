@@ -137,6 +137,17 @@ public class TransactionService {
             log.info("Alert {} not recorded: it's transaction {}'s alert from the other channel ({})", email.getId(), existing.getId(), existing.getSource());
             return Optional.empty();
         }
+        Optional<Transaction> made = madeTransferSide(transaction);
+        if (made.isPresent()) {
+            // the card's own alert came after all: the side the app made for the transfer is this alert's now
+            Transaction existing = made.get();
+            existing.setSource(source);
+            existing.setRawEmail(email);
+            if (existing.getReferenceNo() == null) existing.setReferenceNo(parsed.reference());
+            if (existing.getReportedBalance() == null) existing.setReportedBalance(parsed.balance());
+            log.info("Alert {} not recorded: it reports transaction {}, made for a transfer before the alert came", email.getId(), existing.getId());
+            return Optional.empty();
+        }
         String payee = aliases.apply(parsed.counterparty());
         transaction.setCounterparty(payee);
         transaction.setMerchantKey(Names.merchantKey(payee));
@@ -158,6 +169,14 @@ public class TransactionService {
      * Different reference numbers mean different payments; one with the same reference is preferred, then the
      * closest in time.
      */
+    /** A side the app made for a transfer (same account, money and way, within 3 days) that this alert reports. */
+    private Optional<Transaction> madeTransferSide(Transaction transaction) {
+        Duration window = Duration.ofDays(3);
+        return txns.findCrossChannelTwins(transaction.getAccount(), transaction.getDirection(), transaction.getAmount(), TransactionSource.TRANSFER,
+                transaction.getOccurredAt().minus(window), transaction.getOccurredAt().plus(window)).stream()
+                .min(Comparator.comparing(x -> Duration.between(x.getOccurredAt(), transaction.getOccurredAt()).abs()));
+    }
+
     private Optional<Transaction> crossChannelTwin(Transaction transaction, TransactionSource source, boolean timed, String reference, InboxMessage email) {
         TransactionSource other = source == TransactionSource.SMS ? TransactionSource.EMAIL : TransactionSource.SMS;
         Duration window = timed ? Duration.ofMinutes(20) : Duration.ofHours(24);
@@ -370,6 +389,9 @@ public class TransactionService {
         if (u.notes() != null) t.setNotes(blankToNull(u.notes()));
         if (u.tags() != null) t.setTags(resolveTags(u.tags()));
         if (u.transfer() != null) {
+            if (!u.transfer() && t.getSource() == TransactionSource.TRANSFER) {
+                throw new BadRequestException("The app made this side for the transfer; undo it from the payment it belongs to");
+            }
             if (!u.transfer() && t.getLinkedTxn() != null) transfers.unlink(t);
             t.setTransfer(u.transfer());
             if (u.transfer()) t.setCategory(null);

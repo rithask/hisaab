@@ -1,17 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowCounterClockwise, ArrowsLeftRight, Users, GraduationCap, CaretDown, Envelope, PencilSimple, Trash } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, ArrowsLeftRight, Bank, CreditCard, Users, GraduationCap, CaretDown, Envelope, PencilSimple, Trash, Wallet } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { api, ApiError, type RefundWatch, type TeachResult, type Txn } from '../api'
 import { dateTime, money, shortDate, ymd } from '../format'
-import { useCategories, useMoneyMutation } from '../hooks'
+import { useAccounts, useCategories, useMoneyMutation } from '../hooks'
 import { categoryIcon } from '../icons'
 import { DatePicker } from './DatePicker'
 import { RepaymentRow } from './Repayment'
 import { PaidByForm } from './PaidBy'
 import TeachForm from './TeachForm'
 import { settledLabel } from './TxnRow'
-import { Badge, Button, cx, ErrorText, Field, Input, Sheet, Textarea, BigMoney, MoreRow, Fold, InfoBox, TextButton } from './ui'
+import { Badge, Button, cx, ErrorText, Field, Input, List, Sheet, Textarea, BigMoney, MoreRow, Fold, InfoBox, TextButton } from './ui'
 import { MOVE } from '../motion'
 import { SplitEditor } from './SplitEditor'
 
@@ -57,6 +57,12 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
       }
     },
   )
+  // Not a transfer: and for money out, not a card bill either, so To check doesn't ask about it again. That's
+  // saved first, so the refresh after the change already leaves it out (if it fails, the worst is one more question).
+  const notATransfer = () =>
+    (t.direction === 'DEBIT' ? api(`/card-payments/${t.id}/dismiss`, { method: 'POST' }) : Promise.resolve())
+      .catch(() => undefined)
+      .finally(() => update.mutate({ transfer: false }))
   const applySimilar = useMoneyMutation(
     () => api<{ updated: number }>(`/transactions/${t.id}/apply-to-similar`, { method: 'POST' }),
     (r) => {
@@ -162,8 +168,18 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
       </Sheet>
 
       {t.transfer ? (
-        <InfoBox icon={ArrowsLeftRight} title="Money moved between my accounts" action={<TextButton onClick={() => update.mutate({ transfer: false })}>It wasn't</TextButton>}>
-          {t.linkedAccount ? `Matched with ${t.linkedAccount.name}. ` : ''}Not counted as income or spending.
+        // The side the app made has nothing of its own to undo: the payment it belongs to is where to say it wasn't.
+        <InfoBox
+          icon={ArrowsLeftRight}
+          title="Money moved between my accounts"
+          action={t.source === 'TRANSFER' ? undefined : <TextButton onClick={notATransfer}>It wasn't</TextButton>}
+        >
+          {t.source === 'TRANSFER'
+            ? `Added by the app for the payment from ${t.linkedAccount?.name ?? 'another account'}, which no alert reported. `
+            : t.linkedAccount
+              ? `Matched with ${t.linkedAccount.name}. `
+              : ''}
+          Not counted as income or spending.
         </InfoBox>
       ) : settled ? null : choosing ? (
         <div>
@@ -256,11 +272,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
             <div className="surface overflow-hidden rounded-card [&>*+*]:border-t [&>*+*]:border-line">
               {t.direction === 'DEBIT' && !t.transfer && !paidBy && <SplitEditor txn={t} part="ask" />}
               {!t.transfer && !paidBy && <RepaymentRow txn={t} part="ask" />}
-              {!t.transfer && !paidBy && (
-                <MoreRow icon={ArrowsLeftRight} onClick={() => update.mutate({ transfer: true })}>
-                  Money moved between my accounts
-                </MoreRow>
-              )}
+              {!t.transfer && !paidBy && <TransferTo txn={t} onDone={setT} />}
               {t.direction === 'DEBIT' && !t.transfer && !paidBy && <RefundWatcher txnId={t.id} part="ask" />}
               {fromAlert && !fixed && (
                 <MoreRow icon={GraduationCap} onClick={() => setFixing(true)}>
@@ -317,6 +329,50 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
  * "I'm expecting money back" for a payment (a return, a cancelled order). Unusual activity warns if it hasn't
  * arrived by the date; it's marked arrived when a matching credit shows up.
  */
+/**
+ * "Money moved between my accounts": to (or from) which one. Picking it links the other side, or makes it when no
+ * alert reported it (a card bill paid from a bank whose card sends nothing), so that account is right too.
+ * "Somewhere else" only marks it, for an account the app doesn't track.
+ */
+function TransferTo({ txn, onDone }: { txn: Txn; onDone: (t: Txn) => void }) {
+  const [picking, setPicking] = useState(false)
+  const accounts = useAccounts()
+  const others = (accounts.data ?? []).filter((a) => !a.archived && a.id !== txn.account?.id)
+  const done = (t: Txn) => (setPicking(false), onDone(t))
+  const to = useMoneyMutation((accountId: number) => api<Txn>(`/transactions/${txn.id}/transfer`, { body: { accountId } }), done)
+  const elsewhere = useMoneyMutation(() => api<{ txn: Txn }>(`/transactions/${txn.id}`, { method: 'PATCH', body: { transfer: true } }), (r) => done(r.txn))
+  const out = txn.direction === 'DEBIT'
+  const busy = to.isPending || elsewhere.isPending
+  return (
+    <>
+      <MoreRow icon={ArrowsLeftRight} onClick={() => setPicking(true)}>
+        Money moved between my accounts
+      </MoreRow>
+      <Sheet open={picking} onClose={() => setPicking(false)} title={out ? 'To which account?' : 'From which account?'}>
+        <List>
+          {others.map((a) => {
+            const Icon = a.type === 'CREDIT_CARD' ? CreditCard : a.type === 'CASH' ? Wallet : Bank
+            return (
+              <button key={a.id} type="button" disabled={busy} onClick={() => to.mutate(a.id)} className="row flex w-full items-center gap-3 px-4 py-3.5 text-left">
+                <Icon size={20} className="ink-2 shrink-0" />
+                <span className="min-w-0 flex-1 truncate text-body font-medium">{a.name}</span>
+                {a.last4 && <span className="ink-3 text-small">•••• {a.last4}</span>}
+              </button>
+            )
+          })}
+          <button type="button" disabled={busy} onClick={() => elsewhere.mutate(undefined)} className="row flex w-full items-center gap-3 px-4 py-3.5 text-left">
+            <ArrowsLeftRight size={20} className="ink-2 shrink-0" />
+            <span className="min-w-0 flex-1 text-body font-medium">Somewhere else</span>
+            <span className="ink-3 text-small">not in the app</span>
+          </button>
+        </List>
+        <p className="ink-3 mt-3 px-1 text-caption">If no alert reported it on that account, it's added there too, so its balance is right.</p>
+        <ErrorText error={to.error ?? elsewhere.error} />
+      </Sheet>
+    </>
+  )
+}
+
 function RefundWatcher({ txnId, part }: { txnId: number; part: 'linked' | 'ask' }) {
   const q = useQuery({
     queryKey: ['refund', txnId],
