@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-11-30
+
 ### Added
 - **Card bills paid from a bank, with no email from the card**, now pay the card too. When a payment from your bank
   looks like a card's bill (it's what the card owes, or it names the card's bank or number, or it went to CRED),
