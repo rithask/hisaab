@@ -27,7 +27,7 @@ public record CardCycle(LocalDate lastStatement, LocalDate nextStatement, LocalD
     }
 
     /** Due date for a statement: the first occurrence of dueDay strictly after the statement date. */
-    static LocalDate dueAfter(LocalDate statement, int dueDay) {
+    public static LocalDate dueAfter(LocalDate statement, int dueDay) {
         LocalDate sameMonth = onDay(YearMonth.from(statement), dueDay);
         return sameMonth.isAfter(statement) ? sameMonth : onDay(YearMonth.from(statement).plusMonths(1), dueDay);
     }

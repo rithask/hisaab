@@ -86,7 +86,14 @@ public class TransactionFacade {
     public TransactionResponse create(NewTransactionRequest req) {
         if (req.accountId() == null) throw new BadRequestException("Account is required");
         if (req.direction() == null) throw new BadRequestException("Direction is required");
-        return dto(transactions.createManual(req, accounts.get(req.accountId())));
+        Transaction t = transactions.createManual(req, accounts.get(req.accountId()));
+        if (req.toAccountId() != null) {
+            var other = accounts.get(req.toAccountId());
+            if (!t.isTransfer() || !t.isDebit() || other.isArchived())
+                throw new BadRequestException("Choose an active destination for this transfer");
+            transfers.transferTo(t, other);
+        }
+        return dto(t);
     }
 
     /** My share of something a friend paid for (see TransactionService#createPaidBy). */

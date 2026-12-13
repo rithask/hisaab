@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Credit cards separate the statement due from total outstanding. Check the bill, confirm the amount or record a payment from another account.
 - Net worth includes money you owe people. Today’s chart uses live totals and marks earlier reconstructed figures as estimates.
 - Edit the amount, date or account of a payment. Equal and percentage splits follow amount corrections. Linked payments and repayments are checked before saving.
 - Accounts & cards shows today’s balance when editing. Correct it with a separate, reversible adjustment that leaves the opening balance intact.

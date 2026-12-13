@@ -478,7 +478,7 @@ public class DataApiService {
             }
         }
         Transaction t = transactions.createManual(new NewTransactionRequest(account.getId(), direction, amount, "INR", at,
-                payee, null, categoryId, null, notes, false), account);
+                payee, null, categoryId, null, notes, false, null), account);
         t.setApiToken(me);
         t.setRequestKey(key);
         t.setRequestHash(key == null ? null : fingerprint);

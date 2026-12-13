@@ -64,10 +64,10 @@ public class BillService {
         List<BillResponse> out = new ArrayList<>(learned(today));
         for (var a : accounts.list(false)) {
             var c = a.card();
-            if (c == null || c.dueDate() == null || a.balance().signum() <= 0) continue;
+            if (c == null || c.dueDate() == null || c.remainingDue() == null || c.remainingDue().signum() <= 0) continue;
             int left = (int) ChronoUnit.DAYS.between(today, c.dueDate());
-            out.add(new BillResponse("card:" + a.id(), a.name() + " bill", a.id(), a.name(), null, null, Money.r2(a.balance()), true,
-                    c.dueDate(), left, left < 0, "Card due date", 0, null, true));
+            out.add(new BillResponse("card:" + a.id(), a.name() + " bill", a.id(), a.name(), null, null, Money.r2(c.remainingDue()), "Estimated".equals(c.statementSource()),
+                    c.dueDate(), left, left < 0, c.statementSource() + " statement", 0, null, true));
         }
         out.sort(Comparator.comparing(BillResponse::due));
         return out;

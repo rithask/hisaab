@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api, type Account, type AccountType, type Institution } from '../api'
 import { money, fromLocalInput, toLocalInput } from '../format'
 import { useMoneyMutation } from '../hooks'
+import { DueSummary } from './CardActions'
 import { DateTimePicker } from './DatePicker'
 import { CaretDown } from '@phosphor-icons/react'
 import { Button, Chip, cx, ErrorText, Field, Fold, Input, Segmented } from './ui'
@@ -92,6 +93,7 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
         <div className="space-y-2">
           <p className="ink-2 text-small">{isCard ? 'Total outstanding' : 'Current balance'}</p>
           <p className="tabular text-heading font-semibold">{money(account.balance)}</p>
+          {account.card && <DueSummary card={account.card} />}
           {!account.archived && (
             <Button type="button" variant="secondary" onClick={() => setCorrecting(true)}>
               {isCard ? 'Update outstanding' : 'Update balance'}
@@ -175,6 +177,7 @@ function BalanceForm({ account, onDone }: { account: Account; onDone: () => void
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(undefined) }}>
       <p className="font-semibold">{account.name}</p>
       <p>Current {account.card ? 'outstanding' : 'balance'} in Hisaab · {money(account.balance)}</p>
+      {account.card && <DueSummary card={account.card} />}
       <Field label={account.card ? 'Actual total outstanding' : 'Actual balance'} hint={account.card ? 'Include unbilled purchases. Use a negative amount for a credit balance.' : undefined}>
         <Input autoFocus required inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
       </Field>

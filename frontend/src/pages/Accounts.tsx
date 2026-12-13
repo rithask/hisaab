@@ -3,9 +3,10 @@ import { Bank, Plus, Wallet } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { api, type Account } from '../api'
 import AccountForm from '../components/AccountForm'
+import { CardActions } from '../components/CardActions'
 import BankCard from '../components/BankCard'
-import { Badge, Card, Empty, IconButton, List, PageHeader, PageSkeleton, Section, Sheet, Page, IconBadge, MORE } from '../components/ui'
-import { money, shortDate } from '../format'
+import { Empty, IconButton, List, PageHeader, PageSkeleton, Section, Sheet, Page, IconBadge, MORE } from '../components/ui'
+import { money } from '../format'
 
 
 export default function Accounts() {
@@ -28,31 +29,7 @@ export default function Accounts() {
             {cards.map((a) => (
               <div key={a.id}>
                 <BankCard a={a} className="w-full" onClick={() => setEditing(a)} />
-                {a.card && (
-                  <Card className="mt-2 grid grid-cols-3 gap-2 p-3.5 text-caption">
-                    {a.card.dueDate ? (
-                      <>
-                        <div>
-                          <p className="ink-2">This cycle</p>
-                          <p className="tabular text-label font-semibold">{money(a.card.spentThisCycle)}</p>
-                        </div>
-                        <div>
-                          <p className="ink-2">Statement</p>
-                          <p className="text-label font-semibold">{shortDate(a.card.nextStatement!)}</p>
-                        </div>
-                        <div>
-                          <p className="ink-2">Payment due</p>
-                          <p className="flex items-center gap-1 text-label font-semibold">
-                            {shortDate(a.card.dueDate)}
-                            {a.card.daysToDue <= 5 && a.balance > 0 && <Badge tone="negative">{a.card.daysToDue}d</Badge>}
-                          </p>
-                        </div>
-                      </>
-                    ) : (
-                      <p className="ink-2 col-span-3">Add statement and due days to track billing cycles.</p>
-                    )}
-                  </Card>
-                )}
+                {a.card && <CardActions account={a} />}
               </div>
             ))}
           </div>

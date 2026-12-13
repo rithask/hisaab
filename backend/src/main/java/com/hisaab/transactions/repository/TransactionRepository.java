@@ -111,13 +111,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     }
 
     @Query("""
-            select coalesce(sum(t.amount), 0) from Transaction t
-            where t.account = :account and t.direction = :direction and t.source <> com.hisaab.transactions.model.TransactionSource.ADJUSTMENT and t.occurredAt >= :since
-            """)
-    BigDecimal sumSince(@Param("account") Account account, @Param("direction") Direction direction,
-                        @Param("since") Instant since);
-
-    @Query("""
             select t from Transaction t
             where t.merchantKey = :key and t.id <> :excludeId and t.transfer = false
               and (t.category is null or t.category.id <> :categoryId)

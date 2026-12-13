@@ -7,7 +7,7 @@ import { cx, Meter, IconBadge } from './ui'
 export default function BankCard({ a, onClick, className }: { a: Account; onClick?: () => void; className?: string }) {
   const c = a.card
   const util = c?.utilizationPct ?? 0
-  const dueSoon = c?.dueDate && c.daysToDue <= 3 && a.balance > 0
+  const dueSoon = c?.dueDate && c.daysToDue <= 3 && (c.remainingDue ?? 0) > 0
   return (
     <button onClick={onClick} className={cx('pressable surface block w-full rounded-card p-4 text-left', className)}>
       <div className="flex items-center gap-3">
@@ -19,10 +19,10 @@ export default function BankCard({ a, onClick, className }: { a: Account; onClic
             {a.last4 ? ` •••• ${a.last4}` : ''}
           </p>
         </div>
-        {c?.dueDate && a.balance > 0 && <p className={cx('shrink-0 text-small', dueSoon ? 'font-semibold text-negative' : 'ink-2')}>Due {shortDate(c.dueDate)}</p>}
+        {c?.dueDate && (c.remainingDue ?? 0) > 0 && <p className={cx('shrink-0 text-small', dueSoon ? 'font-semibold text-negative' : 'ink-2')}>Bill · {shortDate(c.dueDate)}</p>}
       </div>
 
-      <p className="ink-2 mt-4 text-small">You owe</p>
+      <p className="ink-2 mt-4 text-small">Total outstanding</p>
       <p className="display text-heading leading-tight">{money0(a.balance)}</p>
 
       {c?.creditLimit != null ? (

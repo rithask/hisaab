@@ -66,6 +66,10 @@ export interface CardInfo {
   daysToDue: number
   spentThisCycle?: number
   paidSinceStatement?: number
+  statementAmount?: number
+  statementSource?: 'Imported' | 'Estimated' | 'Confirmed'
+  remainingDue?: number
+  minimumDue?: number
 }
 
 export interface Account {

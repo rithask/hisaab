@@ -3,26 +3,21 @@ package com.hisaab.accounts.service;
 import com.hisaab.accounts.dto.AccountRequest;
 import com.hisaab.accounts.dto.BalanceRequest;
 import com.hisaab.accounts.dto.AccountResponse;
-import com.hisaab.accounts.dto.CardInfoResponse;
+import com.hisaab.accounts.dto.CardStatementRequest;
 import com.hisaab.common.model.AccountType;
-import com.hisaab.common.model.Direction;
 import com.hisaab.common.model.Institution;
 import com.hisaab.accounts.model.Account;
 import com.hisaab.accounts.repository.AccountRepository;
 import com.hisaab.auth.util.AuthLog;
 import com.hisaab.common.util.Audit;
-import com.hisaab.accounts.util.CardCycle;
 import com.hisaab.common.util.Money;
-import com.hisaab.transactions.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.hisaab.common.exception.BadRequestException;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import static com.hisaab.common.exception.NotFound.notFound;
@@ -30,12 +25,12 @@ import static com.hisaab.common.exception.NotFound.notFound;
 @Service
 public class AccountService {
     private final AccountRepository accounts;
-    private final TransactionRepository txns;
+    private final CardStatements cards;
     private final BalanceService balances;
 
-    public AccountService(AccountRepository accounts, TransactionRepository txns, BalanceService balances) {
+    public AccountService(AccountRepository accounts, CardStatements cards, BalanceService balances) {
         this.accounts = accounts;
-        this.txns = txns;
+        this.cards = cards;
         this.balances = balances;
     }
 
@@ -54,38 +49,16 @@ public class AccountService {
         List<Account> list = includeArchived ? accounts.findAllByOrderByArchivedAscTypeAscNameAsc()
                 : accounts.findByArchivedFalseOrderByTypeAscNameAsc();
         var current = balances.current(list);
-        return list.stream().map(a -> view(a, current.get(a.getId()))).toList();
+        var details = cards.details(list, current);
+        return list.stream().map(a -> view(a, current.get(a.getId()), details.get(a.getId()))).toList();
     }
 
     public AccountResponse view(Account account) {
-        return view(account, balances.current(account));
+        var balance = balances.current(account);
+        return view(account, balance, cards.details(List.of(account), java.util.Map.of(account.getId(), balance)).get(account.getId()));
     }
 
-    private AccountResponse view(Account a, BigDecimal balance) {
-        CardInfoResponse card = null;
-        if (a.isCard()) {
-            BigDecimal limit = a.getCreditLimit();
-            BigDecimal available = limit == null ? null : limit.subtract(balance);
-            BigDecimal util = limit == null || limit.signum() == 0 ? null
-                    : balance.multiply(BigDecimal.valueOf(100)).divide(limit, 1, RoundingMode.HALF_UP);
-            LocalDate last = null, next = null, due = null;
-            long days = 0;
-            BigDecimal spent = null, paid = null;
-            if (a.getStatementDay() != null && a.getDueDay() != null) {
-                LocalDate today = LocalDate.now(Money.INDIA);
-                CardCycle cardCycle = CardCycle.of(a.getStatementDay(), a.getDueDay(), today);
-                last = cardCycle.lastStatement();
-                next = cardCycle.nextStatement();
-                due = cardCycle.dueDate();
-                days = ChronoUnit.DAYS.between(today, due);
-                Instant cycleStart = max(cardCycle.cycleStart().atStartOfDay(Money.INDIA).toInstant(),
-                        a.getOpeningDate());
-                Instant statementEnd = max(cardCycle.lastStatement().plusDays(1).atStartOfDay(Money.INDIA).toInstant(), a.getOpeningDate());
-                spent = txns.sumSince(a, Direction.DEBIT, cycleStart);
-                paid = txns.sumSince(a, Direction.CREDIT, statementEnd);
-            }
-            card = new CardInfoResponse(limit, balance, available, util, last, next, due, days, spent, paid);
-        }
+    private AccountResponse view(Account a, BigDecimal balance, com.hisaab.accounts.dto.CardInfoResponse card) {
         return new AccountResponse(a.getId(), a.getName(), a.getType(), a.getInstitution(), a.getLast4(),
                 a.getOpeningBalance(), a.getOpeningDate(), a.isArchived(), balance,
                 a.getStatementDay(), a.getDueDay(), card);
@@ -105,8 +78,21 @@ public class AccountService {
         if (difference.signum() != 0) balances.adjust(account, difference, Instant.now(), request.reason());
     }
 
-    private static Instant max(Instant a, Instant b) {
-        return a.isAfter(b) ? a : b;
+    @Transactional
+    public void statement(Long id, CardStatementRequest request) {
+        Account a = get(id);
+        if (!a.isCard() || a.isArchived()) throw new BadRequestException("Choose an active credit card");
+        if (request.date() == null || request.date().isAfter(LocalDate.now(Money.INDIA))
+                || request.due() == null || !request.due().isAfter(request.date()))
+            throw new BadRequestException("Enter a past or current statement date and a later due date");
+        if (request.amount() == null || request.amount().signum() < 0 || request.amount().scale() > 2
+                || (request.minimum() != null && (request.minimum().signum() < 0 || request.minimum().scale() > 2
+                || request.minimum().compareTo(request.amount()) > 0)))
+            throw new BadRequestException("Check the statement amount and minimum due");
+        a.setBillDate(request.date());
+        a.setBillDue(request.due());
+        a.setBillAmount(request.amount());
+        a.setBillMinimum(request.minimum());
     }
 
     @Transactional

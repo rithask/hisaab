@@ -299,7 +299,7 @@ public class TransactionService {
 
     @Transactional
     public Transaction createManual(NewTransactionRequest req, Account account) {
-        if (req.amount() == null || req.amount().signum() <= 0) throw new BadRequestException("Amount must be positive");
+        if (req.amount() == null || Money.r2(req.amount()).signum() <= 0) throw new BadRequestException("Amount must be positive");
         Transaction t = new Transaction();
         t.setAccount(account);
         t.setDirection(req.direction());

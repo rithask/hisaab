@@ -76,8 +76,15 @@ export default function ToCheck({ d }: { d: Dashboard }) {
       body: <AlertAnswers id={a.id} />,
     })
   }
-  for (const c of d.accounts.filter((a) => a.type === 'CREDIT_CARD' && a.card?.dueDate && a.card.daysToDue <= 3 && a.balance > 0))
-    items.push({ key: `due-${c.id}`, icon: CreditCard, urgent: true, title: `Pay ${c.name}: ${money0(c.balance)}`, detail: c.card!.daysToDue === 0 ? 'Due today.' : `Due in ${c.card!.daysToDue} day${c.card!.daysToDue > 1 ? 's' : ''}.`, body: <Go to="/accounts">See the card</Go> })
+  for (const { id, name, card } of d.accounts) {
+    if (!card?.dueDate || card.daysToDue > 3 || !card.remainingDue) continue
+    items.push({
+      key: `due-${id}`, icon: CreditCard, urgent: true,
+      title: `${name} · ${moneyAuto(card.remainingDue)} ${card.statementSource === 'Estimated' ? 'estimated' : 'remaining'}`,
+      detail: `${card.daysToDue < 0 ? 'Due date passed' : 'Due'} · ${shortDate(card.dueDate)}. Check your statement.`,
+      body: <Go to="/accounts">See the card</Go>,
+    })
+  }
   if (f?.backups && backup.data && (backup.data.lastError || backup.data.stale) && (backup.data.lastError || backup.data.lastOk))
     items.push({ key: 'backup', icon: CloudWarning, urgent: true, title: backup.data.lastError ? 'Backups are failing' : 'No backup in 2 days', detail: 'Your data isn\'t being saved anywhere else.', body: <Go to="/settings/data">Fix backups</Go> })
   // A card bill paid from a bank, with no alert from the card: yes makes the card's side, so it's paid there too.

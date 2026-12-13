@@ -38,6 +38,11 @@ public class Account {
 
     private Integer dueDay;
 
+    private java.time.LocalDate billDate;
+    private java.time.LocalDate billDue;
+    private BigDecimal billAmount;
+    private BigDecimal billMinimum;
+
     private boolean archived;
 
     @Column(insertable = false, updatable = false)

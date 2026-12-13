@@ -7,4 +7,4 @@ import java.util.List;
 
 public record NewTransactionRequest(Long accountId, Direction direction, BigDecimal amount, String currency, Instant occurredAt,
                                     String counterparty, String description, Long categoryId, List<String> tags, String notes,
-                                    Boolean transfer) {}
+                                    Boolean transfer, Long toAccountId) {}
