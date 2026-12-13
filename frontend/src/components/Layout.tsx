@@ -56,7 +56,7 @@ export default function Layout() {
   const add = () => setAdding(true)
   // On phones Add is offered on Home only, and steps aside while the page is being scrolled down.
   const scrollingDown = useScrollingDown(pathname)
-  const offerAdd = pathname === '/' && !scrollingDown
+  const offerAdd = (pathname === '/' || pathname === '/transactions') && !scrollingDown
   const settings = useSettings()
   const rest = secondary.filter((i) => settings.data && shown(i, settings.data.features))
 
