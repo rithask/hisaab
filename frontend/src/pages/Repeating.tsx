@@ -1,24 +1,23 @@
-import { Navigate } from 'react-router-dom'
-import { Page, PageHeader, MORE } from '../components/ui'
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
+import { Page, Segmented, PageHeader, MORE } from '../components/ui'
 import { BillsPart } from './Bills'
 import { SubscriptionsPart } from './Subscriptions'
 
-/**
- * Everything that repeats, in one place: bills (rent, phone, card dues) with their next due date, then
- * subscriptions and what changed about them.
- */
 export default function Repeating() {
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view') === 'subscriptions' ? 'subscriptions' : 'upcoming'
   return (
     <Page>
       <PageHeader back={MORE} title="Bills &amp; subscriptions" />
-      <BillsPart />
-      <div className="mt-8">
-        <h2 className="mb-3 px-1 text-subheading font-bold tracking-tight">Subscriptions</h2>
-        <SubscriptionsPart />
-      </div>
+      <Segmented className="mb-4 w-full" value={view} onChange={value => setParams({ view: value }, { replace: true })}
+        options={[{ value: 'upcoming', label: 'Upcoming' }, { value: 'subscriptions', label: 'Subscriptions' }]} />
+      {view === 'upcoming' ? <BillsPart /> : <SubscriptionsPart />}
     </Page>
   )
 }
 
 /** The old addresses (/bills, /subscriptions) still work. */
-export const ToRepeating = () => <Navigate to="/repeating" replace />
+export function ToRepeating() {
+  const { pathname } = useLocation()
+  return <Navigate to={pathname === '/subscriptions' ? '/repeating?view=subscriptions' : '/repeating'} replace />
+}
