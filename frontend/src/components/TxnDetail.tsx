@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowCounterClockwise, ArrowsLeftRight, Bank, CreditCard, Users, GraduationCap, CaretDown, Envelope, PencilSimple, Trash, Wallet } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
@@ -12,14 +12,24 @@ import { PaidByForm } from './PaidBy'
 import EditPayment from './EditPayment'
 import TeachForm from './TeachForm'
 import { settledLabel } from './TxnRow'
-import { Badge, Button, cx, ErrorText, Field, Input, List, Sheet, Textarea, BigMoney, MoreRow, Fold, InfoBox, TextButton } from './ui'
+import { Badge, Button, Confirm, cx, ErrorText, Field, Input, List, Sheet, Textarea, BigMoney, MoreRow, Fold, InfoBox, TextButton } from './ui'
 import { MOVE } from '../motion'
 import { SplitEditor } from './SplitEditor'
 
 /** One transaction in its window: amount, payee, category, and what applies to it (a split, a repayment, a refund). */
 export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
   const cats = useCategories()
-  const [t, setT] = useState(txn)
+  const queryClient = useQueryClient()
+  const [transactionId, setTransactionId] = useState(txn.id)
+  const { data: t = txn } = useQuery({
+    queryKey: ['transaction', transactionId],
+    queryFn: () => api<Txn>(`/transactions/${transactionId}`),
+    initialData: transactionId === txn.id ? txn : undefined,
+  })
+  const showTransaction = (updated: Txn) => {
+    queryClient.setQueryData(['transaction', updated.id], updated)
+    setTransactionId(updated.id)
+  }
   const [notes, setNotes] = useState(txn.notes ?? '')
   const [tags, setTags] = useState(txn.tags.join(', '))
   const [similar, setSimilar] = useState(0)
@@ -36,20 +46,19 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
   const [editingShare, setEditingShare] = useState(false)
   const [changingCategory, setChangingCategory] = useState(false)
   const [more, setMore] = useState(false)
-  const [deleting, setDeleting] = useState(false)
   // A friend paid and this is my share: no account, no learning, no splitting or transfers.
   const paidBy = t.paidBy
   const fromAlert = (t.source === 'EMAIL' || t.source === 'SMS') && !!t.rawEmailId
   const onFixed = async (r: TeachResult) => {
     setFixing(false)
     setFixed(r)
-    setT(await api<Txn>(`/transactions/${r.txnId ?? t.id}`))
+    showTransaction(await api<Txn>(`/transactions/${r.txnId ?? t.id}`))
   }
 
   const update = useMoneyMutation(
     (body: Record<string, unknown>) => api<{ txn: Txn; similarCount: number; renamedCount: number; learnedWording: boolean }>(`/transactions/${t.id}`, { method: 'PATCH', body }),
     (r, body) => {
-      setT(r.txn)
+      showTransaction(r.txn)
       setSimilar(r.similarCount)
       if (typeof body.categoryId === 'number' && r.txn.category && !r.txn.paidBy) setLearned({ payee: r.txn.counterparty ?? undefined, byWording: r.learnedWording, category: r.txn.category.name })
       if (typeof body.counterparty === 'string') {
@@ -59,7 +68,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
       }
     },
   )
-  // Not a transfer: and for money out, not a card bill either, so To check doesn't ask about it again. That's
+  // Not a transfer: and for money out, not a card bill either, so To review doesn't ask about it again. That's
   // saved first, so the refresh after the change already leaves it out (if it fails, the worst is one more question).
   const notATransfer = () =>
     (t.direction === 'DEBIT' ? api(`/card-payments/${t.id}/dismiss`, { method: 'POST' }) : Promise.resolve())
@@ -139,7 +148,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
         )}
       </div>
       <Sheet open={editing} onClose={() => setEditing(false)} title="Edit transaction">
-        {editing && <EditPayment txn={t} onDone={(next) => { setT(next); setEditing(false) }} />}
+        {editing && <EditPayment txn={t} onDone={(next) => { showTransaction(next); setEditing(false) }} />}
       </Sheet>
 
       {fixed && (
@@ -156,7 +165,6 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
         {fixing && t.rawEmailId && <TeachForm id={t.rawEmailId} onDone={onFixed} />}
       </Sheet>
 
-      {/* Only what already applies to this payment shows here; everything you could add is under More. */}
       {paidBy && (
         <InfoBox
           icon={Users}
@@ -172,7 +180,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
             txn={t}
             onDone={async () => {
               setEditingShare(false)
-              setT(await api<Txn>(`/transactions/${t.id}`))
+              showTransaction(await api<Txn>(`/transactions/${t.id}`))
             }}
           />
         )}
@@ -182,17 +190,18 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
         <InfoBox icon={Bank} title="Balance adjustment">Excluded from spending and income. To reverse it, choose More → Undo adjustment.</InfoBox>
       ) : t.transfer ? (
         // The side the app made has nothing of its own to undo: the payment it belongs to is where to say it wasn't.
-        <InfoBox
-          icon={ArrowsLeftRight}
-          title="Mark as transfer"
-          action={t.source === 'TRANSFER' ? undefined : <TextButton onClick={notATransfer}>It wasn't</TextButton>}
-        >
+        <InfoBox icon={ArrowsLeftRight} title="Transfer">
           {t.source === 'TRANSFER'
-            ? `Added by the app for the payment from ${t.linkedAccount?.name ?? 'another account'}, which no alert reported. `
+            ? `Added to match ${t.linkedAccount?.name ?? 'another account'}. `
             : t.linkedAccount
               ? `Matched with ${t.linkedAccount.name}. `
               : ''}
-          Not counted as income or spending.
+          Excluded from income and spending.
+          {t.source !== 'TRANSFER' && (
+            <Confirm className="mt-2" ask="Undo transfer? Any entry created for the other side will be removed." yes="Undo" onYes={notATransfer} busy={update.isPending}>
+              {(ask) => <TextButton className="block min-h-11" onClick={ask}>Undo transfer</TextButton>}
+            </Confirm>
+          )}
         </InfoBox>
       ) : settled ? null : choosing ? (
         <div>
@@ -263,18 +272,16 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
         </div>
       )}
 
-      {!t.transfer && !paidBy && <RepaymentRow txn={t} part="linked" />}
-      {t.direction === 'DEBIT' && !t.transfer && !paidBy && <SplitEditor txn={t} part="linked" />}
-      {t.direction === 'DEBIT' && !t.transfer && !paidBy && <RefundWatcher txnId={t.id} part="linked" />}
-
       <ErrorText error={update.error} />
 
-      <div className="surface overflow-hidden rounded-card empty:hidden [&>*+*]:border-t [&>*+*]:border-line">
-        {t.direction === 'DEBIT' && !t.transfer && !paidBy && <SplitEditor txn={t} part="ask" />}
-        {!t.transfer && !paidBy && <RepaymentRow txn={t} part="ask" />}
-        {!t.transfer && !paidBy && <TransferTo txn={t} onDone={setT} />}
-        {t.direction === 'DEBIT' && !t.transfer && !paidBy && <RefundWatcher txnId={t.id} part="ask" />}
-      </div>
+      {!t.transfer && !paidBy && t.source !== 'ADJUSTMENT' && (
+        <div className="surface overflow-hidden rounded-card [&>*+*]:border-t [&>*+*]:border-line">
+          {t.direction === 'DEBIT' && <SplitEditor txn={t} />}
+          <RepaymentRow txn={t} />
+          {!t.sharedAmount && !t.paidBackBy?.length && !t.paidBackTo?.length && <TransferTo txn={t} onDone={showTransaction} />}
+          {t.direction === 'DEBIT' && <RefundWatcher txnId={t.id} />}
+        </div>
+      )}
 
       {/* Everything else, folded away */}
       <div>
@@ -300,21 +307,15 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
                   {showEmail ? 'Hide' : 'Show'} original message
                 </MoreRow>
               )}
-              {/* Asked in place, not with a browser pop-up: those can be blocked (Safari, the installed app). */}
-              {t.source === 'TRANSFER' && t.linkedTxnId ? null : deleting ? (
-                <div className="anim-pop flex items-center gap-2 px-4 py-2.5">
-                  <span className="min-w-0 flex-1 text-body">{t.source === 'ADJUSTMENT' ? 'Undo this adjustment?' : 'Delete this transaction?'}</span>
-                  <Button size="sm" variant="secondary" onClick={() => setDeleting(false)}>
-                    Cancel
-                  </Button>
-                  <Button size="sm" variant="danger" disabled={del.isPending} onClick={() => del.mutate(undefined)}>
-                    {t.source === 'ADJUSTMENT' ? 'Undo adjustment' : 'Delete'}
-                  </Button>
-                </div>
-              ) : (
-                <MoreRow icon={Trash} tone="danger" onClick={() => setDeleting(true)}>
-                  {t.source === 'ADJUSTMENT' ? 'Undo adjustment' : 'Delete'}
-                </MoreRow>
+              {!(t.source === 'TRANSFER' && t.linkedTxnId) && (
+                <Confirm className="px-4 py-3" ask={t.source === 'ADJUSTMENT' ? 'Undo this adjustment?' : 'Delete this transaction?'}
+                  yes={t.source === 'ADJUSTMENT' ? 'Undo' : 'Delete'} busy={del.isPending} onYes={() => del.mutate(undefined)}>
+                  {(ask) => (
+                    <MoreRow icon={Trash} tone="danger" onClick={ask}>
+                      {t.source === 'ADJUSTMENT' ? 'Undo adjustment' : 'Delete'}
+                    </MoreRow>
+                  )}
+                </Confirm>
               )}
             </div>
             <ErrorText error={del.error} />
@@ -330,7 +331,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
               <Input value={tags} onChange={(e) => setTags(e.target.value)} onBlur={() => tags !== t.tags.join(', ') && update.mutate({ tags: tags.split(',') })} />
             </Field>
             <p className="ink-3 px-1 text-caption">
-              {t.source === 'EMAIL' ? 'From a bank email' : t.source === 'SMS' ? 'From a bank SMS' : t.source === 'STATEMENT' ? 'From a statement' : t.source === 'ADJUSTMENT' ? 'Balance correction' : t.source === 'PERSON' ? 'Your share of what someone else paid' : t.addedBy ? `Added by ${t.addedBy}` : 'Added by hand'}
+              {t.source === 'EMAIL' ? 'From a bank email' : t.source === 'SMS' ? 'From a bank SMS' : t.source === 'STATEMENT' ? 'From a statement' : t.source === 'TRANSFER' ? 'Transfer entry' : t.source === 'ADJUSTMENT' ? 'Balance correction' : t.source === 'PERSON' ? 'Your share of what someone else paid' : t.addedBy ? `Added by ${t.addedBy}` : 'Added by hand'}
               {t.referenceNo ? ` · Ref ${t.referenceNo}` : ''}
               {t.reportedBalance != null ? ` · Balance after: ${money(t.reportedBalance)}` : ''}
             </p>
@@ -342,13 +343,9 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
 }
 
 /**
- * "I'm expecting money back" for a payment (a return, a cancelled order). Unusual activity warns if it hasn't
- * arrived by the date; it's marked arrived when a matching credit shows up.
- */
-/**
  * "Mark as transfer": to (or from) which one. Picking it links the other side, or makes it when no
  * alert reported it (a card bill paid from a bank whose card sends nothing), so that account is right too.
- * "Somewhere else" only marks it, for an account the app doesn't track.
+ * "Outside Hisaab" only marks it, for an account the app doesn't track.
  */
 function TransferTo({ txn, onDone }: { txn: Txn; onDone: (t: Txn) => void }) {
   const [picking, setPicking] = useState(false)
@@ -378,18 +375,18 @@ function TransferTo({ txn, onDone }: { txn: Txn; onDone: (t: Txn) => void }) {
           })}
           <button type="button" disabled={busy} onClick={() => elsewhere.mutate(undefined)} className="row flex w-full items-center gap-3 px-4 py-3.5 text-left">
             <ArrowsLeftRight size={20} className="ink-2 shrink-0" />
-            <span className="min-w-0 flex-1 text-body font-medium">Somewhere else</span>
-            <span className="ink-3 text-small">not in the app</span>
+            <span className="min-w-0 flex-1 text-body font-medium">Outside Hisaab</span>
+            <span className="ink-3 text-small">One entry</span>
           </button>
         </List>
-        <p className="ink-3 mt-3 px-1 text-caption">If no alert reported it on that account, it's added there too, so its balance is right.</p>
+        <p className="ink-3 mt-3 px-1 text-caption">Choosing an account links or adds the matching entry.</p>
         <ErrorText error={to.error ?? elsewhere.error} />
       </Sheet>
     </>
   )
 }
 
-function RefundWatcher({ txnId, part }: { txnId: number; part: 'linked' | 'ask' }) {
+function RefundWatcher({ txnId }: { txnId: number }) {
   const q = useQuery({
     queryKey: ['refund', txnId],
     queryFn: () => api<RefundWatch>(`/refunds/${txnId}`).catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e))),
@@ -400,7 +397,6 @@ function RefundWatcher({ txnId, part }: { txnId: number; part: 'linked' | 'ask' 
   const stop = useMoneyMutation(() => api(`/refunds/${txnId}`, { method: 'DELETE' }))
   if (q.data === undefined) return null
   const r = q.data
-  if (part === 'linked' ? !r : !!r) return null
   const today = ymd()
 
   if (!r && !editing)

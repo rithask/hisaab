@@ -13,11 +13,7 @@ export type Recorded = { settlement: Settlement; rememberedName?: string }
  * On money in or out of my accounts: is it someone settling up? Money in can be someone paying me back; money
  * out can be me paying back someone I owe. Linked money stops counting as income or spending.
  */
-/**
- * @param part "linked": only repayments already linked to this payment; "ask": only the offer to link one (shown
- *             under More). Both when left out.
- */
-export function RepaymentRow({ txn, part }: { txn: Txn; part?: 'linked' | 'ask' }) {
+export function RepaymentRow({ txn }: { txn: Txn }) {
   const incoming = txn.direction === 'CREDIT'
   const people = usePeople()
   const linked = useQuery({ queryKey: ['repayments', txn.id], queryFn: () => api<Settlement[]>(`/transactions/${txn.id}/repayments`) })
@@ -35,8 +31,6 @@ export function RepaymentRow({ txn, part }: { txn: Txn; part?: 'linked' | 'ask' 
   const someoneToPay = people.data.some((p) => p.outstanding < 0)
   if (list.length === 0 && !incoming && !someoneToPay) return null
   if (list.length === 0 && people.data.length === 0) return null
-  if (part === 'linked' && list.length === 0) return null
-  if (part === 'ask' && list.length > 0) return null
 
   return (
     <div className="space-y-2">

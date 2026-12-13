@@ -23,6 +23,7 @@ must do when upgrading (marked **Upgrade:**).
 - Show mail setup on demand and confirm sender trust and message removal.
 - Compare flagged payments on Home and simplify insights and bill explanations.
 - Show import effects before saving and make PDF password storage opt-in.
+- Keep transaction actions in sync and confirm split removal and transfer reversal.
 
 ## [0.20.0] - 2026-12-13
 

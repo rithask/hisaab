@@ -5,14 +5,13 @@ import { api, type Split, type Txn } from '../api'
 import { money } from '../format'
 import { useMoneyMutation, usePeople } from '../hooks'
 import { NOT_SHARED, outcomeOf, rememberShared, SharedPicker, type Shared } from './SharedPicker'
-import { Button, ErrorText, MoreRow, Sheet, TextButton } from './ui'
+import { Button, Confirm, ErrorText, MoreRow, Sheet, TextButton } from './ui'
 
 /**
  * Splitting a payment I made, after it's recorded: the same picker as when adding one, in a half sheet over the
  * payment, with "Paid by" left out (it came from my account). Leaving only me in it removes the split.
- * @param part "linked": only an existing split; "ask": only the offer to split (under More).
  */
-export function SplitEditor({ txn, part }: { txn: Txn; part: 'linked' | 'ask' }) {
+export function SplitEditor({ txn }: { txn: Txn }) {
   const people = usePeople()
   const split = useQuery({ queryKey: ['split', txn.id], queryFn: () => api<Split>(`/transactions/${txn.id}/split`) })
   const [editing, setEditing] = useState(false)
@@ -36,7 +35,7 @@ export function SplitEditor({ txn, part }: { txn: Txn; part: 'linked' | 'ask' })
 
   const s = split.data
   const has = (s?.shares.length ?? 0) > 0
-  if (!s || (part === 'linked' ? !has : has)) return null
+  if (!s) return null
   const lent = has && s.myShare === 0
 
   return (
@@ -74,9 +73,15 @@ export function SplitEditor({ txn, part }: { txn: Txn; part: 'linked' | 'ask' })
         <SharedPicker total={txn.amount} value={shared} onChange={setShared} people={people.data ?? []} fixedPayer />
         <div className="space-y-3 pt-6">
           <ErrorText error={save.error} />
-          <Button className="w-full" onClick={() => save.mutate(undefined)} disabled={save.isPending || !!outcome.problem}>
-            {outcome.kind === 'none' && has ? 'Remove split' : 'Save split'}
-          </Button>
+          {outcome.kind === 'none' && has ? (
+            <Confirm ask="Remove everyone’s share?" yes="Remove" busy={save.isPending} onYes={() => save.mutate(undefined)}>
+              {(ask) => <Button className="w-full" variant="secondary" onClick={ask}>Remove split</Button>}
+            </Confirm>
+          ) : (
+            <Button className="w-full" onClick={() => save.mutate(undefined)} disabled={save.isPending || !!outcome.problem || outcome.kind === 'none'}>
+              Save split
+            </Button>
+          )}
         </div>
       </Sheet>
     </>
