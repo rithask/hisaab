@@ -3,21 +3,26 @@ import { Plus, Trash } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { api, type Category, type Rule } from '../api'
 import { categoryIcon, tint } from '../icons'
-import { Badge, Button, Confirm, ErrorText, Field, Input, List, PageHeader, Section, Segmented, Select, Sheet, Page } from '../components/ui'
+import { Badge, Button, Confirm, ErrorText, Field, Input, List, PageHeader, QueryError, Section, Segmented, Select, Sheet, Page } from '../components/ui'
 import { useCategories, useMoneyMutation } from '../hooks'
 
 export default function Categories() {
   const cats = useCategories()
   const rules = useQuery({ queryKey: ['rules'], queryFn: () => api<Rule[]>('/rules') })
   const [tab, setTab] = useState<'categories' | 'rules'>('categories')
+  const [search, setSearch] = useState('')
+  const term = search.trim().toLowerCase()
+  const categories = (cats.data ?? []).filter(category => category.name.toLowerCase().includes(term))
+  const matchingRules = (rules.data ?? []).filter(rule =>
+    rule.pattern.toLowerCase().includes(term) || rule.category.name.toLowerCase().includes(term))
   const [editCat, setEditCat] = useState<Category | 'new' | null>(null)
   const [newRule, setNewRule] = useState(false)
   const delRule = useMoneyMutation((id: number) => api(`/rules/${id}`, { method: 'DELETE' }))
 
   const ruleGroups: [string, Rule[]][] = [
-    ['Learned from your corrections', (rules.data ?? []).filter((r) => r.source === 'LEARNED')],
-    ['Your rules', (rules.data ?? []).filter((r) => r.source === 'MANUAL')],
-    ['Built-in keywords', (rules.data ?? []).filter((r) => r.source === 'SYSTEM')],
+    ['Learned from your corrections', matchingRules.filter((r) => r.source === 'LEARNED')],
+    ['Your rules', matchingRules.filter((r) => r.source === 'MANUAL')],
+    ['Built-in keywords', matchingRules.filter((r) => r.source === 'SYSTEM')],
   ]
 
   return (
@@ -25,7 +30,7 @@ export default function Categories() {
       <PageHeader up={{ to: '/settings', label: 'Settings' }} title="Categories & rules" />
       <Segmented<'categories' | 'rules'>
         value={tab}
-        onChange={setTab}
+        onChange={value => { setTab(value); setSearch('') }}
         className="mb-2"
         options={[
           { value: 'categories', label: 'Categories' },
@@ -33,12 +38,18 @@ export default function Categories() {
         ]}
       />
 
+      <Input type="search" value={search} onChange={event => setSearch(event.target.value)}
+        aria-label={`Search ${tab}`} placeholder={`Search ${tab}`} />
+      <QueryError error={cats.error} retry={() => cats.refetch()} />
+      {tab === 'rules' && <QueryError error={rules.error} retry={() => rules.refetch()} />}
+      {term && (tab === 'categories' ? cats.isSuccess && !categories.length : rules.isSuccess && !matchingRules.length) &&
+        <p className="ink-2 py-4">No matching {tab}</p>}
       {tab === 'categories' ? (
         <>
-          {(['EXPENSE', 'INCOME'] as const).map((k) => (
+          {(['EXPENSE', 'INCOME'] as const).filter(kind => categories.some(category => category.kind === kind)).map((k) => (
             <Section key={k} title={k === 'EXPENSE' ? 'Spending' : 'Income'}>
               <List>
-                {(cats.data ?? [])
+                {categories
                   .filter((c) => c.kind === k)
                   .map((c) => {
                     const Icon = categoryIcon(c)
@@ -61,11 +72,12 @@ export default function Categories() {
       ) : (
         <>
           <p className="ink-2 mt-4 px-1 text-label">
-            New transactions are categorised by the first matching rule: merchants you've corrected first, then keyword rules (longest match wins).
+            Merchant corrections take priority, then the longest matching keyword.
           </p>
           <Button variant="secondary" className="mt-3 w-full" onClick={() => setNewRule(true)}>
             <Plus size={16} /> Keyword rule
           </Button>
+          <ErrorText error={delRule.error} />
           {ruleGroups.map(([title, list]) =>
             list.length === 0 ? null : (
               <Section key={title} title={title}>
@@ -78,9 +90,9 @@ export default function Categories() {
                       </span>
                       <Badge>{r.category.name}</Badge>
                       {r.hits > 0 && <span className="ink-3 text-caption">{r.hits}×</span>}
-                      <button className="ink-3 p-1" onClick={() => delRule.mutate(r.id)} aria-label="Delete rule">
-                        <Trash size={15} />
-                      </button>
+                      <Confirm ask={`Delete the rule for “${r.pattern}”?`} yes="Delete" busy={delRule.isPending} onYes={() => delRule.mutate(r.id)}>
+                        {ask => <button className="link tap ink-3 p-1" onClick={ask} aria-label={`Delete rule for ${r.pattern}`}><Trash size={17} /></button>}
+                      </Confirm>
                     </div>
                   ))}
                 </List>
