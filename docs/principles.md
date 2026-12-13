@@ -90,6 +90,21 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
   behaviour into existing components first. Keep financial decisions in the owning service. Cover
   duplicates, retries and partial payments with tests whenever changing money flows.
 
+#### Exploring money
+
+- Answer the main question before showing controls. Give opposite obligations equal weight.
+  Keep useful progress, due dates and remaining amounts in view. Group urgent items first.
+  Label what progress measures. Offsetting expenses are different from repayments.
+- Totals cover the complete selection regardless of pagination. Count personal shares once.
+  Use the same accounting rules for every breakdown. Compare equal elapsed periods and label
+  the dates. A loading, missing or failed result must never look like a zero balance.
+- Follow a figure to its records. Carry the selected date range, category, direction and account
+  through to Activity. Back restores the previous view and scroll position. Keep filters visible.
+- Open details before editing. Offer common choices first and keep advanced options reachable.
+  Confirm ambiguous payment matches and preview replacements before changing records.
+- Share the same content across screen sizes. Use adjacent columns when they make comparison
+  easier. Preserve keyboard access, touch targets and readable amounts in both themes.
+
 #### Financial overviews and account details
 
 - Give each account one tappable row. Group active balances by type, keep archived accounts out of
