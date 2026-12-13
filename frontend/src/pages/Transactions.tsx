@@ -124,7 +124,7 @@ export default function Transactions() {
             )}
           </Rise>
 
-          {/* Sticky search + filters */}
+          {/* Keep search reachable without pinning a long list of active filters */}
           <div className="sticky top-0 z-30 -mx-4 px-4 bg-bg pb-3 pt-[max(env(safe-area-inset-top),0.5rem)] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
             <SearchField label="Search transactions" value={search} onChange={setSearch}>
               <button
@@ -137,7 +137,9 @@ export default function Transactions() {
                 {active.length || null}
               </button>
             </SearchField>
-            <div className="mt-3 flex flex-wrap items-stretch gap-2 [&>button]:grow">
+          </div>
+          <div className="pb-3">
+            <div className="flex flex-wrap items-stretch gap-2 [&>button]:grow">
               <Dropdown
                 compact
                 selected={!!date}

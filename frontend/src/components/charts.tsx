@@ -251,7 +251,7 @@ export function PeriodBars({
 }) {
   const max = Math.max(1, ...items.map((i) => i.value))
   return (
-    <div className="flex h-40 items-end gap-2">
+    <div className="@container flex h-40 items-end gap-1 sm:gap-2">
       {items.map((it, idx) => {
         const on = selected === it.key || (!selected && highlightLast && idx === items.length - 1)
         const dim = selected != null && selected !== it.key
@@ -260,11 +260,18 @@ export function PeriodBars({
             key={it.key}
             disabled={it.disabled}
             aria-pressed={selected === it.key}
-            aria-label={`${it.label}: ${money(it.value)} spent`}
+            title={`${it.label}: ${money(it.value)}`}
+            aria-label={`${it.label}${it.sub ? ' ' + it.sub : ''}: ${money(it.value)} spent`}
             onClick={() => onSelect(selected === it.key ? null : it.key)}
             className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5 rounded-lg pressable disabled:opacity-35"
           >
-            <span className={cx('tabular truncate text-micro font-medium transition-opacity duration-quick', on ? 'text-ink' : 'ink-3', dim && 'opacity-40')}>
+            <span
+              className={cx(
+                'hidden @[22rem]:block tabular truncate text-micro font-medium transition-opacity duration-quick',
+                on ? 'text-ink' : 'ink-3',
+                dim && 'opacity-40',
+              )}
+            >
               {it.value > 0 && (items.length <= 7 || on) ? compact(it.value) : ''}
             </span>
             <span className="flex w-full flex-1 items-end">
@@ -279,7 +286,15 @@ export function PeriodBars({
                 }}
               />
             </span>
-            <span className={cx('text-micro font-medium', selected === it.key ? 'text-ink' : 'ink-2')}>{it.label}</span>
+            <span
+              className={cx(
+                'text-micro font-medium',
+                items.length > 7 && idx % 2 === 1 && 'invisible @[24rem]:visible',
+                selected === it.key ? 'text-ink' : 'ink-2',
+              )}
+            >
+              {it.label}
+            </span>
             {it.sub && <span className="ink-3 -mt-1 text-micro">{it.sub}</span>}
           </button>
         )

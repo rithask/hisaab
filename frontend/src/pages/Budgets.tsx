@@ -1,6 +1,6 @@
 import { DetailPanel } from '../components/DetailPanel'
 import { useQuery } from '@tanstack/react-query'
-import { Target } from '@phosphor-icons/react'
+import { CaretRight, Target } from '@phosphor-icons/react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { activityLink, endOf } from '../period'
 import { useState } from 'react'
@@ -112,7 +112,7 @@ export default function Budgets() {
               <div className="space-y-4">
                 <BudgetLine b={selected} />
                 <Link className="link tap block text-accent" to={activityLink(month, endOf('month', month), 'DEBIT', selected.categoryId)}>
-                  View transactions ›
+                  View transactions <CaretRight className="inline" size={14} />
                 </Link>
                 <Button className="w-full" onClick={() => setEditing(selected)}>
                   Edit budget

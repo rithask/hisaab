@@ -114,7 +114,7 @@ export default function Layout() {
 
 export function AddTransactionButton() {
   const add = useOutletContext<() => void>()
-  return <IconButton className="lg:hidden" icon={Plus} variant="primary" label="Add transaction" onClick={add} />
+  return <IconButton className="lg:hidden" icon={Plus} variant="create" label="Add transaction" onClick={add} />
 }
 
 /** Keep list positions within this session. Changing a filter or opening a sheet stays on the same page. */

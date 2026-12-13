@@ -88,7 +88,7 @@
   --ink-3: #a1a1a9;
   --accent: #2563eb;
   --accent-soft: rgba(37, 99, 235, 0.09);
-  --accent-solid: #2563eb; /* a button filled with the action blue, white on it (only Add on Home) */
+  --accent-solid: #2563eb; /* a button filled with the action blue, white on it (header creation actions) */
   --primary: #111113;
   --primary-ink: #ffffff;
   --positive: #15803d;
@@ -204,7 +204,7 @@ html[data-keyboard] select:focus-visible {
   background: var(--primary);
   color: var(--primary-ink);
 }
-/* The one action a screen is for (Add on Home): solid blue with white on it, in both themes. */
+/* Primary creation action: solid blue with white on it, in both themes. */
 @utility accent-solid {
   background: var(--accent-solid);
   color: #ffffff;

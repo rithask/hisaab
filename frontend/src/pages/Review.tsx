@@ -38,7 +38,7 @@ export default function Review() {
             <Card className="p-5">
               <p className="ink-2 text-label">{r.saved < 0 ? 'Net' : 'You saved'}</p>
               <BigMoney value={r.saved} paise={false} className="block text-display-sm leading-tight" />
-              <p className="ink-2 mt-1 text-label">{r.savingsRate != null ? `${r.savingsRate}% of what came in` : ''}</p>
+              {r.savingsRate != null && <p className="ink-2 mt-1 text-label">{r.savingsRate}% of what came in</p>}
               <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-line pt-3 tabular">
                 <div>
                   <p className="ink-2 text-small">Received</p>
@@ -96,20 +96,24 @@ export default function Review() {
               </Section>
             )}
 
-            <Section title="Highlights">
-              <List>
-                {r.biggest && <Line label="Biggest expense" value={`${r.biggest.payee ?? '—'} · ${money(r.biggest.amount)}`} sub={shortDate(r.biggest.day)} />}
-                {r.mostVisited && <Line label="Most frequent" value={r.mostVisited} sub={`${r.mostVisitedCount} times`} />}
-                {r.merchants[0] && <Line label="Spent most at" value={r.merchants[0].name} sub={money0(r.merchants[0].total)} />}
-                {r.networthStart != null && r.networthEnd != null && (
-                  <Line
-                    label="Net worth"
-                    value={`${money0(r.networthStart)} → ${money0(r.networthEnd)}`}
-                    sub={<Delta now={r.networthEnd} before={r.networthStart} />}
-                  />
-                )}
-              </List>
-            </Section>
+            {(r.biggest || r.mostVisited || r.merchants.length > 0 || (r.networthStart != null && r.networthEnd != null)) && (
+              <Section title="Highlights">
+                <List>
+                  {r.biggest && (
+                    <Line label="Biggest expense" value={`${r.biggest.payee ?? '—'} · ${money(r.biggest.amount)}`} sub={shortDate(r.biggest.day)} />
+                  )}
+                  {r.mostVisited && <Line label="Most frequent" value={r.mostVisited} sub={`${r.mostVisitedCount} times`} />}
+                  {r.merchants[0] && <Line label="Spent most at" value={r.merchants[0].name} sub={money0(r.merchants[0].total)} />}
+                  {r.networthStart != null && r.networthEnd != null && (
+                    <Line
+                      label="Net worth"
+                      value={`${money0(r.networthStart)} → ${money0(r.networthEnd)}`}
+                      sub={<Delta now={r.networthEnd} before={r.networthStart} />}
+                    />
+                  )}
+                </List>
+              </Section>
+            )}
 
             {(r.lastYearExpense > 0 || r.lastYearIncome > 0) && (
               <Section title={`Compared with ${year - 1}${r.partial ? ' through ' + shortDate(ymd()) : ''}`}>
@@ -145,9 +149,9 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 function Line({ label, value, sub }: { label: string; value: string; sub?: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3 px-4 py-3">
-      <span className="ink-2 w-28 shrink-0 text-small">{label}</span>
-      <span className="min-w-0 flex-1 truncate text-right text-body font-medium">{value}</span>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3">
+      <span className="ink-2 text-small">{label}</span>
+      <span className="basis-full wrap-anywhere text-body font-medium">{value}</span>
       {sub && <span className="ink-3 shrink-0 text-caption">{sub}</span>}
     </div>
   )
