@@ -31,7 +31,7 @@ export default function Accounts() {
             {cards.map((a) => (
               <div key={a.id}>
                 <BankCard a={a} className="w-full" onClick={() => setEditing(a)} />
-                {a.card && <CardActions account={a} />}
+                {a.card && <CardActions account={a} onAdjust={() => { setEditing(a); setCorrecting(true) }} />}
               </div>
             ))}
           </div>
@@ -58,7 +58,7 @@ export default function Accounts() {
         </Section>
       )}
 
-      <Sheet open={!!editing} onClose={close} title={editing === 'new' ? 'Add account' : correcting ? (editing?.card ? 'Update outstanding' : 'Update balance') : 'Edit account'}>
+      <Sheet open={!!editing} onClose={close} title={editing === 'new' ? 'Add account' : correcting ? (editing?.card ? 'Adjust outstanding' : 'Adjust balance') : 'Edit account'}>
         {editing && (correcting && editing !== 'new'
           ? <BalanceForm account={editing} onDone={close} />
           : <AccountForm account={editing === 'new' ? undefined : editing} onDone={close} onCorrect={() => setCorrecting(true)} />)}

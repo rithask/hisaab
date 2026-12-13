@@ -16,6 +16,7 @@ must do when upgrading (marked **Upgrade:**).
 - Expose transaction actions and explain payee renames before saving.
 - Keep Save stable and show split totals and errors beside the fields.
 - Choose both accounts or an external destination for manual transfers.
+- Keep remaining due visible and separate bill details from balance adjustments.
 
 ## [0.20.0] - 2026-12-13
 

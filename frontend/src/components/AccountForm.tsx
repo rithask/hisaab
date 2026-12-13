@@ -6,7 +6,7 @@ import { useMoneyMutation } from '../hooks'
 import { DueSummary } from './CardActions'
 import { DateTimePicker } from './DatePicker'
 import { CaretDown } from '@phosphor-icons/react'
-import { Button, Chip, cx, ErrorText, Field, Fold, Input, Segmented } from './ui'
+import { Button, Chip, Confirm, cx, ErrorText, Field, Fold, Input, Segmented } from './ui'
 
 /**
  * Create or edit a bank account, credit card or cash wallet: which bank and today's balance are all it needs. The
@@ -95,7 +95,7 @@ export default function AccountForm({ account, onDone, presetType, onCorrect }: 
           {account.card && <DueSummary card={account.card} />}
           {!account.archived && onCorrect && (
             <Button type="button" variant="secondary" onClick={onCorrect}>
-              {isCard ? 'Update outstanding' : 'Update balance'}
+              {isCard ? 'Adjust outstanding' : 'Adjust balance'}
             </Button>
           )}
         </div>
@@ -144,8 +144,8 @@ export default function AccountForm({ account, onDone, presetType, onCorrect }: 
                   <Input required inputMode="decimal" value={opening} onChange={(e) => setOpening(e.target.value)} />
                 </Field>
               )}
-              <Field label="Balance as of" hint="Payments before this moment don't change the balance.">
-                <DateTimePicker value={openingDate} onChange={setOpeningDate} label="Balance as of" />
+              <Field label="As of" hint="Payments before this moment don't change the balance.">
+                <DateTimePicker value={openingDate} onChange={setOpeningDate} label="As of" />
               </Field>
             </div>
           </Fold>
@@ -153,13 +153,15 @@ export default function AccountForm({ account, onDone, presetType, onCorrect }: 
       )}
       <ErrorText error={save.error ?? archive.error} />
       <Button type="submit" className="w-full" disabled={save.isPending || !opening.trim() || !Number.isFinite(Number(opening))}>
-        {account ? 'Save changes' : 'Add account'}
+        {account ? 'Save' : 'Add account'}
       </Button>
-      {account && (
-        <Button type="button" variant="secondary" className="w-full" onClick={() => archive.mutate(undefined)}>
-          {account.archived ? 'Unarchive' : 'Archive (hide, keep history)'}
-        </Button>
-      )}
+      {account && (account.archived ? (
+        <Button type="button" variant="secondary" className="w-full" disabled={archive.isPending} onClick={() => archive.mutate(undefined)}>Unarchive</Button>
+      ) : (
+        <Confirm ask="Hide account and keep its history?" yes="Archive" busy={archive.isPending} onYes={() => archive.mutate(undefined)}>
+          {(ask) => <Button type="button" variant="secondary" className="w-full" onClick={ask}>Archive</Button>}
+        </Confirm>
+      ))}
     </form>
   )
 }
@@ -185,13 +187,13 @@ export function BalanceForm({ account, onDone }: { account: Account; onDone: () 
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(undefined) }}>
       <p className="font-semibold">{account.name}</p>
-      <p>Current {account.card ? 'outstanding' : 'balance'} in Hisaab · {money(account.balance)}</p>
-      {!at && account.card && <DueSummary card={account.card} />}
-      <Field label="Balance as of">
+      <p>Today’s {account.card ? 'outstanding' : 'balance'} · {money(account.balance)}</p>
+      {account.card && <DueSummary card={account.card} />}
+      <Field label="As of">
         <DateTimePicker value={when} max={toLocalInput()} onChange={(v) => { setWhen(v); setValue(v === initial ? String(account.balance) : '') }} />
       </Field>
       {at && expected != null && <p className="ink-2 text-small">Recorded at that time · {money(expected)}</p>}
-      <Field label={account.card ? 'Actual total outstanding' : 'Actual balance'} hint={account.card ? 'Include unbilled purchases. Use a negative amount for a credit balance.' : undefined}>
+      <Field label={account.card ? 'Actual total outstanding' : 'Actual balance'} hint={account.card ? 'Include unbilled purchases. Enter credits as negative.' : undefined}>
         <Input autoFocus required inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
       </Field>
       <Field label="Reason (optional)">
@@ -199,7 +201,7 @@ export function BalanceForm({ account, onDone }: { account: Account; onDone: () 
       </Field>
       {valid && difference !== 0 && (
         <p className="ink-2 text-label">
-          {difference > 0 ? 'Increase' : 'Decrease'} by {money(Math.abs(difference))}. This adjustment won’t count as income, spending or a payment.
+          {difference > 0 ? 'Increase' : 'Decrease'} by {money(Math.abs(difference))}. Excluded from income, spending and payments.
         </p>
       )}
       <ErrorText error={past.error ?? save.error} />
