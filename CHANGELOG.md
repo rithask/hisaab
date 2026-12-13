@@ -15,6 +15,7 @@ must do when upgrading (marked **Upgrade:**).
 - Make setup optional steps explicit and offer alert setup after accounts.
 - Expose transaction actions and explain payee renames before saving.
 - Keep Save stable and show split totals and errors beside the fields.
+- Choose both accounts or an external destination for manual transfers.
 
 ## [0.20.0] - 2026-12-13
 

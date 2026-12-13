@@ -41,6 +41,7 @@ function AddTxnForm({ onClose }: { onClose: () => void }) {
   const [when, setWhen] = useState('')
   const [notes, setNotes] = useState('')
   const payeeRef = useRef<HTMLInputElement>(null)
+  const [destinationId, setDestinationId] = useState<number | 'external'>()
   const [transfer, setTransfer] = useState(false)
   // Once I pick an account myself (or a payee picks it), the default stops following the direction.
   const [accountPicked, setAccountPicked] = useState(false)
@@ -80,8 +81,11 @@ function AddTxnForm({ onClose }: { onClose: () => void }) {
   // Lent: I paid and none of it is mine, so it isn't my spending and needs no category
   const lendNow = outcome.kind === 'split' && !outcome.includeMe
   const nobody = shareOn && outcome.kind === 'none'
-  const valid = value > 0 && !outcome.problem && !nobody && (paidByOther || accountId !== '')
   const account = active.find((a) => a.id === accountId)
+  const destinations = active.filter((candidate) => candidate.id !== accountId)
+  const destination = destinations.find((candidate) => candidate.id === destinationId)
+  const hasDestination = destinationId === 'external' || !!destination
+  const valid = value > 0 && !outcome.problem && !nobody && (paidByOther || !!account) && (!transfer || hasDestination)
   const AccountIcon = account?.type === 'CREDIT_CARD' ? CreditCard : account?.type === 'CASH' ? Wallet : Bank
   const category = kindCats.find((c) => c.id === categoryId)
   const CatIcon = category ? categoryIcon(category) : Sparkle
@@ -128,7 +132,8 @@ function AddTxnForm({ onClose }: { onClose: () => void }) {
               direction,
               amount: value,
               currency,
-              counterparty,
+              toAccountId: transfer ? destination?.id : undefined,
+              counterparty: transfer ? destination?.name : counterparty,
               categoryId: transfer || lendNow ? null : categoryId || null,
               occurredAt: occurredAt(),
               notes,
@@ -205,8 +210,8 @@ function AddTxnForm({ onClose }: { onClose: () => void }) {
             value={amount}
             onChange={(e) => typeAmount(e.target.value)}
             // Return moves on to the payee instead of saving half a payment
-            enterKeyHint="next"
-            onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), payeeRef.current?.focus())}
+            enterKeyHint={transfer ? 'done' : 'next'}
+            onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), transfer ? e.currentTarget.blur() : payeeRef.current?.focus())}
             placeholder="0"
             aria-label="Amount"
             className="col-start-1 row-start-1 w-full min-w-0 bg-transparent px-0.5 text-center outline-none placeholder:text-ink-3"
@@ -217,7 +222,7 @@ function AddTxnForm({ onClose }: { onClose: () => void }) {
       {paidByOther && <p className="ink-2 mt-1 text-center text-small">What {payer?.name ?? 'they'} paid altogether</p>}
 
       {/* 2. Who */}
-      <div className="mt-6">
+      <div hidden={transfer} className="mt-6">
         <div className="flex items-center gap-3 rounded-card bg-surface-2 px-4 focus-within:shadow-[0_0_0_4px_var(--accent-soft)]">
           <Storefront size={19} className="ink-3 shrink-0" />
           <input
@@ -244,17 +249,32 @@ function AddTxnForm({ onClose }: { onClose: () => void }) {
       </div>
 
       {/* 3. What the app filled in: one line of guesses, each a dropdown to change it. */}
-      <ChipRow className="mt-5">
+      <ChipRow wrap className="mt-5">
         <Dropdown
           className="max-w-[11rem]"
-          label="Account"
+          label={transfer ? 'From' : 'Account'}
           value={paidByOther ? undefined : accountId === '' ? undefined : accountId}
-          onChange={(id) => (setAccountId(id), setAccountPicked(true), setShared({ ...shared, payer: 'me' }))}
+          onChange={(id) => {
+            setAccountId(id)
+            setAccountPicked(true)
+            if (id === destinationId) setDestinationId(undefined)
+            setShared({ ...shared, payer: 'me' })
+          }}
           options={accountChoices}
         >
           {paidByOther ? <Users size={17} /> : <AccountIcon size={17} />}
           {paidByOther ? `By ${payer ? firstName(payer.name) : 'someone else'}` : `${transfer ? 'From ' : ''}${account?.name ?? 'Account'}`}
         </Dropdown>
+        {transfer && (
+          <Dropdown<number | 'external'>
+            label="To"
+            value={destination?.id ?? (destinationId === 'external' ? 'external' : undefined)}
+            onChange={setDestinationId}
+            options={[...accountOptions(destinations), { value: 'external', label: 'Outside Hisaab', detail: 'Record only the outgoing amount' }]}
+          >
+            To {destinationId === 'external' ? 'Outside Hisaab' : destination?.name ?? 'account'}
+          </Dropdown>
+        )}
         {!transfer && !lendNow && (
           <Dropdown className="max-w-[11rem]" label="Category" value={categoryId} onChange={setCategoryId} options={categoryChoices}>
             <CatIcon size={17} style={category ? { color: category.color } : undefined} />
@@ -299,7 +319,7 @@ function AddTxnForm({ onClose }: { onClose: () => void }) {
       <div className="sticky bottom-0 z-10 -mx-5 mt-auto bg-[linear-gradient(to_top,var(--surface)_72%,transparent)] px-5 pb-1 pt-5">
         <ErrorText error={save.error} />
         <Button type="submit" className="mt-2 w-full" disabled={!valid || save.isPending}>
-          {save.isPending ? 'Saving…' : 'Save'}
+          {save.isPending ? 'Saving…' : transfer ? 'Save transfer' : 'Save'}
         </Button>
       </div>
     </form>
