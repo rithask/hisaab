@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+- Investments previews CSV changes and keeps missing stocks unless you explicitly confirm removal. Reopen the import screen after upgrading.
+
 - Budgets highlights categories at risk, links to this month’s spending and confirms removal.
 
 - Upcoming bills are grouped by urgency with separate subscriptions, estimated amounts and Undo for hidden bills.

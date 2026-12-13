@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowsClockwise, ChartLineUp, PiggyBank, Plus, Trash, UploadSimple } from '@phosphor-icons/react'
-import { useRef, useState } from 'react'
+import ImportHoldings from '../components/ImportHoldings'
+import { useSearchParams } from 'react-router-dom'
+import { useState } from 'react'
 import { api, type Holding, type MfScheme, type Portfolio } from '../api'
 import { AllocationBar } from '../components/charts'
-import { Badge, Button, Card, Confirm, cx, Empty, ErrorText, Field, IconButton, Input, List, Notice, PageHeader, PageSkeleton, Section, Segmented, Sheet, Page, BigMoney, IconBadge, MORE } from '../components/ui'
+import { Badge, Button, Card, Confirm, cx, Empty, ErrorText, Field, IconButton, Input, List, Notice, PageHeader, PageSkeleton, QueryError, Section, Segmented, Sheet, Page, BigMoney, IconBadge, MORE } from '../components/ui'
 import { dateTime, money, money0, percent } from '../format'
 import { useMoneyMutation } from '../hooks'
 
@@ -12,18 +14,12 @@ export default function Invest() {
   const [adding, setAdding] = useState<'STOCK' | 'MF' | null>(null)
   const [editing, setEditing] = useState<Holding | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
+  const [menu, setMenu] = useState<'add' | 'import' | null>(null)
+  const [selected, setSelected] = useState<Holding | null>(null)
+  const [params, setParams] = useSearchParams()
+  const view = params.get('type') ?? 'all'
   const refresh = useMoneyMutation(() => api<{ stocksUpdated: number }>('/prices/refresh', { method: 'POST' }), (r) => setMsg(`Updated ${r.stocksUpdated} stock prices and mutual fund NAVs.`))
-  const upload = useMoneyMutation(
-    (f: File) => {
-      const form = new FormData()
-      form.append('file', f)
-      form.append('replace', 'true')
-      return api<{ imported: number; removed: number; skipped: string[] }>('/holdings/import', { form })
-    },
-    (r) => setMsg(`Imported ${r.imported} stocks${r.removed ? `, removed ${r.removed} no longer held` : ''}${r.skipped.length ? `. Skipped: ${r.skipped.join('; ')}` : ''}.`),
-  )
-
+  if (pf.error && !pf.data) return <QueryError error={pf.error} retry={() => pf.refetch()} />
   if (!pf.data) return <PageSkeleton />
   const p = pf.data
   const stocks = p.holdings.filter((h) => h.assetType === 'STOCK')
@@ -53,19 +49,7 @@ export default function Invest() {
             </Badge>
           )}
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-label">
-          <div>
-            <p className="ink-2 text-caption">Invested</p>
-            <p className="tabular font-semibold">{money0(p.invested)}</p>
-          </div>
-          <div>
-            <p className="ink-2 text-caption">Returns</p>
-            <p className={cx('tabular font-semibold', up ? 'text-positive' : 'text-negative')}>
-              {up ? '+' : '−'}
-              {money0(Math.abs(p.pnl))}
-            </p>
-          </div>
-        </div>
+        <p className="ink-2 mt-3 text-label">Invested {money(p.invested)}</p>
         {stocks.length > 0 && funds.length > 0 && (
           <div className="mt-4">
             <AllocationBar
@@ -78,35 +62,39 @@ export default function Invest() {
         )}
       </Card>
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        <Button variant="secondary" size="sm" className="h-11" onClick={() => setAdding('STOCK')}>
-          <Plus size={16} /> Stock
-        </Button>
-        <Button variant="secondary" size="sm" className="h-11" onClick={() => setAdding('MF')}>
-          <Plus size={16} /> Fund
-        </Button>
-        <Button variant="secondary" size="sm" className="h-11" onClick={() => fileRef.current?.click()} disabled={upload.isPending}>
-          <UploadSimple size={16} /> Zerodha
-        </Button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".csv,text/csv"
-          className="hidden"
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            if (f) upload.mutate(f)
-            e.target.value = ''
-          }}
-        />
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <Segmented value={view} onChange={type => setParams({ type }, { replace: true })}
+          options={[{ value: 'all', label: 'All' }, { value: 'STOCK', label: 'Stocks' }, { value: 'MF', label: 'Funds' }]} />
+        <Button size="sm" onClick={() => setMenu('add')}><Plus size={16} /> Add</Button>
       </div>
-      <p className="ink-3 mt-2 px-1 text-caption">Zerodha: Kite → Holdings → Download (CSV). Replaces your stock list with the file.</p>
+      <Sheet half open={menu === 'add'} title="Add investment" onClose={() => setMenu(null)}>
+        <div className="space-y-3">
+          <Button className="w-full" onClick={() => { setMenu(null); setAdding('STOCK') }}>Stock</Button>
+          <Button className="w-full" variant="secondary" onClick={() => { setMenu(null); setAdding('MF') }}>Mutual fund</Button>
+          <Button className="w-full" variant="secondary" onClick={() => setMenu('import')}><UploadSimple /> Import holdings</Button>
+        </div>
+      </Sheet>
+      <Sheet open={menu === 'import'} title="Import holdings" onClose={() => setMenu(null)}>
+        {menu === 'import' && <ImportHoldings onDone={message => { setMenu(null); setMsg(message) }} />}
+      </Sheet>
+      <Sheet half view open={!!selected} title={selected?.name ?? 'Holding'} onClose={() => setSelected(null)}>
+        {selected && (
+          <div className="space-y-3">
+            <BigMoney value={selected.currentValue ?? selected.invested} className="text-display-sm" />
+            <p>{selected.quantity} {selected.assetType === 'MF' ? 'units' : 'shares'} · Average {money(selected.avgPrice)}</p>
+            <p>Invested {money(selected.invested)}</p>
+            <p>{selected.lastPrice != null ? 'Last price ' + money(selected.lastPrice) : 'No price yet'}</p>
+            {selected.priceAsOf && <p className="ink-2">{dateTime(selected.priceAsOf)}</p>}
+            <Button className="w-full" onClick={() => { setEditing(selected); setSelected(null) }}>Edit holding</Button>
+          </div>
+        )}
+      </Sheet>
       {msg && (
         <div className="mt-3">
           <Notice>{msg}</Notice>
         </div>
       )}
-      <ErrorText error={refresh.error ?? upload.error} />
+      <ErrorText error={refresh.error ?? pf.error} />
 
       {p.holdings.length === 0 && (
         <div className="mt-6">
@@ -115,17 +103,20 @@ export default function Invest() {
           </Empty>
         </div>
       )}
-      {stocks.length > 0 && (
+      {((view === 'STOCK' && !stocks.length) || (view === 'MF' && !funds.length)) && !!p.holdings.length && <Empty icon={PiggyBank} title="No matching holdings" />}
+      <div className="grid gap-x-4 lg:grid-cols-2">
+      {view !== 'MF' && stocks.length > 0 && (
         <Section title={`Stocks · ${stocks.length}`}>
-          <HoldingList items={stocks} onPick={setEditing} color="var(--c-stock)" />
+          <HoldingList items={stocks} onPick={setSelected} color="var(--c-stock)" />
         </Section>
       )}
-      {funds.length > 0 && (
+      {view !== 'STOCK' && funds.length > 0 && (
         <Section title={`Mutual funds · ${funds.length}`}>
-          <HoldingList items={funds} onPick={setEditing} color="var(--c-fund)" />
+          <HoldingList items={funds} onPick={setSelected} color="var(--c-fund)" />
         </Section>
       )}
 
+      </div>
       <Sheet open={!!adding || !!editing} onClose={() => (setAdding(null), setEditing(null))} title={editing ? (editing.assetType === 'STOCK' ? editing.symbol : 'Mutual fund') : adding === 'MF' ? 'Add mutual fund' : 'Add stock'}>
         {(adding || editing) && <HoldingForm type={editing?.assetType ?? adding!} holding={editing ?? undefined} onClose={() => (setAdding(null), setEditing(null))} />}
       </Sheet>

@@ -1,6 +1,7 @@
 package com.hisaab.investments.controller;
 
 import com.hisaab.investments.dto.HoldingImportResponse;
+import com.hisaab.investments.dto.HoldingPreviewResponse;
 import com.hisaab.investments.dto.HoldingRequest;
 import com.hisaab.investments.dto.HoldingResponse;
 import com.hisaab.investments.dto.PortfolioResponse;
@@ -42,14 +43,25 @@ public class InvestmentController {
         service.delete(id);
     }
 
+    @PostMapping("/holdings/import/preview")
+    public HoldingPreviewResponse preview(@RequestParam("file") MultipartFile file) throws IOException {
+        validateFile(file);
+        return service.previewCsv(file.getInputStream());
+    }
+
     @PostMapping("/holdings/import")
     public HoldingImportResponse importCsv(@RequestParam("file") MultipartFile file,
-                                                 @RequestParam(defaultValue = "true") boolean replace) throws IOException {
+                                           @RequestParam(defaultValue = "false") boolean replace,
+                                           @RequestParam String revision) throws IOException {
+        validateFile(file);
+        return service.importCsv(file.getInputStream(), replace, revision);
+    }
+
+    private void validateFile(MultipartFile file) {
         String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase();
         if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
             throw new BadRequestException("Please upload a CSV (Kite → Holdings → Download → CSV).");
         }
-        return service.importCsv(file.getInputStream(), replace);
     }
 
     @PostMapping("/prices/refresh")
