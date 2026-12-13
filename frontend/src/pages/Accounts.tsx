@@ -1,15 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { Bank, Plus, Wallet } from '@phosphor-icons/react'
+import { Bank, Plus } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { api, type Account } from '../api'
 import AccountForm, { BalanceForm } from '../components/AccountForm'
 import { CardPaymentForm } from '../components/CardPaymentForm'
 import { StatementForm } from '../components/StatementForm'
 import { AccountDetails, type AccountScreen } from '../components/AccountDetails'
-import BankCard from '../components/BankCard'
-import { Empty, ErrorText, IconButton, List, PageHeader, PageSkeleton, Section, Sheet, Page, IconBadge, MORE } from '../components/ui'
-import { money } from '../format'
-
+import { AccountRow } from '../components/AccountRow'
+import { Empty, ErrorText, IconButton, List, PageHeader, PageSkeleton, Sheet, Page, MORE } from '../components/ui'
+import { moneyAuto } from '../format'
 
 type Selection = { id: number; screen: AccountScreen } | 'new' | null
 
@@ -38,36 +37,21 @@ export default function Accounts() {
   return (
     <Page>
       <PageHeader back={MORE} title="Accounts & cards" action={<IconButton icon={Plus} label="Add account" onClick={() => setSelection('new')} />} />
-      {active.length === 0 && <Empty icon={Bank} title="No accounts yet">Add your bank accounts and cards to start tracking.</Empty>}
+      {active.length === 0 && <Empty icon={Bank} title="No active accounts">Add your bank accounts and cards to start tracking.</Empty>}
 
-      {cards.length > 0 && (
-        <Section title="Credit cards" className="mt-0">
-          <div className="space-y-4">
-            {cards.map((a) => (
-              <BankCard key={a.id} a={a} className="w-full" onClick={() => showDetails(a.id)} />
-            ))}
-          </div>
-        </Section>
-      )}
-
-      {banks.length > 0 && (
-        <Section title="Bank & cash">
-          <List>
-            {banks.map((a) => (
-              <Row key={a.id} a={a} onClick={() => showDetails(a.id)} />
-            ))}
-          </List>
-        </Section>
-      )}
-
+      <div className="grid gap-6">
+        {banks.length > 0 && <AccountGroup accounts={banks} onOpen={showDetails} />}
+        {cards.length > 0 && <AccountGroup cards accounts={cards} onOpen={showDetails} />}
+      </div>
       {archived.length > 0 && (
-        <Section title="Archived">
-          <List className="opacity-60">
-            {archived.map((a) => (
-              <Row key={a.id} a={a} onClick={() => showDetails(a.id)} />
+        <details className="mt-5">
+          <summary className="pressable ink-2 cursor-pointer py-3 text-label">Archived ({archived.length})</summary>
+          <List>
+            {archived.map((account) => (
+              <AccountRow key={account.id} account={account} onOpen={() => showDetails(account.id)} />
             ))}
           </List>
-        </Section>
+        </details>
       )}
 
       <Sheet open={selection === 'new' || !!selected} view={screen === 'details'} onClose={cancel}
@@ -85,19 +69,27 @@ export default function Accounts() {
   )
 }
 
-function Row({ a, onClick }: { a: Account; onClick: () => void }) {
-  const Icon = a.type === 'CASH' ? Wallet : Bank
+function AccountGroup({ cards = false, accounts, onOpen }: {
+  cards?: boolean
+  accounts: Account[]
+  onOpen: (id: number) => void
+}) {
+  const total = accounts.reduce((sum, account) => sum + Math.round(account.balance * 100), 0) / 100
+  const credit = cards && total < 0
   return (
-    <button onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3.5 text-left row">
-      <IconBadge icon={Icon} size="lg" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-body font-semibold">{a.name}</span>
-        <span className="ink-2 block text-small">
-          {a.institution !== 'OTHER' ? a.institution : a.type === 'CASH' ? 'Cash' : 'Account'}
-          {a.last4 ? ` •••• ${a.last4}` : ''}
+    <section className="min-w-0">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 px-1">
+        <h2 className="text-body font-semibold">{cards ? 'Credit cards' : 'Bank & cash'}</h2>
+        <span className="min-w-0 text-right tabular font-semibold wrap-anywhere">
+          {moneyAuto(credit ? -total : total)}
+          {cards && <span className="ink-2 block text-caption font-normal">{credit ? 'Net credit' : 'Outstanding'}</span>}
         </span>
-      </span>
-      <span className="tabular text-body font-semibold">{money(a.balance)}</span>
-    </button>
+      </div>
+      <List>
+        {accounts.map((account) => (
+          <AccountRow key={account.id} account={account} onOpen={() => onOpen(account.id)} />
+        ))}
+      </List>
+    </section>
   )
 }
