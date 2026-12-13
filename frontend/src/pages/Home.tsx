@@ -6,8 +6,8 @@ import { api, qs, type Dashboard, type Page as Paged, type Settings, type Txn } 
 import ToCheck from '../components/ToCheck'
 import TxnRow from '../components/TxnRow'
 import TxnSheet from '../components/TxnSheet'
-import { BigMoney, Button, Card, cx, Delta, List, Page, PageSkeleton, Section } from '../components/ui'
-import { money, money0, monthKey, shiftMonth } from '../format'
+import { BigMoney, Button, Card, cx, List, Page, PageSkeleton, Section } from '../components/ui'
+import { money, money0, monthKey } from '../format'
 
 /**
  * Home answers "am I okay?", top to bottom: what I have (cash after card dues), what needs me (one card at a time),
@@ -43,7 +43,6 @@ export default function Home() {
     )
   }
 
-  const prev = d.trend.find((m) => m.month === shiftMonth(month, -1))
   const netCash = t.cash - t.cardOutstanding
   // Settings → General: investments can be left out of Home's net worth (they stay under Investments).
   const worth = showInvest ? t.netWorth : t.netWorth - t.investments
@@ -72,7 +71,7 @@ export default function Home() {
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-label">
           <Link to="/reports" className="link flex items-center gap-1">
             <span className="ink-2">Spent this month</span> <span className="tabular font-semibold">{money0(d.month.expense)}</span>
-            {prev && <Delta now={d.month.expense} before={prev.expense} goodWhenUp={false} />}
+            <CaretRight size={12} className="ink-3" />
           </Link>
           <Link to="/networth" className="link flex items-center gap-1">
             <span className="ink-2">{showInvest ? 'Net worth' : 'Excluding investments'}</span> <span className="tabular font-semibold">{money0(worth)}</span>
