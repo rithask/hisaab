@@ -129,4 +129,25 @@ class TransferServiceTest {
         verify(txns, never()).delete(any(Transaction.class));
         assertThat(b.getLinkedTxn()).isNull();
     }
+
+    @Test
+    void lateBankAlertRequiresOneMatchingCardPayment() {
+        Transaction payment = billPayment();
+        payment.setSource(TransactionSource.MANUAL);
+        assertThat(TransactionService.matchingCardDebit(List.of(payment), "Credit card payment")).isEmpty();
+        Transaction credit = new Transaction();
+        credit.setAccount(card);
+        credit.setDirection(Direction.CREDIT);
+        credit.setAmount(payment.getAmount());
+        transfers.link(payment, credit);
+
+        assertThat(TransactionService.matchingCardDebit(List.of(payment), "Credit card payment")).contains(payment);
+        assertThat(TransactionService.matchingCardDebit(List.of(payment), card.getName())).contains(payment);
+        assertThat(TransactionService.matchingCardDebit(List.of(payment), "Corner shop")).isEmpty();
+
+        Transaction second = billPayment();
+        second.setTransfer(true);
+        second.setLinkedTxn(credit);
+        assertThat(TransactionService.matchingCardDebit(List.of(payment, second), "Card payment")).isEmpty();
+    }
 }

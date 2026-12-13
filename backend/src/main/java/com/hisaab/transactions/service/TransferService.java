@@ -16,6 +16,7 @@ import com.hisaab.common.exception.BadRequestException;
 import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Money moving between my own accounts (bank → bank, bank → credit card bill), kept out of income and spending.
@@ -25,6 +26,7 @@ import java.util.List;
 @Service
 public class TransferService {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(TransferService.class);
+    private static final Pattern BILL_PAYEE = Pattern.compile("(?i)\\b(cred|credit\\s*card|card\\s*(?:bill|payment)|cc\\s*(?:bill|payment))\\b");
     static final Duration WINDOW = Duration.ofDays(3);
 
     private final TransactionRepository txns;
@@ -61,6 +63,10 @@ public class TransferService {
                                 hintedCardPayment ? "card payment" : "paid to my own name");
                     }
                 });
+    }
+
+    public static boolean namesCardPayment(String text) {
+        return BILL_PAYEE.matcher(text).find();
     }
 
     /** e.g. Canara debit "to Axis Bank" paired with a credit on my Axis account. */

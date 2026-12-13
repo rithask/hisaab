@@ -18,6 +18,7 @@ must do when upgrading (marked **Upgrade:**).
 - Choose both accounts or an external destination for manual transfers.
 - Keep remaining due visible and separate bill details from balance adjustments.
 - Review and link existing bank debits and card credits before recording payments.
+- Reconcile identifiable late bank alerts with a single manual card payment.
 
 ## [0.20.0] - 2026-12-13
 

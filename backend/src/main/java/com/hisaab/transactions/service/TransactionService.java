@@ -144,9 +144,10 @@ public class TransactionService {
             log.info("Alert {} not recorded: it's transaction {}'s alert from the other channel ({})", email.getId(), existing.getId(), existing.getSource());
             return Optional.empty();
         }
-        Optional<Transaction> made = madeTransferSide(transaction);
+        Optional<Transaction> made = madeTransferSide(transaction)
+                .or(() -> manualCardDebit(transaction, parsed));
         if (made.isPresent()) {
-            // the card's own alert came after all: the side the app made for the transfer is this alert's now
+            // Attach the alert without changing the amount, date, account or transfer link.
             Transaction existing = made.get();
             existing.setSource(source);
             existing.setRawEmail(email);
@@ -169,13 +170,6 @@ public class TransactionService {
         return Optional.of(transaction);
     }
 
-    /**
-     * The same payment's alert from the other channel (its email for an SMS, or the reverse): same account,
-     * direction and amount, close in time (20 minutes, or the whole day when the alert has only a date). A
-     * transaction that already has its other alert is taken, so two equal payments close together stay two.
-     * Different reference numbers mean different payments; one with the same reference is preferred, then the
-     * closest in time.
-     */
     /** A side the app made for a transfer (same account, money and way, within 3 days) that this alert reports. */
     private Optional<Transaction> madeTransferSide(Transaction transaction) {
         Duration window = Duration.ofDays(3);
@@ -184,6 +178,36 @@ public class TransactionService {
                 .min(Comparator.comparing(x -> Duration.between(x.getOccurredAt(), transaction.getOccurredAt()).abs()));
     }
 
+    private Optional<Transaction> manualCardDebit(Transaction alert, ParsedTransaction parsed) {
+        if (!alert.isDebit() || alert.getAccount().isCard()) return Optional.empty();
+        String payee = ((parsed.counterparty() == null ? "" : parsed.counterparty()) + " "
+                + (parsed.description() == null ? "" : parsed.description())).trim();
+        if (payee.isEmpty()) return Optional.empty();
+        Duration window = Duration.ofMinutes(20);
+        List<Transaction> nearby = txns.findCrossChannelTwins(alert.getAccount(), Direction.DEBIT, alert.getAmount(),
+                TransactionSource.MANUAL, alert.getOccurredAt().minus(window), alert.getOccurredAt().plus(window));
+        return matchingCardDebit(nearby, payee);
+    }
+
+    /** Equal amounts alone cannot identify a card payment. Keep ambiguous entries separate. */
+    static Optional<Transaction> matchingCardDebit(List<Transaction> nearby, String payee) {
+        List<Transaction> candidates = nearby.stream()
+                .filter(entry -> entry.isTransfer() && entry.getLinkedTxn() != null && entry.getRawEmail() == null)
+                .filter(entry -> {
+                    Account card = entry.getLinkedTxn().getAccount();
+                    return card.isCard() && (TransferService.namesCardPayment(payee)
+                            || card.getName().equalsIgnoreCase(payee));
+                }).toList();
+        return candidates.size() == 1 ? Optional.of(candidates.getFirst()) : Optional.empty();
+    }
+
+    /**
+     * The same payment's alert from the other channel (its email for an SMS, or the reverse): same account,
+     * direction and amount, close in time (20 minutes, or the whole day when the alert has only a date). A
+     * transaction that already has its other alert is taken, so two equal payments close together stay two.
+     * Different reference numbers mean different payments; one with the same reference is preferred, then the
+     * closest in time.
+     */
     private Optional<Transaction> crossChannelTwin(Transaction transaction, TransactionSource source, boolean timed, String reference, InboxMessage email) {
         TransactionSource other = source == TransactionSource.SMS ? TransactionSource.EMAIL : TransactionSource.SMS;
         Duration window = timed ? Duration.ofMinutes(20) : Duration.ofHours(24);

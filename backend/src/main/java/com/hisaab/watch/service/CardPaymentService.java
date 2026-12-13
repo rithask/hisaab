@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Pattern;
+import com.hisaab.transactions.service.TransferService;
 
 /**
  * Card bills paid from a bank whose card never sent an alert. The bank's payment is recorded, but nothing reaches
@@ -30,7 +30,6 @@ import java.util.regex.Pattern;
 @Service
 public class CardPaymentService {
     private static final Duration LOOK_BACK = Duration.ofDays(45);
-    private static final Pattern BILL_PAYEE = Pattern.compile("(?i)\\b(cred|credit\\s*card|card\\s*(?:bill|payment)|cc\\s*(?:bill|payment))\\b");
     private static final String DISMISSED = "card-payment:";
 
     private final TransactionRepository txns;
@@ -88,7 +87,7 @@ public class CardPaymentService {
         int score = 0;
         if (t.getAmount().compareTo(owed) == 0) score += 2;
         if (Names.containsWord(said, card.getInstitution().name()) || card.getLast4() != null && said.contains(card.getLast4())) score += 2;
-        if (BILL_PAYEE.matcher(said).find()) score += 1;
+        if (TransferService.namesCardPayment(said)) score += 1;
         return score;
     }
 }
