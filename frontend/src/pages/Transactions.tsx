@@ -1,7 +1,7 @@
 import { AddTransactionButton } from '../components/Layout'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Receipt, Sliders, X } from '@phosphor-icons/react'
-import { useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, qs, type ActivityPage, type Txn } from '../api'
 import TxnRow from '../components/TxnRow'
@@ -13,6 +13,10 @@ import { Button, QueryError, Chip, SearchField, Dropdown, Empty, List, Sheet, Sk
 import { dateLabel, dayKey, money, zonedInstant } from '../format'
 import { useAccounts, useCategories } from '../hooks'
 import { activityRanges, addDays } from '../period'
+
+const ActivityRow = memo(function ActivityRow({ txn, showDate, onOpen }: { txn: Txn; showDate: boolean; onOpen: (txn: Txn) => void }) {
+  return <TxnRow t={txn} onClick={() => onOpen(txn)} showDate={showDate} />
+})
 
 export default function Transactions() {
   const [params, setParams] = useSearchParams()
@@ -64,7 +68,10 @@ export default function Transactions() {
   const list = useInfiniteQuery({
     queryKey: ['transactions', filters],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => api<ActivityPage>('/transactions' + qs({ ...filters, summarize: pageParam === 0, page: pageParam, size: 50 })),
+    queryFn: ({ pageParam, signal }) => {
+      const path = pageParam === 0 ? '/transactions' : '/transactions/slice'
+      return api<ActivityPage>(path + qs({ ...filters, summarize: pageParam === 0, page: pageParam, size: 50 }), { signal })
+    },
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
   })
 
@@ -216,7 +223,7 @@ export default function Transactions() {
                 </div>
                 <List>
                   {group.items.map((t) => (
-                    <TxnRow key={t.id} t={t} onClick={() => setOpen(t)} showDate={group.key === 'all'} />
+                    <ActivityRow key={t.id} txn={t} onOpen={setOpen} showDate={group.key === 'all'} />
                   ))}
                 </List>
               </section>

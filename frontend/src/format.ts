@@ -16,10 +16,19 @@ export const compact = (v: number) => {
 // Days are counted in the server's time zone (TZ), so a date here means the same day the server's totals use, even
 // when the phone is set to another zone. main.tsx sets it from /api/health before opening financial screens.
 let zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+function rowFormats(timeZone: string) {
+  return {
+    date: new Intl.DateTimeFormat('en-CA', { timeZone }),
+    time: new Intl.DateTimeFormat('en-IN', { timeZone, hour: 'numeric', minute: '2-digit' }),
+    dateTime: new Intl.DateTimeFormat('en-IN', { timeZone, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }),
+    parts: new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }),
+  }
+}
+let formats = rowFormats(zone)
 export const setTimeZone = (z?: string) => {
   if (!z) return
   try {
-    new Intl.DateTimeFormat('en', { timeZone: z })
+    formats = rowFormats(z)
     zone = z
   } catch {
     // unknown to this browser: keep the device's zone
@@ -29,7 +38,7 @@ export const timeZone = () => zone
 
 /** How far the zone is ahead of UTC at an instant, in ms. */
 const offsetAt = (t: number) => {
-  const p = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(t))
+  const p = formats.parts.formatToParts(new Date(t))
   const g = (k: string) => Number(p.find((x) => x.type === k)?.value)
   return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour') % 24, g('minute'), g('second')) - Math.floor(t / 1000) * 1000
 }
@@ -42,7 +51,7 @@ export const zonedInstant = (date: string, time = '00:00:00') => {
   return new Date(wall - offsetAt(first))                    // second pass settles daylight-saving changes
 }
 /** yyyy-mm-dd of an instant in the zone (today by default). */
-export const ymd = (d: Date = new Date()) => d.toLocaleDateString('en-CA', { timeZone: zone })
+export const ymd = (d: Date = new Date()) => formats.date.format(d)
 /** A calendar date (yyyy-mm-dd) in words. Dates have no zone, so none is applied. */
 export const formatDay = (date: string, opts: Intl.DateTimeFormatOptions) => new Date(date + 'T12:00:00Z').toLocaleDateString('en-IN', { ...opts, timeZone: 'UTC' })
 
@@ -56,8 +65,8 @@ export const dateLabel = (iso: string) => {
   return formatDay(k, { weekday: 'short', day: 'numeric', month: 'short', year: k.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' })
 }
 export const dayKey = (iso: string) => ymd(new Date(iso))
-export const time = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { timeZone: zone, hour: 'numeric', minute: '2-digit' })
-export const dateTime = (iso: string) => new Date(iso).toLocaleString('en-IN', { timeZone: zone, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+export const time = (iso: string) => formats.time.format(new Date(iso))
+export const dateTime = (iso: string) => formats.dateTime.format(new Date(iso))
 export const shortDate = (d: string) => (d.length === 10 ? formatDay(d, { day: 'numeric', month: 'short' }) : new Date(d).toLocaleDateString('en-IN', { timeZone: zone, day: 'numeric', month: 'short' }))
 
 /** yyyy-MM-ddTHH:mm in the zone, for <input type="datetime-local"> */

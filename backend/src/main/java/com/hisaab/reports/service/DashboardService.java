@@ -70,7 +70,7 @@ public class DashboardService {
         var list = accounts.list(false);
         var from = month.atDay(1).atStartOfDay(Money.ZONE).toInstant();
         var until = month.plusMonths(1).atDay(1).atStartOfDay(Money.ZONE).toInstant();
-        var recent = transactions.list(ActivityFilter.recent(), "newest", 0, 6, false);
+        var recent = transactions.slice(ActivityFilter.recent(), "newest", 0, 6);
         return new HomeResponse(currentTotals(list), list, reports.totals(from, until).expense(),
                 reports.spendingCategories(from, until), counts(), recent.items());
     }

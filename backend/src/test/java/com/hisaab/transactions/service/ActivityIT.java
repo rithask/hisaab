@@ -97,5 +97,12 @@ class ActivityIT {
         var second = transactions.list(exact, "largest", 1, 1, true);
         assertThat(second.expense()).isEqualByComparingTo("24.68");
         assertThat(second.total()).isEqualTo(2);
+        for (String sort : List.of("newest", "oldest", "largest", "smallest")) {
+            var all = transactions.list(exact, sort, 0, 10, false);
+            var next = transactions.slice(exact, sort, 1, 1);
+            assertThat(transactions.slice(exact, sort, 0, 1).hasMore()).isTrue();
+            assertThat(next.items()).containsExactly(all.items().get(1));
+            assertThat(next.hasMore()).isFalse();
+        }
     }
 }
