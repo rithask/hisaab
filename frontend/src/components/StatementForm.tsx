@@ -2,31 +2,10 @@ import { useState } from 'react'
 import { api, type Account } from '../api'
 import { ymd } from '../format'
 import { useMoneyMutation } from '../hooks'
-import { CardPaymentForm } from './CardPaymentForm'
 import { DatePicker } from './DatePicker'
-import { DueSummary } from './DueSummary'
-import { Button, Card, ErrorText, Field, Input, Sheet, TextButton } from './ui'
+import { Button, ErrorText, Field, Input } from './ui'
 
-export function CardActions({ account, onAdjust }: { account: Account; onAdjust: () => void }) {
-  const [action, setAction] = useState<'statement' | 'payment' | null>(null)
-  const close = () => setAction(null)
-  return (
-    <Card className="mt-2 space-y-2 p-4">
-      <DueSummary card={account.card!} />
-      <div className="flex flex-wrap justify-between gap-2">
-        <TextButton onClick={onAdjust}>Adjust</TextButton>
-        <TextButton onClick={() => setAction('statement')}>Edit bill</TextButton>
-        <TextButton onClick={() => setAction('payment')}>Record payment</TextButton>
-      </div>
-      <Sheet open={!!action} onClose={close} title={action === 'statement' ? 'Edit bill' : 'Record payment'}>
-        {action === 'payment' && <CardPaymentForm account={account} done={close} />}
-        {action === 'statement' && <Statement account={account} done={close} />}
-      </Sheet>
-    </Card>
-  )
-}
-
-function Statement({ account, done }: { account: Account; done: () => void }) {
+export function StatementForm({ account, done }: { account: Account; done: () => void }) {
   const card = account.card!
   const [date, setDate] = useState(card.lastStatement ?? ymd())
   const [due, setDue] = useState(card.dueDate ?? '')

@@ -3,13 +3,14 @@ import { Bank, Plus, Wallet } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { api, type Account } from '../api'
 import AccountForm, { BalanceForm } from '../components/AccountForm'
-import { AccountDetails } from '../components/AccountDetails'
+import { CardPaymentForm } from '../components/CardPaymentForm'
+import { StatementForm } from '../components/StatementForm'
+import { AccountDetails, type AccountScreen } from '../components/AccountDetails'
 import BankCard from '../components/BankCard'
 import { Empty, ErrorText, IconButton, List, PageHeader, PageSkeleton, Section, Sheet, Page, IconBadge, MORE } from '../components/ui'
 import { money } from '../format'
 
 
-type AccountScreen = 'details' | 'edit' | 'adjust'
 type Selection = { id: number; screen: AccountScreen } | 'new' | null
 
 export default function Accounts() {
@@ -25,6 +26,8 @@ export default function Accounts() {
   const titles = {
     details: selected?.archived ? 'Archived account' : 'Account details',
     edit: 'Edit account',
+    payment: 'Record payment',
+    statement: 'Edit bill',
     adjust: selected?.card ? 'Adjust outstanding' : 'Adjust balance',
   }
   const active = list.data.filter((a) => !a.archived)
@@ -71,10 +74,10 @@ export default function Accounts() {
         title={screen ? titles[screen] : 'Add account'}>
         {selection === 'new' && <AccountForm onDone={close} />}
         {selected && screen === 'details' && (
-          <AccountDetails account={selected}
-            onEdit={() => setSelection({ id: selected.id, screen: 'edit' })}
-            onAdjust={() => setSelection({ id: selected.id, screen: 'adjust' })} />
+          <AccountDetails account={selected} onSelect={(screen) => setSelection({ id: selected.id, screen })} />
         )}
+        {selected?.card && screen === 'payment' && <CardPaymentForm account={selected} done={cancel} />}
+        {selected?.card && screen === 'statement' && <StatementForm account={selected} done={cancel} />}
         {selected && screen === 'edit' && <AccountForm account={selected} onDone={close} />}
         {selected && screen === 'adjust' && <BalanceForm account={selected} onDone={cancel} />}
       </Sheet>
