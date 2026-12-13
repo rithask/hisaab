@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+- Splits groups outstanding balances by direction and keeps settled history available separately.
+
 - Insights leads with spending, categories and trends. Open daily spending, top places or income for more detail.
 
 - Insights compares matching dates and keeps the period, direction and merchant or category when opening Activity.
