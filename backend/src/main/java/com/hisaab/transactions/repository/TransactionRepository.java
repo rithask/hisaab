@@ -70,6 +70,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
             select t from Transaction t
             where t.direction = com.hisaab.common.model.Direction.DEBIT and t.linkedTxn is null and t.paidBy is null
               and t.account is not null and t.account.type <> com.hisaab.common.model.AccountType.CREDIT_CARD
+              and t.source <> com.hisaab.transactions.model.TransactionSource.ADJUSTMENT
+              and not exists (select s.id from SplitShare s where s.txn = t)
+              and not exists (select r.id from Settlement r where r.txn = t and r.status = com.hisaab.people.model.SettlementStatus.CONFIRMED)
               and t.account.archived = false and t.occurredAt >= :since
             order by t.occurredAt desc
             """)

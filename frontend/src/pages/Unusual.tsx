@@ -7,11 +7,19 @@ import { Badge, Card, Empty, List, Page, PageHeader, PageSkeleton, Section, Icon
 import { count, dateTime, moneyAuto, shortDate, time } from '../format'
 import { useMoneyMutation } from '../hooks'
 
-const reasonIcon = { DOUBLE_CHARGE: Copy, BIG_FOR_MERCHANT: TrendUp, NEW_PAYEE_BIG: Storefront, FOREIGN: CurrencyCircleDollar, LATE_NIGHT: Moon } as const
+const reasonIcon = { ALLOCATION: ShieldCheck, TRANSFER: ShieldCheck, STATEMENT: ShieldCheck, ADJUSTMENT: Copy, DOUBLE_CHARGE: Copy, BIG_FOR_MERCHANT: TrendUp, NEW_PAYEE_BIG: Storefront, FOREIGN: CurrencyCircleDollar, LATE_NIGHT: Moon } as const
 
 /** Why a payment was flagged, in words. */
 export function reasonText(r: UnusualReason, item: UnusualItem): string {
   switch (r.kind) {
+    case 'ADJUSTMENT':
+      return 'A later import may explain this adjustment. Compare the two before undoing it.'
+    case 'ALLOCATION':
+      return 'Shares or repayments conflict with this payment. Check the amounts or undo the transfer.'
+    case 'TRANSFER':
+      return 'The two sides of this transfer disagree. Check both entries before correcting them.'
+    case 'STATEMENT':
+      return 'This entry differs from its imported statement. Check the account, date and amount.'
     case 'DOUBLE_CHARGE':
       return r.minutesApart ? `The same amount went to the same payee ${r.minutesApart} minute${r.minutesApart === 1 ? '' : 's'} earlier. Charged twice?` : 'The same amount went to the same payee a moment earlier. Charged twice?'
     case 'BIG_FOR_MERCHANT':
@@ -48,7 +56,7 @@ export default function Unusual() {
             ) : (
               <div className="space-y-2">
                 {d.items.map((i) => (
-                  <ItemCard key={i.key} item={i} onOpen={() => setTxn(i.txnId)} />
+                  <ItemCard key={i.key} item={i} onOpen={setTxn} />
                 ))}
               </div>
             )}
@@ -74,7 +82,7 @@ export default function Unusual() {
   )
 }
 
-function ItemCard({ item, onOpen }: { item: UnusualItem; onOpen: () => void }) {
+function ItemCard({ item, onOpen }: { item: UnusualItem; onOpen: (id: number) => void }) {
   const fine = useMoneyMutation(() => api('/watch/dismiss', { body: { key: item.key } }))
   const Icon = reasonIcon[item.reasons[0].kind]
   return (
@@ -84,7 +92,7 @@ function ItemCard({ item, onOpen }: { item: UnusualItem; onOpen: () => void }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
             <p className="truncate text-body font-semibold">{item.name ?? 'Payment'}</p>
-            <p className="tabular shrink-0 text-body font-semibold">−{moneyAuto(item.amount)}</p>
+            <p className="tabular shrink-0 text-body font-semibold">{moneyAuto(item.amount)}</p>
           </div>
           <p className="ink-2 text-small">
             {dateTime(item.at)} · {item.account}
@@ -97,9 +105,8 @@ function ItemCard({ item, onOpen }: { item: UnusualItem; onOpen: () => void }) {
             ))}
           </ul>
           <div className="mt-2 flex gap-4 text-small font-medium">
-            <TextButton onClick={onOpen}>
-              Open payment
-            </TextButton>
+            <TextButton onClick={() => onOpen(item.txnId)}>Open entry</TextButton>
+            {item.reasons[0].otherTxnId && <TextButton onClick={() => onOpen(item.reasons[0].otherTxnId!)}>Compare</TextButton>}
             <button className="link ink-2" disabled={fine.isPending} onClick={() => fine.mutate(undefined)}>
               Looks fine
             </button>

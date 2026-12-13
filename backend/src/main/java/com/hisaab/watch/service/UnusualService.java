@@ -46,8 +46,52 @@ public class UnusualService {
         Set<String> dismissed = dismissals.all();
         List<UnusualItemResponse> items = new ArrayList<>();
         for (UnusualItemResponse i : scan(today)) if (!dismissed.contains(i.key())) items.add(i);
+        for (UnusualItemResponse i : ledgerChecks()) if (!dismissed.contains(i.key())) items.add(i);
         items.sort(Comparator.comparing(UnusualItemResponse::at).reversed());
         return new UnusualOverviewResponse(items, refunds(today));
+    }
+
+    /** Show possible conflicts without changing either record. A later import can explain an adjustment. */
+    private List<UnusualItemResponse> ledgerChecks() {
+        return jdbc.query("""
+                with allocated as (
+                    select txn_id, sum(amount) amount from (
+                        select txn_id, amount from split_share
+                        union all select txn_id, amount from settlement where status='CONFIRMED' and txn_id is not null
+                    ) parts group by txn_id
+                ), issues as (
+                    select t.id, 'ALLOCATION' kind, null::bigint other from txn t join allocated s on s.txn_id=t.id
+                    where t.transfer or s.amount > t.amount
+                    union all
+                    select t.id, 'TRANSFER', b.id from txn t join txn b on b.id=t.linked_txn_id
+                    where (t.amount <> b.amount or t.account_id=b.account_id or t.direction=b.direction
+                           or not t.transfer or not b.transfer or b.linked_txn_id is distinct from t.id)
+                      and (t.id < b.id or b.linked_txn_id is distinct from t.id or b.source='TRANSFER')
+                      and t.source <> 'TRANSFER'
+                    union all
+                    select a.id, 'ADJUSTMENT', t.id from txn a join txn t on t.account_id=a.account_id
+                        and t.direction=a.direction and t.amount=a.amount and t.created_at > a.created_at
+                        and t.occurred_at <= a.occurred_at and t.source in ('EMAIL','SMS','STATEMENT')
+                    join account acc on acc.id=a.account_id and t.occurred_at >= acc.opening_date
+                    where a.source='ADJUSTMENT'
+                    union
+                    select t.id, 'STATEMENT', null::bigint from statement_import_line l
+                    join statement_import s on s.id=l.import_id and s.status='IMPORTED'
+                    join txn t on t.id=coalesce(l.created_txn_id,l.match_txn_id)
+                    where l.decision <> 'SKIP' and (s.account_id <> t.account_id or l.amount <> t.amount
+                        or l.txn_date <> (t.occurred_at at time zone :zone)::date)
+                )
+                select t.id, t.account_id, a.name, t.amount, t.occurred_at, t.counterparty, i.kind, i.other
+                from issues i join txn t on t.id=i.id join account a on t.account_id=a.id
+                """, Map.of("zone", Money.INDIA.getId()), (rs, n) -> {
+            String kind = rs.getString("kind");
+            long id = rs.getLong("id");
+            Long other = rs.getObject("other", Long.class);
+            var reason = new UnusualReasonResponse(kind, other, null, null, null, null, null);
+            return new UnusualItemResponse(kind + "-" + id + "-" + other, id, rs.getString("counterparty"),
+                    rs.getLong("account_id"), rs.getString("name"), rs.getBigDecimal("amount"),
+                    rs.getTimestamp("occurred_at").toInstant(), List.of(reason));
+        });
     }
 
     List<UnusualItemResponse> scan(LocalDate today) {

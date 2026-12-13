@@ -604,7 +604,7 @@ export interface Subscriptions {
 }
 
 // ---- Unusual activity ---------------------------------------------------------------------------------------
-export type UnusualKind = 'DOUBLE_CHARGE' | 'BIG_FOR_MERCHANT' | 'NEW_PAYEE_BIG' | 'FOREIGN' | 'LATE_NIGHT'
+export type UnusualKind = 'ALLOCATION' | 'TRANSFER' | 'STATEMENT' | 'ADJUSTMENT' | 'DOUBLE_CHARGE' | 'BIG_FOR_MERCHANT' | 'NEW_PAYEE_BIG' | 'FOREIGN' | 'LATE_NIGHT'
 export interface UnusualReason {
   kind: UnusualKind
   otherTxnId?: number

@@ -116,9 +116,12 @@ export default function ToCheck({ d }: { d: Dashboard }) {
       key: `odd-${i.key}`,
       icon: ShieldWarning,
       urgent: i.reasons.some((r) => r.kind === 'DOUBLE_CHARGE'),
-      title: `${moneyAuto(i.amount)} to ${i.name ?? 'someone'}`,
+      title: `${moneyAuto(i.amount)} · ${i.name ?? i.account}`,
       detail: `${shortDate(i.at)} · ${reasonText(i.reasons[0], i)}`,
-      body: <OddAnswers k={i.key} onOpen={() => setTxn(i.txnId)} />,
+      body: <>
+        <OddAnswers k={i.key} onOpen={() => setTxn(i.txnId)} />
+        {i.reasons[0].otherTxnId && <TextButton onClick={() => setTxn(i.reasons[0].otherTxnId!)}>Compare other entry</TextButton>}
+      </>,
     })
   for (const r of (unusual.data?.refunds ?? []).filter((x) => x.status === 'LATE'))
     items.push({ key: `refund-${r.txnId}`, icon: ShieldWarning, urgent: true, title: `Refund from ${r.name ?? 'a payment'} is late`, detail: `Expected by ${shortDate(r.expectedBy)}. Worth chasing up.`, body: <Answers><Button size="sm" onClick={() => setTxn(r.txnId)}>Open payment</Button></Answers> })
