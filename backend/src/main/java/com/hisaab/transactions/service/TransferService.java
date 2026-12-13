@@ -1,6 +1,7 @@
 package com.hisaab.transactions.service;
 
 import com.hisaab.common.model.Direction;
+import com.hisaab.people.service.SplitService;
 import com.hisaab.common.model.Institution;
 import com.hisaab.accounts.model.Account;
 import com.hisaab.common.util.Names;
@@ -29,7 +30,10 @@ public class TransferService {
     private final TransactionRepository txns;
     private final SettingsService settings;
 
-    public TransferService(TransactionRepository txns, SettingsService settings) {
+    private final SplitService splits;
+
+    public TransferService(TransactionRepository txns, SettingsService settings, SplitService splits) {
+        this.splits = splits;
         this.txns = txns;
         this.settings = settings;
     }
@@ -37,7 +41,7 @@ public class TransferService {
     /** Call before the transaction is categorised. {@code hintedCardPayment} comes from the parser. */
     @Transactional
     public void detect(Transaction transaction, boolean hintedCardPayment) {
-        if (transaction.getLinkedTxn() != null) return;
+        if (transaction.getLinkedTxn() != null || splits.allocated(transaction)) return;
         Direction other = transaction.getDirection() == Direction.DEBIT ? Direction.CREDIT : Direction.DEBIT;
         List<Transaction> candidates = txns.findTransferCandidates(transaction.getAccount(), other,
                 transaction.getAmount(),
@@ -48,6 +52,7 @@ public class TransferService {
                 .filter(c -> c.isTransfer() || looksLikeSelf(c) || looksLikeSelf(transaction) || hintedCardPayment
                         || c.getAccount().isCard() || transaction.getAccount().isCard()
                         || mentions(transaction, c.getAccount()) || mentions(c, transaction.getAccount()))
+                .filter(c -> !splits.allocated(c))
                 .min(Comparator.comparing(c -> Duration.between(c.getOccurredAt(), transaction.getOccurredAt()).abs()))
                 .ifPresentOrElse(c -> link(transaction, c), () -> {
                     if (hintedCardPayment || looksLikeSelf(transaction)) {
@@ -69,8 +74,19 @@ public class TransferService {
         return owner != null && Names.samePerson(owner, t.getCounterparty());
     }
 
+    void requireEligible(Transaction t) {
+        if (t.getSource() == TransactionSource.ADJUSTMENT || splits.allocated(t))
+            throw new BadRequestException("Only payments without splits or repayments can become transfers");
+    }
+
     @Transactional
     public void link(Transaction a, Transaction b) {
+        requireEligible(a);
+        requireEligible(b);
+        if (a.getLinkedTxn() != null || b.getLinkedTxn() != null)
+            throw new BadRequestException("Undo the existing transfer first");
+        if (a.getAmount().compareTo(b.getAmount()) != 0)
+            throw new BadRequestException("Both sides of a transfer must have the same amount");
         if (a.getAccount().getId().equals(b.getAccount().getId())) {
             throw new BadRequestException("Both sides of a transfer must be in different accounts");
         }
@@ -92,6 +108,8 @@ public class TransferService {
      */
     @Transactional
     public Transaction transferTo(Transaction t, Account other) {
+        if (t.getSource() == TransactionSource.TRANSFER)
+            throw new BadRequestException("Edit the original payment instead");
         if (t.isPaidByPerson()) throw new BadRequestException("Someone else paid for this, so it isn't a transfer");
         if (t.getAccount().getId().equals(other.getId())) throw new BadRequestException("Pick a different account");
         Transaction linked = t.getLinkedTxn();

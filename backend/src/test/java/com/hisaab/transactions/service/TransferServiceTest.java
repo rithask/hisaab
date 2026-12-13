@@ -22,7 +22,7 @@ import static org.mockito.Mockito.*;
 /** Making the side of a transfer nobody reported, and undoing it. Made-up accounts and amounts. */
 class TransferServiceTest {
     private final TransactionRepository txns = mock(TransactionRepository.class);
-    private final TransferService transfers = new TransferService(txns, mock(SettingsService.class));
+    private final TransferService transfers = new TransferService(txns, mock(SettingsService.class), mock(com.hisaab.people.service.SplitService.class));
 
     private static Account account(long id, String name, AccountType type) {
         Account a = new Account();

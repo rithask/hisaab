@@ -335,14 +335,8 @@ public class StatementImportService {
                     t.setMerchantKey(Names.merchantKey(l.getCounterparty()));
                 }
                 case "reference" -> t.setReferenceNo(l.getReferenceNo());
-                case "time" -> {
-                    t.setOccurredAt(l.getTxnDate().atTime(l.getTxnTime()).atZone(Money.INDIA).toInstant());
-                    t.setTimeEstimated(false);
-                }
-                case "amount" -> {
-                    t.setAmount(Money.r2(l.getAmount()));
-                    t.setAmountEstimated(false);
-                }
+                case "time" -> transactions.revise(t, null, l.getTxnDate().atTime(l.getTxnTime()).atZone(Money.INDIA).toInstant());
+                case "amount" -> transactions.revise(t, l.getAmount(), null);
                 case "description" -> t.setDescription(l.getDescription().length() <= 500 ? l.getDescription() : l.getDescription().substring(0, 500));
                 default -> { }
             }

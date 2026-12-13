@@ -9,6 +9,7 @@ import { categoryIcon } from '../icons'
 import { DatePicker } from './DatePicker'
 import { RepaymentRow } from './Repayment'
 import { PaidByForm } from './PaidBy'
+import EditPayment from './EditPayment'
 import TeachForm from './TeachForm'
 import { settledLabel } from './TxnRow'
 import { Badge, Button, cx, ErrorText, Field, Input, List, Sheet, Textarea, BigMoney, MoreRow, Fold, InfoBox, TextButton } from './ui'
@@ -31,6 +32,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
   // Fixing an alert that was read wrong teaches the parser its format
   const [fixing, setFixing] = useState(false)
   const [fixed, setFixed] = useState<TeachResult | null>(null)
+  const [editing, setEditing] = useState(false)
   const [editingShare, setEditingShare] = useState(false)
   const [changingCategory, setChangingCategory] = useState(false)
   const [more, setMore] = useState(false)
@@ -129,7 +131,13 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
         <p className="ink-2 text-label">
           {paidBy ? `Paid by ${paidBy.name}` : t.account?.name} · {dateTime(t.occurredAt)}
         </p>
+        {t.account && t.source !== 'TRANSFER' && t.source !== 'ADJUSTMENT' && (
+          <TextButton onClick={() => setEditing(true)}>Edit amount, account or date</TextButton>
+        )}
       </div>
+      <Sheet open={editing} onClose={() => setEditing(false)} title="Edit transaction">
+        {editing && <EditPayment txn={t} onDone={(next) => { setT(next); setEditing(false) }} />}
+      </Sheet>
 
       {fixed && (
         <p className="anim-pop rounded-box bg-accent-soft px-3 py-2 text-center text-caption text-accent">
@@ -278,7 +286,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
               {t.direction === 'DEBIT' && !t.transfer && !paidBy && <RefundWatcher txnId={t.id} part="ask" />}
               {fromAlert && !fixed && (
                 <MoreRow icon={GraduationCap} onClick={() => setFixing(true)}>
-                  Wrong amount or account? Fix it
+                  Teach Hisaab to read alerts like this
                 </MoreRow>
               )}
               {t.rawEmailId && (

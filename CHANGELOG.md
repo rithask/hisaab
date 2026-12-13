@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Edit the amount, date or account of a payment. Equal and percentage splits follow amount corrections. Linked payments and repayments are checked before saving.
 - Accounts & cards shows today’s balance when editing. Correct it with a separate, reversible adjustment that leaves the opening balance intact.
 
 ## [0.19.0] - 2026-12-01

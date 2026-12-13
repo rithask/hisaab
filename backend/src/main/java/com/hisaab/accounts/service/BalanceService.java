@@ -58,6 +58,11 @@ public class BalanceService {
                 transaction.getId()));
     }
 
+    public void recheck(Transaction t) {
+        alerts.findByTxnAndDismissedFalse(t).forEach(a -> a.setDismissed(true));
+        verifyReportedBalance(t);
+    }
+
     /** Compare the balance reported in a bank email with what the app calculated; raise an alert on mismatch. */
     @Transactional
     public void verifyReportedBalance(Transaction t) {

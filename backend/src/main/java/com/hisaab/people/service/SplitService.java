@@ -57,6 +57,8 @@ public class SplitService {
      */
     @Transactional
     public List<SplitShare> setSplit(Transaction txn, SplitMethod method, boolean includeMe, List<SplitParticipantRequest> participants) {
+        if (txn.isTransfer() && participants != null && !participants.isEmpty())
+            throw new BadRequestException("Undo the transfer before splitting this payment");
         // a bill I split isn't me paying someone back: drop a guess that it was
         settlements.findByTxn(txn).stream().filter(s -> s.getStatus() == SettlementStatus.SUGGESTED).forEach(settlements::delete);
         shares.deleteByTxn(txn);
@@ -101,9 +103,44 @@ public class SplitService {
         for (SplitShare s : out) {
             if (s.getAmount().signum() <= 0) throw new BadRequestException("Each share must be more than zero");
         }
+        validateAllocation(txn, sum, BigDecimal.ZERO);
         List<SplitShare> saved = shares.saveAll(out);
         events.publishEvent(new BalancesChangedEvent("split changed")); // a repayment may have arrived before I split it
         return saved;
+    }
+
+    private BigDecimal confirmed(Transaction txn) {
+        return settlements.findByTxn(txn).stream().filter(s -> s.getStatus() == SettlementStatus.CONFIRMED)
+                .map(Settlement::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal shared(Transaction txn) {
+        return Money.nz(shares.totalForTxn(txn));
+    }
+
+    private void validateAllocation(Transaction txn, BigDecimal split, BigDecimal extra) {
+        BigDecimal left = txn.getAmount().subtract(split).subtract(confirmed(txn));
+        if (left.compareTo(extra) < 0)
+            throw new BadRequestException("Shares and repayments exceed this payment. Reduce a share or repayment first");
+    }
+
+    public boolean allocated(Transaction txn) {
+        return txn.getId() != null && (shared(txn).signum() > 0 || confirmed(txn).signum() > 0);
+    }
+
+    /** Equal splits store only other people's shares. A remainder belongs to me if I participated. */
+    public void resize(Transaction txn, BigDecimal previous) {
+        List<SplitShare> rows = shares.findByTxnInOrderById(List.of(txn));
+        if (rows.isEmpty()) {
+            validateAllocation(txn, BigDecimal.ZERO, BigDecimal.ZERO);
+            return;
+        }
+        BigDecimal oldTotal = rows.stream().map(SplitShare::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (oldTotal.compareTo(previous) > 0)
+            throw new BadRequestException("Review the existing split before changing this amount");
+        var participants = rows.stream().map(row -> new SplitParticipantRequest(row.getPerson().getId(),
+                row.getMethod() == SplitMethod.EXACT ? row.getAmount() : row.getInput())).toList();
+        setSplit(txn, rows.getFirst().getMethod(), oldTotal.compareTo(previous) < 0, participants);
     }
 
     private SplitShare share(Transaction txn, Long personId, SplitMethod method, BigDecimal input, BigDecimal amount) {
@@ -264,10 +301,7 @@ public class SplitService {
             // a suggestion or a "no" on this money gives way to what I chose
             settlements.findByTxn(txn).stream().filter(x -> x.getStatus() != SettlementStatus.CONFIRMED).forEach(settlements::delete);
             settlements.flush();
-            BigDecimal linked = settlements.findByTxn(txn).stream().map(Settlement::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-            if (linked.add(amount).compareTo(txn.getAmount()) > 0) {
-                throw new BadRequestException("That's more than the " + txn.getAmount().toPlainString() + " this payment was");
-            }
+            validateAllocation(txn, shared(txn), Money.r2(amount));
             if (at == null) at = txn.getOccurredAt();
         }
         Settlement s = new Settlement();
@@ -288,6 +322,12 @@ public class SplitService {
     @Transactional
     public String confirm(Settlement s, BigDecimal amount) {
         if (amount != null && amount.signum() > 0) s.setAmount(Money.r2(amount));
+        if (s.getStatus() != SettlementStatus.SUGGESTED)
+            throw new BadRequestException("This suggestion has already been reviewed");
+        if (s.getTxn() != null) {
+            if (s.getTxn().isTransfer()) throw new BadRequestException("A transfer cannot be a repayment");
+            validateAllocation(s.getTxn(), shared(s.getTxn()), s.getAmount());
+        }
         s.setStatus(SettlementStatus.CONFIRMED);
         log.info("Repayment confirmed: suggestion {} for person {}", s.getId(), s.getPerson().getId());
         return s.getTxn() == null ? null : remember(s.getPerson(), s.getTxn());

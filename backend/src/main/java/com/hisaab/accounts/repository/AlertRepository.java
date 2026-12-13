@@ -8,5 +8,7 @@ import java.util.List;
 public interface AlertRepository extends JpaRepository<Alert, Long> {
     List<Alert> findByDismissedFalseOrderByCreatedAtDesc();
 
+    List<Alert> findByTxnAndDismissedFalse(com.hisaab.transactions.model.Transaction txn);
+
     long countByDismissedFalse();
 }

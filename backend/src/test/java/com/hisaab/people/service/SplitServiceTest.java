@@ -53,6 +53,15 @@ class SplitServiceTest {
         return transaction;
     }
 
+    @Test
+    void combinedSharesAndRepaymentsCannotExceedTheDebit() {
+        Transaction t = money(Direction.DEBIT, "1000", "Shop");
+        when(shares.totalForTxn(t)).thenReturn(new BigDecimal("800"));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                splits.record(rahul, SettlementDirection.OUT, new BigDecimal("201"), null, t, null))
+                .hasMessageContaining("Shares and repayments");
+    }
+
     private Settlement suggested() {
         var captor = org.mockito.ArgumentCaptor.forClass(Settlement.class);
         verify(settlements).save(captor.capture());

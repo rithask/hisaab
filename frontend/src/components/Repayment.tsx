@@ -88,11 +88,12 @@ function LinkForm({ txn, people, onDone }: { txn: Txn; people: Person[]; onDone:
   const due = (p: Person) => (incoming ? p.outstanding : -p.outstanding)
   const sorted = [...people].sort((a, b) => due(b) - due(a))
   const [person, setPerson] = useState<Person | null>(null)
+  const available = txn.myAmount ?? txn.amount
   const [amount, setAmount] = useState('')
   const pick = (p: Person) => {
     setPerson(p)
     const d = due(p)
-    setAmount(String(d > 0 ? Math.min(txn.amount, d) : txn.amount))
+    setAmount(String(d > 0 ? Math.min(available, d) : available))
   }
   const value = Number(amount)
   const save = useMoneyMutation(
@@ -116,6 +117,7 @@ function LinkForm({ txn, people, onDone }: { txn: Txn; people: Person[]; onDone:
       </div>
       {person && (
         <>
+          {available < txn.amount && <p className="ink-2 text-small">{money(available)} available after shares and repayments</p>}
           <Field label={incoming ? `How much of the ${money(txn.amount)} was ${firstName(person.name)} paying back?` : `How much of the ${money(txn.amount)} was paying ${person.name.split(' ')[0]} back?`}>
             <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} />
           </Field>
@@ -127,7 +129,7 @@ function LinkForm({ txn, people, onDone }: { txn: Txn; people: Person[]; onDone:
         </>
       )}
       <ErrorText error={save.error} />
-      <Button className="w-full" disabled={!person || !(value > 0) || value > txn.amount || save.isPending} onClick={() => save.mutate(undefined)}>
+      <Button className="w-full" disabled={!person || !(value > 0) || value > available || save.isPending} onClick={() => save.mutate(undefined)}>
         {person ? `Link to ${firstName(person.name)}` : 'Pick who it was'}
       </Button>
     </div>

@@ -8,6 +8,7 @@ import com.hisaab.messages.model.Channel;
 import com.hisaab.people.model.SettlementStatus;
 import com.hisaab.transactions.model.TransactionSource;
 import com.hisaab.accounts.model.Account;
+import com.hisaab.accounts.repository.AccountRepository;
 import com.hisaab.accounts.service.BalanceService;
 import com.hisaab.categories.model.Category;
 import com.hisaab.categories.repository.CategoryRepository;
@@ -61,13 +62,15 @@ public class TransactionService {
     private final PriceService prices;
     private final PayeeAliasService aliases;
     private final PersonRepository people;
+    private final AccountRepository accounts;
 
     private final ApplicationEventPublisher events;
 
     public TransactionService(TransactionRepository txns, CategoryRepository categories, TagRepository tags, CategorizationService categorizer,
                               TransferService transfers, BalanceService balances, SplitService splits,
                               PriceService prices, PayeeAliasService aliases, PersonRepository people,
-                              ApplicationEventPublisher events) {
+                              ApplicationEventPublisher events, AccountRepository accounts) {
+        this.accounts = accounts;
         this.events = events;
         this.aliases = aliases;
         this.people = people;
@@ -197,11 +200,16 @@ public class TransactionService {
      */
     @Transactional
     public Transaction correct(Transaction t, ParsedTransaction p, Account account) {
+        BigDecimal previous = t.getAmount();
+        if (t.getDirection() != p.direction() && splits.allocated(t))
+            throw new BadRequestException("Remove splits and repayments before changing direction");
         boolean moved = t.getDirection() != p.direction() || !t.getAccount().getId().equals(account.getId());
         if (moved && t.getLinkedTxn() != null) transfers.unlink(t);
         t.setAccount(account);
         t.setDirection(p.direction());
         applyAmount(t, p.amount(), p.currency());
+        if (previous.compareTo(t.getAmount()) != 0) splits.resize(t, previous);
+        syncLinked(t);
         if (p.counterparty() != null) {
             t.setCounterparty(aliases.apply(p.counterparty()));
             t.setMerchantKey(Names.merchantKey(t.getCounterparty()));
@@ -363,6 +371,39 @@ public class TransactionService {
      */
     public record UpdateResult(Transaction txn, int similarCount, int renamedCount, boolean learnedWording) {}
 
+    private void syncLinked(Transaction t) {
+        Transaction side = t.getLinkedTxn();
+        if (side == null) return;
+        if (side.getAccount().getId().equals(t.getAccount().getId()))
+            throw new BadRequestException("Choose a different account from the other side of the transfer");
+        if (side.getSource() == TransactionSource.TRANSFER) {
+            side.setAmount(t.getAmount());
+            side.setOccurredAt(t.getOccurredAt());
+            side.setTimeEstimated(t.isTimeEstimated());
+            side.setCounterparty(t.getAccount().getName());
+        } else if (side.getAmount().compareTo(t.getAmount()) != 0) {
+            throw new BadRequestException("Both sides are recorded. Undo the transfer before changing its amount");
+        }
+    }
+
+    /** Shared by manual edits and reviewed statement corrections. */
+    public void revise(Transaction t, BigDecimal amount, Instant when) {
+        if (t.getSource() == TransactionSource.TRANSFER || t.getSource() == TransactionSource.ADJUSTMENT)
+            throw new BadRequestException("Edit the original payment or undo the adjustment");
+        if (amount != null) {
+            if (Money.r2(amount).signum() <= 0) throw new BadRequestException("Enter at least one paisa");
+            BigDecimal previous = t.getAmount();
+            t.setAmount(Money.r2(amount));
+            t.setAmountEstimated(false);
+            if (previous.compareTo(t.getAmount()) != 0) splits.resize(t, previous);
+        }
+        if (when != null) {
+            t.setOccurredAt(when);
+            t.setTimeEstimated(false);
+        }
+        syncLinked(t);
+    }
+
     @Transactional
     public UpdateResult update(Long id, TransactionUpdateRequest u) {
         Transaction t = get(id);
@@ -380,15 +421,22 @@ public class TransactionService {
                 if (t.getCategory() == null && !t.isTransfer()) categorizer.categorize(t);
             }
         }
-        if (u.amount() != null) {
-            if (u.amount().signum() <= 0) throw new BadRequestException("Amount must be positive");
-            t.setAmount(Money.r2(u.amount()));
-            t.setAmountEstimated(false);
+        if (u.accountId() != null || u.amount() != null || u.occurredAt() != null) {
+            if (u.accountId() != null && !u.accountId().equals(t.getAccount().getId())) {
+                Account account = accounts.findById(u.accountId()).orElseThrow(notFound("Account"));
+                if (account.isArchived()) throw new BadRequestException("Choose an active account");
+                t.setAccount(account);
+                t.setReportedBalance(null);
+            }
+            revise(t, u.amount(), u.occurredAt());
+            balances.recheck(t);
         }
-        if (u.occurredAt() != null) t.setOccurredAt(u.occurredAt());
         if (u.notes() != null) t.setNotes(blankToNull(u.notes()));
         if (u.tags() != null) t.setTags(resolveTags(u.tags()));
+        if (t.getSource() == TransactionSource.ADJUSTMENT && (u.transfer() != null || u.categoryId() != null))
+            throw new BadRequestException("A balance adjustment cannot be categorised");
         if (u.transfer() != null) {
+            if (u.transfer()) transfers.requireEligible(t);
             if (!u.transfer() && t.getSource() == TransactionSource.TRANSFER) {
                 throw new BadRequestException("The app made this side for the transfer; undo it from the payment it belongs to");
             }
@@ -400,6 +448,7 @@ public class TransactionService {
             t.setCategory(null);
             t.setCategorySuggested(false);
         } else if (u.categoryId() != null) {
+            if (t.getLinkedTxn() != null) throw new BadRequestException("Undo the transfer before choosing a category");
             Category category = categories.findById(u.categoryId())
                     .orElseThrow(() -> new IllegalArgumentException("Unknown category"));
             t.setCategory(category);
