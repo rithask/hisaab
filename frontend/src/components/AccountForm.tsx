@@ -1,9 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, type Account, type AccountType, type Institution } from '../api'
-import { money, fromLocalInput, toLocalInput } from '../format'
+import { fromLocalInput, toLocalInput } from '../format'
 import { useMoneyMutation } from '../hooks'
-import { DueSummary } from './DueSummary'
 import { DateTimePicker } from './DatePicker'
 import { CaretDown } from '@phosphor-icons/react'
 import { Button, Chip, Confirm, cx, ErrorText, Field, Fold, Input, Segmented } from './ui'
@@ -12,7 +10,7 @@ import { Button, Chip, Confirm, cx, ErrorText, Field, Fold, Input, Segmented } f
  * Create or edit a bank account, credit card or cash wallet: which bank and today's balance are all it needs. The
  * last 4 digits are learned from the first alert; the name, card cycle and limit are optional, under More details.
  */
-export default function AccountForm({ account, onDone, presetType, onCorrect }: { account?: Account; onCorrect?: () => void; onDone: () => void; presetType?: AccountType }) {
+export default function AccountForm({ account, onDone, presetType }: { account?: Account; onDone: () => void; presetType?: AccountType }) {
   const [type, setType] = useState<AccountType>(account?.type ?? presetType ?? 'BANK')
   const [name, setName] = useState(account?.name ?? '')
   const [institution, setInstitution] = useState<Institution>(account?.institution ?? 'OTHER')
@@ -46,7 +44,12 @@ export default function AccountForm({ account, onDone, presetType, onCorrect }: 
       }),
     onDone,
   )
-  const archive = useMoneyMutation(() => api(`/accounts/${account!.id}`, { method: 'PUT', body: { ...account, creditLimit: account!.card?.creditLimit, archived: !account!.archived } }), onDone)
+  const archive = useMoneyMutation((saved: Account) => api(`/accounts/${saved.id}`, {
+    method: 'PUT',
+    body: { ...saved, creditLimit: saved.card?.creditLimit, archived: !saved.archived },
+  }), onDone)
+  const busy = save.isPending || archive.isPending
+  const canSave = !busy && !!opening.trim() && Number.isFinite(Number(opening))
 
   const BANKS: { value: Institution; label: string }[] = [
     { value: 'HDFC', label: 'HDFC' },
@@ -65,7 +68,7 @@ export default function AccountForm({ account, onDone, presetType, onCorrect }: 
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
-        save.mutate(undefined)
+        if (canSave) save.mutate(undefined)
       }}
     >
       {!account && (
@@ -88,19 +91,8 @@ export default function AccountForm({ account, onDone, presetType, onCorrect }: 
           ))}
         </div>
       )}
-      {account ? (
-        <div className="space-y-2">
-          <p className="ink-2 text-small">{isCard ? 'Total outstanding' : 'Current balance'}</p>
-          <p className="tabular text-heading font-semibold">{money(account.balance)}</p>
-          {account.card && <DueSummary card={account.card} />}
-          {!account.archived && onCorrect && (
-            <Button type="button" variant="secondary" onClick={onCorrect}>
-              {isCard ? 'Adjust outstanding' : 'Adjust balance'}
-            </Button>
-          )}
-        </div>
-      ) : (
-        <Field label={isCard ? 'What you owe on it today' : type === 'CASH' ? 'Cash in hand today' : 'Balance today'}>
+      {!account && (
+        <Field label={isCard ? 'Outstanding today' : type === 'CASH' ? 'Cash in hand today' : 'Balance today'}>
           <Input required inputMode="decimal" value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="0.00" autoFocus />
         </Field>
       )}
@@ -110,7 +102,7 @@ export default function AccountForm({ account, onDone, presetType, onCorrect }: 
 
       {(account || type !== 'CASH') && (
         <div>
-          <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="ink-2 flex w-full items-center justify-between rounded-box px-1 py-2 text-label font-medium">
+          <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="pressable ink-2 flex min-h-11 w-full items-center justify-between rounded-box px-1 py-2 text-label font-medium">
             <span>
               More details
               {extras && !more ? <span className="ml-2 text-accent">{extras}</span> : null}
@@ -120,7 +112,7 @@ export default function AccountForm({ account, onDone, presetType, onCorrect }: 
           <Fold open={more}>
             <div className="space-y-4 pt-2">
               {type !== 'CASH' && (
-                <Field label="Last 4 digits" hint="Leave empty: the first bank alert fills it in.">
+                <Field label="Last 4 digits" hint="Optional. Filled from your first bank alert.">
                   <Input inputMode="numeric" maxLength={4} pattern="\d{4}" value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, ''))} />
                 </Field>
               )}
@@ -152,60 +144,16 @@ export default function AccountForm({ account, onDone, presetType, onCorrect }: 
         </div>
       )}
       <ErrorText error={save.error ?? archive.error} />
-      <Button type="submit" className="w-full" disabled={save.isPending || !opening.trim() || !Number.isFinite(Number(opening))}>
+      <Button type="submit" className="w-full" disabled={!canSave}>
         {account ? 'Save' : 'Add account'}
       </Button>
       {account && (account.archived ? (
-        <Button type="button" variant="secondary" className="w-full" disabled={archive.isPending} onClick={() => archive.mutate(undefined)}>Unarchive</Button>
+        <Button type="button" variant="secondary" className="w-full" disabled={busy} onClick={() => archive.mutate(account)}>Unarchive</Button>
       ) : (
-        <Confirm ask="Hide account and keep its history?" yes="Archive" busy={archive.isPending} onYes={() => archive.mutate(undefined)}>
-          {(ask) => <Button type="button" variant="secondary" className="w-full" onClick={ask}>Archive</Button>}
+        <Confirm ask="Hide account and keep its history?" yes="Archive" busy={busy} onYes={() => archive.mutate(account)}>
+          {(ask) => <Button type="button" variant="secondary" className="w-full" disabled={busy} onClick={ask}>Archive</Button>}
         </Confirm>
       ))}
-    </form>
-  )
-}
-
-export function BalanceForm({ account, onDone }: { account: Account; onDone: () => void }) {
-  const [value, setValue] = useState(String(account.balance))
-  const [initial] = useState(() => toLocalInput())
-  const [when, setWhen] = useState(initial)
-  const at = when === initial ? undefined : fromLocalInput(when)
-  const past = useQuery({
-    queryKey: ['balance', account.id, at], enabled: !!at,
-    queryFn: () => api<number>(`/accounts/${account.id}/balance?at=${at}`),
-  })
-  const expected = at ? past.data : account.balance
-  const [reason, setReason] = useState('')
-  const actual = Number(value)
-  const valid = /^-?\d+(\.\d{1,2})?$/.test(value) && Number.isFinite(actual)
-  const difference = expected == null ? 0 : actual - expected
-  const save = useMoneyMutation(
-    () => api(`/accounts/${account.id}/balance`, { body: { expected, at, actual, reason: reason.trim() } }),
-    onDone,
-  )
-  return (
-    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(undefined) }}>
-      <p className="font-semibold">{account.name}</p>
-      <p>Today’s {account.card ? 'outstanding' : 'balance'} · {money(account.balance)}</p>
-      {account.card && <DueSummary card={account.card} />}
-      <Field label="As of">
-        <DateTimePicker value={when} max={toLocalInput()} onChange={(v) => { setWhen(v); setValue(v === initial ? String(account.balance) : '') }} />
-      </Field>
-      {at && expected != null && <p className="ink-2 text-small">Recorded at that time · {money(expected)}</p>}
-      <Field label={account.card ? 'Actual total outstanding' : 'Actual balance'} hint={account.card ? 'Include unbilled purchases. Enter credits as negative.' : undefined}>
-        <Input autoFocus required inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
-      </Field>
-      <Field label="Reason (optional)">
-        <Input value={reason} onChange={(e) => setReason(e.target.value)} />
-      </Field>
-      {valid && difference !== 0 && (
-        <p className="ink-2 text-label">
-          {difference > 0 ? 'Increase' : 'Decrease'} by {money(Math.abs(difference))}. Excluded from income, spending and payments.
-        </p>
-      )}
-      <ErrorText error={past.error ?? save.error} />
-      <Button type="submit" className="w-full" disabled={save.isPending || !valid || !difference}>Save adjustment</Button>
     </form>
   )
 }
