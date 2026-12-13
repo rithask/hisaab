@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, qs, type Page as Paged, type Report, type Txn } from '../api'
-import { CategoryList, DailyBars, PeriodBars, SpendCalendar } from '../components/charts'
+import { CategoryList, PeriodBars, SpendCalendar } from '../components/charts'
 import TxnRow from '../components/TxnRow'
 import TxnSheet from '../components/TxnSheet'
 import {
@@ -57,7 +57,6 @@ export default function Reports() {
   const selected = view === 'day' ? null : params.get('day')
   const [placesOpen, setPlacesOpen] = useExpansion('places')
   const [incomeOpen, setIncomeOpen] = useExpansion('income')
-  const [dailyOpen, setDailyOpen] = useExpansion('daily')
   const nav = useNavigate()
   const [open, setOpen] = useState<Txn | null>(null)
 
@@ -250,17 +249,15 @@ export default function Reports() {
             ))}
         </Section>
       )}
-      {view !== 'day' && (
-        <Section title="Daily spending" action={view === 'month' && period.data && <TextButton onClick={() => setDailyOpen(true)}>Calendar</TextButton>}>
-          {view === 'month' && period.data && (
+      {view !== 'day' && period.data && (
+        <Section title="Daily spending">
+          {view === 'month' ? (
             <Card className="p-4">
-              <DailyBars name="Spent" data={period.data.daily.map((day) => ({ label: short(day.day, { day: 'numeric' }), value: day.expense }))} />
-              <Sheet view half title="Daily spending" open={dailyOpen} onClose={() => setDailyOpen(false)}>
+              <div className="mx-auto max-w-sm">
                 <SpendCalendar month={start.slice(0, 7)} daily={period.data.daily} selected={selected} onSelect={(d) => set({ day: d })} />
-              </Sheet>
+              </div>
             </Card>
-          )}
-          {view === 'week' && period.data && (
+          ) : (
             <Card className="p-4">
               <PeriodBars
                 selected={selected}

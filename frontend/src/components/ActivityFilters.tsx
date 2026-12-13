@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { DatePicker } from './DatePicker'
 import { accountOptions, categoryOptions } from './options'
-import { Button, Chip, Dropdown, Field, FieldLabel, Input, Segmented, Toggle, type DropdownOption } from './ui'
+import { Button, Dropdown, Field, FieldLabel, Input, Segmented, Toggle, type DropdownOption } from './ui'
 import { useAccounts, useCategories } from '../hooks'
 import { categoryIcon } from '../icons'
-import { activityRanges } from '../period'
 
 type Sort = 'newest' | 'oldest' | 'largest' | 'smallest'
 
@@ -35,7 +34,7 @@ export function ActivityFilters({ params, onApply }: { params: URLSearchParams; 
     ...categoryOptions((categories.data ?? []).filter((c) => kinds.includes(c.kind))).map(byText),
   ]
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <Group label="Money">
         <Segmented<'' | 'DEBIT' | 'CREDIT'>
           value={direction}
@@ -52,30 +51,22 @@ export function ActivityFilters({ params, onApply }: { params: URLSearchParams; 
           ]}
         />
       </Group>
-      <Group label="Account">
-        <Picker label="Account" value={accountId} onChange={setAccountId} options={accountChoices} />
-      </Group>
-      <Group label="Category">
-        <Picker label="Category" value={category} onChange={setCategory} options={categoryChoices} />
-      </Group>
-      <Group label="When">
-        <Chip active={!from && !to} onClick={() => (setFrom(''), setTo(''))}>
-          Any time
-        </Chip>
-        {activityRanges().map((p) => (
-          <Chip key={p.label} active={from === p.from && to === p.to} onClick={() => (setFrom(p.from), setTo(p.to))}>
-            {p.label}
-          </Chip>
-        ))}
-        <div className="mt-1 flex w-full gap-2">
-          <Field label="From">
-            <DatePicker value={from} max={to || undefined} onChange={setFrom} label="From" placeholder="Any" short clearable />
-          </Field>
-          <Field label="To">
-            <DatePicker value={to} min={from || undefined} onChange={setTo} label="To" placeholder="Any" short clearable />
-          </Field>
-        </div>
-      </Group>
+      <div className="grid grid-cols-2 gap-2">
+        <Group label="Account">
+          <Picker label="Account" value={accountId} onChange={setAccountId} options={accountChoices} />
+        </Group>
+        <Group label="Category">
+          <Picker label="Category" value={category} onChange={setCategory} options={categoryChoices} />
+        </Group>
+      </div>
+      <div className="flex gap-2">
+        <Field label="From">
+          <DatePicker value={from} max={to || undefined} onChange={setFrom} label="From" placeholder="Any" short clearable />
+        </Field>
+        <Field label="To">
+          <DatePicker value={to} min={from || undefined} onChange={setTo} label="To" placeholder="Any" short clearable />
+        </Field>
+      </div>
       <Group label="Amount (₹)">
         <div className="flex w-full gap-2">
           <Input inputMode="decimal" placeholder="At least" value={min} onChange={(e) => setMin(amountInput(e.target.value))} aria-label="Minimum amount" />
@@ -137,16 +128,18 @@ export const byText = (o: DropdownOption<number>): DropdownOption<string> => ({ 
 function Picker({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: DropdownOption<string>[] }) {
   const chosen = options.find((o) => o.value === value) ?? options[0]
   return (
-    <Dropdown label={label} value={value} onChange={onChange} options={options}>
-      {chosen.icon}
-      <span className="truncate">{chosen.label}</span>
+    <Dropdown className="max-w-full w-full justify-between" label={label} value={value} onChange={onChange} options={options}>
+      <span className="truncate">
+        <span className="sr-only">{label}: </span>
+        {value ? chosen.label : 'Any'}
+      </span>
     </Dropdown>
   )
 }
 
 function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div>
+    <div className="min-w-0">
       <FieldLabel>{label}</FieldLabel>
       <div className="flex flex-wrap gap-2">{children}</div>
     </div>

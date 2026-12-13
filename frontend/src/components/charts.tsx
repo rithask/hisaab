@@ -334,22 +334,6 @@ export function AllocationBar({ parts }: { parts: { label: string; value: number
   )
 }
 
-/** Single-series daily bars (used on Reports). */
-export function DailyBars({ data, name }: { data: { label: string; value: number }[]; name: string }) {
-  const c = useChartColors()
-  return (
-    <ResponsiveContainer width="100%" height={150}>
-      <BarChart data={data} margin={{ top: 8, right: 0, left: -14, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke={c.grid} />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: c.axis, fontSize: 10 }} interval="preserveStartEnd" minTickGap={16} />
-        <YAxis tickLine={false} axisLine={false} tick={{ fill: c.axis, fontSize: 11 }} tickFormatter={compact} width={50} />
-        <Tooltip content={<ChartTooltip />} cursor={{ fill: c.grid }} />
-        <Bar dataKey="value" name={name} fill={c.expense} radius={[4, 4, 0, 0]} maxBarSize={12} {...ANIM} />
-      </BarChart>
-    </ResponsiveContainer>
-  )
-}
-
 /**
  * Net worth over time: one series, so no legend. Real snapshots are a solid line; days rebuilt from transactions
  * (investments estimated) are dashed. Hover/tap shows the day's breakdown.
