@@ -54,13 +54,13 @@ export default function PersonDetail() {
   const d = useQuery({ queryKey: ['person', id], queryFn: () => api<Detail>(`/people/${id}`) })
   const [sheet, setSheet] = useState<'payment' | 'expense' | 'new' | 'theyPaid' | 'iPaid' | 'edit' | null>(null)
   const [open, setOpen] = useState<Txn | null>(null)
-  const remove = useMoneyMutation(
+  const remove = useMoneyMutation('ledger',
     () => api(`/people/${id}`, { method: 'DELETE' }),
     () => nav('/people'),
   )
-  const delSettlement = useMoneyMutation((sid: number) => api(`/settlements/${sid}`, { method: 'DELETE' }))
-  const confirmSettlement = useMoneyMutation((sid: number) => api(`/settlements/${sid}/confirm`, { method: 'POST' }))
-  const rejectSettlement = useMoneyMutation((sid: number) => api(`/settlements/${sid}/reject`, { method: 'POST' }))
+  const delSettlement = useMoneyMutation('ledger', (sid: number) => api(`/settlements/${sid}`, { method: 'DELETE' }))
+  const confirmSettlement = useMoneyMutation('ledger', (sid: number) => api(`/settlements/${sid}/confirm`, { method: 'POST' }))
+  const rejectSettlement = useMoneyMutation('ledger', (sid: number) => api(`/settlements/${sid}/reject`, { method: 'POST' }))
 
   if (d.error) return <QueryError error={d.error} retry={() => d.refetch()} />
   if (!d.data) return <PageSkeleton />

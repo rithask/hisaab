@@ -14,7 +14,7 @@ export default function ImportHoldings({ onDone }: { onDone: (message: string) =
       return { plan, file }
     },
   })
-  const save = useMoneyMutation(
+  const save = useMoneyMutation('prices',
     ({ plan, file }: { plan: HoldingPreview; file: File }) => {
       const form = new FormData()
       form.append('file', file)

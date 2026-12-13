@@ -22,7 +22,7 @@ export function BalanceForm({ account, onDone }: { account: Account; onDone: () 
   const valid = /^-?\d+(\.\d{1,2})?$/.test(value) && Number.isFinite(actual)
   const difference = expected == null ? 0 : actual - expected
   const canSave = valid && difference !== 0 && !past.isFetching && !past.isError
-  const save = useMoneyMutation(
+  const save = useMoneyMutation('ledger',
     () => api(`/accounts/${account.id}/balance`, { body: { expected, at, actual, reason: reason.trim() } }),
     onDone,
   )

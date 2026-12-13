@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Refresh affected views after edits and keep unrelated screens cached.
 - Load transaction and message editors when opened.
 - Show the loading screen immediately and check the session and time zone together.
 - Open Insights, Investments and Year in review without loading the Net worth chart library.

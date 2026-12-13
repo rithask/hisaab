@@ -5,7 +5,7 @@ import { useMoneyMutation } from '../hooks'
 import { Button, ErrorText } from './ui'
 
 export function SyncMail() {
-  const sync = useMoneyMutation(() => api<{ fetched: number; error?: string }>('/mail/sync', { method: 'POST' }))
+  const sync = useMoneyMutation('bulk', () => api<{ fetched: number; error?: string }>('/mail/sync', { method: 'POST' }))
   return (
     <>
       <Button variant="secondary" size="sm" disabled={sync.isPending} onClick={() => sync.mutate(undefined)}>

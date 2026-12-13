@@ -75,7 +75,7 @@ export default function TeachForm({ id, onDone }: { id: number; onDone: (r: Teac
     setPayeeWords((r) => (!r || r[0] !== r[1] ? [i, i] : r[0] === i ? null : [Math.min(r[0], i), Math.max(r[0], i)]))
   }
 
-  const teach = useMoneyMutation(
+  const teach = useMoneyMutation('ledger',
     () =>
       api<TeachResult>(`/emails/${id}/teach`, {
         body: {

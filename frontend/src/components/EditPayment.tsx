@@ -17,7 +17,7 @@ export default function EditPayment({ txn, onDone }: { txn: Txn; onDone: (t: Txn
   const changed = Number(amount) !== txn.amount
   // Preserve seconds and the bank’s original timestamp unless the user actually edited the date.
   const occurredAt = when !== toLocalInput(txn.occurredAt) ? fromLocalInput(when) : undefined
-  const save = useMoneyMutation(
+  const save = useMoneyMutation('ledger',
     () => api<{ txn: Txn }>(`/transactions/${txn.id}`, {
       method: 'PATCH',
       body: { rememberAccount: moved && remember, accountId: moved ? accountId : undefined, amount: changed ? Number(amount) : undefined, occurredAt },

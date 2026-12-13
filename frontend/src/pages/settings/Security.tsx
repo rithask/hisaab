@@ -31,7 +31,7 @@ export function SecuritySection() {
 function PocketIdCard() {
   const opts = useQuery({ queryKey: ['auth-options'], queryFn: () => api<{ oidc?: { name: string } }>('/auth/options') })
   const link = useQuery({ queryKey: ['oidc-link'], queryFn: () => api<{ linked: boolean; email?: string; linkedAt?: string }>('/oidc-link'), enabled: !!opts.data?.oidc })
-  const unlink = useMoneyMutation(() => api('/oidc-link', { method: 'DELETE' }))
+  const unlink = useMoneyMutation('identity', () => api('/oidc-link', { method: 'DELETE' }))
   const name = opts.data?.oidc?.name
   if (!name) return null
   return (

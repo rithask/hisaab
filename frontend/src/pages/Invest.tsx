@@ -40,7 +40,7 @@ export default function Invest() {
   const [selectedId, setSelectedId] = useState<number>()
   const [params, setParams] = useSearchParams()
   const view = params.get('type') ?? 'all'
-  const refresh = useMoneyMutation(
+  const refresh = useMoneyMutation('prices',
     () => api<{ stocksUpdated: number }>('/prices/refresh', { method: 'POST' }),
     (r) => setMsg(`Updated ${r.stocksUpdated} stock prices and mutual fund NAVs.`),
   )

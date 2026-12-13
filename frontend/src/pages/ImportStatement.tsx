@@ -29,7 +29,7 @@ function Upload() {
   const [credentials, setCredentials] = useState({ password: '', remember: false })
   const pending = useQuery({ queryKey: ['statement-imports'], queryFn: () => api<StatementImport[]>('/statement-imports') })
 
-  const upload = useMoneyMutation(
+  const upload = useMoneyMutation('ledger',
     () => {
       const f = new FormData()
       f.append('file', file!)
@@ -106,15 +106,15 @@ function Review({ id }: { id: number }) {
   const put = (v: StatementImport) => qc.setQueryData(key, v)
 
   // Each response contains the whole review. Apply bulk choices in order to avoid stale summaries.
-  const decide = useMoneyMutation(async ({ lines, decision }: { lines: ImportLine[]; decision: LineDecision }) => {
+  const decide = useMoneyMutation('ledger', async ({ lines, decision }: { lines: ImportLine[]; decision: LineDecision }) => {
     setFixStart(false)
     for (const line of lines) {
       if (line.decision === decision) continue
       put(await api<StatementImport>(`/statement-imports/${id}/lines/${line.id}`, { method: 'PUT', body: { decision } }))
     }
   })
-  const commit = useMoneyMutation((adjustBalance: boolean) => api<ImportResult>(`/statement-imports/${id}/commit`, { body: { fixStart: adjustBalance } }), setResult)
-  const cancel = useMoneyMutation(() => api(`/statement-imports/${id}`, { method: 'DELETE' }), () => nav('/import', { replace: true }))
+  const commit = useMoneyMutation('ledger', (adjustBalance: boolean) => api<ImportResult>(`/statement-imports/${id}/commit`, { body: { fixStart: adjustBalance } }), setResult)
+  const cancel = useMoneyMutation('ledger', () => api(`/statement-imports/${id}`, { method: 'DELETE' }), () => nav('/import', { replace: true }))
 
   const d = q.data
   const groups = useMemo(() => {
@@ -403,8 +403,8 @@ function AccountPicker({ imp, onPicked }: { imp: StatementImport; onPicked: (v: 
   const [name, setName] = useState(imp.label.replace(/ statement$/i, ''))
   const [balance, setBalance] = useState(imp.closing != null ? String(imp.closing) : '')
   const [limit, setLimit] = useState(imp.creditLimit != null ? String(imp.creditLimit) : '')
-  const pick = useMoneyMutation((accountId: number) => api<StatementImport>(`/statement-imports/${imp.id}/account`, { method: 'PUT', body: { accountId } }), onPicked)
-  const create = useMoneyMutation(
+  const pick = useMoneyMutation('ledger', (accountId: number) => api<StatementImport>(`/statement-imports/${imp.id}/account`, { method: 'PUT', body: { accountId } }), onPicked)
+  const create = useMoneyMutation('ledger',
     () =>
       api<{ id: number }>('/accounts', {
         body: {

@@ -83,7 +83,7 @@ export function PaidByForm({ person, txn, onDone }: { person?: Person; txn?: Txn
   const who = (people.data ?? []).find((p) => p.id === personId)
   const valid = personId !== '' && value > 0 && outcome.kind === 'paidBy' && !outcome.problem
   const body = { personId, total: value, share, categoryId: categoryId || null, where, occurredAt: fromLocalInput(when), notes }
-  const save = useMoneyMutation(
+  const save = useMoneyMutation('ledger',
     () => (txn ? api(`/transactions/${txn.id}/paid-by`, { method: 'PUT', body }) : api('/transactions/paid-by', { body })),
     () => (rememberShared(shared), onDone()),
   )

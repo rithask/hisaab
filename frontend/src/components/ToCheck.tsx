@@ -251,8 +251,8 @@ function Go({ to, children }: { to: string; children: string }) {
 }
 
 function AlertAnswers({ id }: { id: number }) {
-  const adjust = useMoneyMutation(() => api(`/alerts/${id}/adjust`, { method: 'POST' }))
-  const dismiss = useMoneyMutation(() => api(`/alerts/${id}/dismiss`, { method: 'POST' }))
+  const adjust = useMoneyMutation('ledger', () => api(`/alerts/${id}/adjust`, { method: 'POST' }))
+  const dismiss = useMoneyMutation('ledger', () => api(`/alerts/${id}/dismiss`, { method: 'POST' }))
   const busy = adjust.isPending || dismiss.isPending
   return (
     <Answers error={adjust.error ?? dismiss.error}>
@@ -268,8 +268,8 @@ function AlertAnswers({ id }: { id: number }) {
 
 /** A yes-or-no question: each answer is one request, and the card goes once it's answered. */
 function YesNo({ yes, no }: { yes: () => Promise<unknown>; no: () => Promise<unknown> }) {
-  const y = useMoneyMutation(yes)
-  const n = useMoneyMutation(no)
+  const y = useMoneyMutation('ledger', yes)
+  const n = useMoneyMutation('ledger', no)
   const busy = y.isPending || n.isPending
   return (
     <Answers error={y.error ?? n.error}>
@@ -291,7 +291,7 @@ function OddAnswers({ item, onOpen }: { item: UnusualItem; onOpen: (id: number) 
     queryFn: () => api<Txn>(`/transactions/${otherId}`),
     enabled: comparing && !!otherId,
   })
-  const dismiss = useMoneyMutation(() => api('/watch/dismiss', { body: { key: item.key } }))
+  const dismiss = useMoneyMutation('ledger', () => api('/watch/dismiss', { body: { key: item.key } }))
   return (
     <>
       {comparing && (
@@ -323,7 +323,7 @@ function OddAnswers({ item, onOpen }: { item: UnusualItem; onOpen: (id: number) 
 }
 
 function Dismiss({ k }: { k: string }) {
-  const ok = useMoneyMutation(() => api('/watch/dismiss', { body: { key: k } }))
+  const ok = useMoneyMutation('ledger', () => api('/watch/dismiss', { body: { key: k } }))
   return (
     <Answers error={ok.error}>
       <Button size="sm" disabled={ok.isPending} onClick={() => ok.mutate(undefined)}>
@@ -334,7 +334,7 @@ function Dismiss({ k }: { k: string }) {
 }
 
 function EmailAnswers({ id, onOpen }: { id: number; onOpen: () => void }) {
-  const skip = useMoneyMutation(() => api(`/emails/${id}/not-a-transaction`, { method: 'POST' }))
+  const skip = useMoneyMutation('ledger', () => api(`/emails/${id}/not-a-transaction`, { method: 'POST' }))
   return (
     <Answers error={skip.error}>
       <Button size="sm" onClick={onOpen}>
@@ -349,7 +349,7 @@ function EmailAnswers({ id, onOpen }: { id: number; onOpen: () => void }) {
 
 /** Picking a category here is the same as picking it on the transaction: the app learns the payee from it. */
 function CategoryAnswers({ txn, options, onOther }: { txn: Txn; options: { id: number; name: string; color: string; kind: 'EXPENSE' | 'INCOME' }[]; onOther: () => void }) {
-  const set = useMoneyMutation((categoryId: number) => api(`/transactions/${txn.id}`, { method: 'PATCH', body: { categoryId } }))
+  const set = useMoneyMutation('ledger', (categoryId: number) => api(`/transactions/${txn.id}`, { method: 'PATCH', body: { categoryId } }))
   return (
     <>
       <div className="grid grid-cols-3 gap-2">

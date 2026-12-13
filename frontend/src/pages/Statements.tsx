@@ -30,14 +30,14 @@ export default function Statements() {
   const accounts = useAccounts()
   const [editing, setEditing] = useState<Statement | null>(null)
   const [accountId, setAccountId] = useState<number | null>(null)
-  const assign = useMoneyMutation(
+  const assign = useMoneyMutation('ledger',
     ({ id, accountId }: { id: number; accountId: number | null }) => api(`/statements/${id}`, { method: 'PATCH', body: { accountId } }),
     () => setEditing(null),
   )
   const nav = useNavigate()
   // Saved PDFs: try remembered passwords first, and only ask when none of them opens the file.
   const [credentials, setCredentials] = useState({ password: '', remember: false })
-  const importSaved = useMoneyMutation(
+  const importSaved = useMoneyMutation('ledger',
     (id: number) => api<StatementImport>(`/statements/${id}/import`, { body: credentials }),
     (review) => nav(`/import/${review.id}`),
   )

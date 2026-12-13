@@ -21,9 +21,9 @@ export function RepaymentRow({ txn }: { txn: Txn }) {
   // the sender's name the app now knows the person by, after a link
   const [remembered, setRemembered] = useState<{ person: string; name: string } | null>(null)
   const learnt = (r: Recorded) => setRemembered(r.rememberedName ? { person: r.settlement.personName, name: r.rememberedName } : null)
-  const confirm = useMoneyMutation((s: Settlement) => api<Recorded>(`/settlements/${s.id}/confirm`, { method: 'POST' }), learnt)
-  const reject = useMoneyMutation((s: Settlement) => api(`/settlements/${s.id}/reject`, { method: 'POST' }))
-  const undo = useMoneyMutation((s: Settlement) => api(`/settlements/${s.id}`, { method: 'DELETE' }))
+  const confirm = useMoneyMutation('ledger', (s: Settlement) => api<Recorded>(`/settlements/${s.id}/confirm`, { method: 'POST' }), learnt)
+  const reject = useMoneyMutation('ledger', (s: Settlement) => api(`/settlements/${s.id}/reject`, { method: 'POST' }))
+  const undo = useMoneyMutation('ledger', (s: Settlement) => api(`/settlements/${s.id}`, { method: 'DELETE' }))
 
   if (!linked.data || !people.data) return null
   const list = linked.data
@@ -90,7 +90,7 @@ function LinkForm({ txn, people, onDone }: { txn: Txn; people: Person[]; onDone:
     setAmount(String(d > 0 ? Math.min(available, d) : available))
   }
   const value = Number(amount)
-  const save = useMoneyMutation(
+  const save = useMoneyMutation('ledger',
     () => api<Recorded>('/settlements', { body: { personId: person!.id, direction: incoming ? 'IN' : 'OUT', amount: value, txnId: txn.id } }),
     onDone,
   )

@@ -21,7 +21,7 @@ export function SplitEditor({ txn }: { txn: Txn }) {
   const edit = () => (setShared(split.data ? sharedFrom(split.data) : NOT_SHARED), setEditing(true))
 
   const outcome = outcomeOf(txn.amount, shared)
-  const save = useMoneyMutation(
+  const save = useMoneyMutation('ledger',
     () =>
       api<Split>(`/transactions/${txn.id}/split`, {
         method: 'PUT',

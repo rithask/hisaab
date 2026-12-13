@@ -17,7 +17,7 @@ export default function Categories() {
     rule.pattern.toLowerCase().includes(term) || rule.category.name.toLowerCase().includes(term))
   const [editCat, setEditCat] = useState<Category | 'new' | null>(null)
   const [newRule, setNewRule] = useState(false)
-  const delRule = useMoneyMutation((id: number) => api(`/rules/${id}`, { method: 'DELETE' }))
+  const delRule = useMoneyMutation('ledger', (id: number) => api(`/rules/${id}`, { method: 'DELETE' }))
 
   const ruleGroups: [string, Rule[]][] = [
     ['Learned from your corrections', matchingRules.filter((r) => r.source === 'LEARNED')],
@@ -115,8 +115,8 @@ function CategoryForm({ cat, onDone }: { cat?: Category; onDone: () => void }) {
   const [name, setName] = useState(cat?.name ?? '')
   const [kind, setKind] = useState<'EXPENSE' | 'INCOME'>(cat?.kind ?? 'EXPENSE')
   const [color, setColor] = useState(cat?.color ?? '#64748b')
-  const save = useMoneyMutation(() => api(cat ? `/categories/${cat.id}` : '/categories', { method: cat ? 'PUT' : 'POST', body: { name, kind, color } }), onDone)
-  const del = useMoneyMutation(() => api(`/categories/${cat!.id}`, { method: 'DELETE' }), onDone)
+  const save = useMoneyMutation('ledger', () => api(cat ? `/categories/${cat.id}` : '/categories', { method: cat ? 'PUT' : 'POST', body: { name, kind, color } }), onDone)
+  const del = useMoneyMutation('ledger', () => api(`/categories/${cat!.id}`, { method: 'DELETE' }), onDone)
   return (
     <form
       className="space-y-4"
@@ -158,7 +158,7 @@ function RuleForm({ onDone }: { onDone: () => void }) {
   const cats = useCategories()
   const [pattern, setPattern] = useState('')
   const [categoryId, setCategoryId] = useState<number | ''>('')
-  const save = useMoneyMutation(() => api('/rules', { body: { matchType: 'CONTAINS', pattern, categoryId } }), onDone)
+  const save = useMoneyMutation('ledger', () => api('/rules', { body: { matchType: 'CONTAINS', pattern, categoryId } }), onDone)
   return (
     <form
       className="space-y-4"

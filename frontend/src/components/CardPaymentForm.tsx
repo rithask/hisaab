@@ -21,7 +21,7 @@ export function CardPaymentForm({ account, done }: { account: Account; done: () 
     queryFn: () => api<CardPaymentMatch[]>('/transactions/card-payment/review', { body: payment }),
     enabled: !!sourceId && validAmount,
   })
-  const save = useMoneyMutation((choices: PaymentChoices) => api('/transactions/card-payment', { body: {
+  const save = useMoneyMutation('ledger', (choices: PaymentChoices) => api('/transactions/card-payment', { body: {
     ...payment, reviewedIds: matches.data?.map((match) => match.id), debitId: choices.DEBIT, creditId: choices.CREDIT,
   } }), done)
   return (
