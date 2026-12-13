@@ -284,7 +284,7 @@ function filterStyle(active = false, className?: string) {
 
 export function Chip({ active, children, onClick }: { active?: boolean; children: ReactNode; onClick?: () => void }) {
   return (
-    <button type="button" onClick={onClick} className={filterStyle(active)}>
+    <button type="button" onClick={onClick} aria-pressed={active} className={filterStyle(active)}>
       {children}
     </button>
   )
