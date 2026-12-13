@@ -4,10 +4,26 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, qs, type Page as Paged, type Report, type Txn } from '../api'
-import { CategoryList, PeriodBars, SpendCalendar } from '../components/charts'
+import { CategoryList, DailyBars, PeriodBars, SpendCalendar } from '../components/charts'
 import TxnRow from '../components/TxnRow'
 import TxnSheet from '../components/TxnSheet'
-import { Card, BigMoney, QueryError, Delta, Empty, List, Page, PageHeader, Section, Segmented, Skeleton, IconButton, MORE } from '../components/ui'
+import {
+  Card,
+  BigMoney,
+  QueryError,
+  Delta,
+  Empty,
+  List,
+  Page,
+  PageHeader,
+  Section,
+  Segmented,
+  Skeleton,
+  Sheet,
+  TextButton,
+  IconButton,
+  MORE,
+} from '../components/ui'
 import { money, shortDate, ymd, zonedInstant } from '../format'
 import { useExpansion } from '../hooks'
 import { BASE } from '../motion'
@@ -41,7 +57,7 @@ export default function Reports() {
   const selected = view === 'day' ? null : params.get('day')
   const [placesOpen, setPlacesOpen] = useExpansion('places')
   const [incomeOpen, setIncomeOpen] = useExpansion('income')
-  const [dailyOpen, setDailyOpen] = useExpansion('daily', !!selected || view === 'week')
+  const [dailyOpen, setDailyOpen] = useExpansion('daily')
   const nav = useNavigate()
   const [open, setOpen] = useState<Txn | null>(null)
 
@@ -142,7 +158,9 @@ export default function Reports() {
       {focus ? (
         <Card className="mt-3">
           <Link className="link block" to={activity('DEBIT')}>
-            <span className="ink-2 text-small">Spent ›</span>
+            <span className="ink-2 text-small">
+              Spent <CaretRight className="inline" size={12} />
+            </span>
             <BigMoney value={focus.expense} className="block text-display-sm" />
           </Link>
           {!selected && comparable && previous.data && previous.data.expense > 0 && (
@@ -155,10 +173,23 @@ export default function Reports() {
             </div>
           )}
           <div className="mt-3 flex flex-wrap justify-between gap-3 border-t border-line pt-3 tabular">
-            <Link className="link" to={activity('CREDIT')}>
-              <p className="ink-2 text-small">Received ›</p>
+            <button className="link text-left" onClick={() => setIncomeOpen(true)} aria-haspopup="dialog">
+              <span className="ink-2 block text-small">
+                Received <CaretRight className="inline" size={12} />
+              </span>
               <strong className="text-positive">{money(focus.income)}</strong>
-            </Link>
+            </button>
+            <Sheet view title="Income breakdown" open={incomeOpen} onClose={() => setIncomeOpen(false)}>
+              <Link className="link mb-4 block py-3 font-semibold text-accent" to={activity('CREDIT')}>
+                All received transactions
+              </Link>
+              <CategoryList
+                items={focus.incomeByCategory}
+                kind="income"
+                limit={focus.incomeByCategory.length}
+                onSelect={(category) => nav(activity('CREDIT', category.categoryId ?? null))}
+              />
+            </Sheet>
             <div>
               <p className="ink-2 text-small">{focusDay || focus.income < focus.expense ? 'Net' : 'Saved'}</p>
               <strong className={focus.income < focus.expense ? 'text-negative' : ''}>{money(focus.income - focus.expense)}</strong>
@@ -170,7 +201,7 @@ export default function Reports() {
       )}
 
       {focus && !focus.expense && !focus.income && <Empty icon={Receipt} title="No spending or income" />}
-      <div className="grid grid-cols-1 gap-x-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-5 lg:has-[>section+section]:grid-cols-2">
         {focus && focus.expenseByCategory.length > 0 && (
           <Section title="Spending by category">
             <Card className="p-3">
@@ -220,11 +251,13 @@ export default function Reports() {
         </Section>
       )}
       {view !== 'day' && (
-        <details key={start} open={dailyOpen} onToggle={event => setDailyOpen(event.currentTarget.open)} className="mt-4">
-          <summary className="row cursor-pointer py-3 font-semibold">Daily spending</summary>
+        <Section title="Daily spending" action={view === 'month' && period.data && <TextButton onClick={() => setDailyOpen(true)}>Calendar</TextButton>}>
           {view === 'month' && period.data && (
             <Card className="p-4">
-              <SpendCalendar month={start.slice(0, 7)} daily={period.data.daily} selected={selected} onSelect={(d) => set({ day: d })} />
+              <DailyBars name="Spent" data={period.data.daily.map((day) => ({ label: short(day.day, { day: 'numeric' }), value: day.expense }))} />
+              <Sheet view half title="Daily spending" open={dailyOpen} onClose={() => setDailyOpen(false)}>
+                <SpendCalendar month={start.slice(0, 7)} daily={period.data.daily} selected={selected} onSelect={(d) => set({ day: d })} />
+              </Sheet>
             </Card>
           )}
           {view === 'week' && period.data && (
@@ -248,21 +281,15 @@ export default function Reports() {
               </p>
             </Card>
           )}
-        </details>
+        </Section>
       )}
       {focus && focus.topMerchants.length > 0 && (
-        <details open={placesOpen} onToggle={event => setPlacesOpen(event.currentTarget.open)} className="mt-2">
-          <summary className="row cursor-pointer py-3 font-semibold">Top places</summary>
-          <TopList items={focus.topMerchants} link={(name) => activity('DEBIT', undefined, name)} />
-        </details>
-      )}
-      {focus && focus.incomeByCategory.length > 0 && (
-        <details open={incomeOpen} onToggle={event => setIncomeOpen(event.currentTarget.open)} className="mt-2">
-          <summary className="row cursor-pointer py-3 font-semibold">Income breakdown</summary>
-          <Card className="p-3">
-            <CategoryList items={focus.incomeByCategory} kind="income" onSelect={(category) => nav(activity('CREDIT', category.categoryId ?? null))} />
-          </Card>
-        </details>
+        <Section title="Top places" action={focus.topMerchants.length > 3 && <TextButton onClick={() => setPlacesOpen(true)}>See all</TextButton>}>
+          <TopList items={focus.topMerchants.slice(0, 3)} link={(name) => activity('DEBIT', undefined, name)} />
+          <Sheet view title="Top places" open={placesOpen} onClose={() => setPlacesOpen(false)}>
+            <TopList items={focus.topMerchants} link={(name) => activity('DEBIT', undefined, name)} />
+          </Sheet>
+        </Section>
       )}
       <TxnSheet txn={open} onClose={() => setOpen(null)} />
     </Page>

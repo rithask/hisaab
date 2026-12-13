@@ -38,21 +38,27 @@ export default function Review() {
             <Card className="p-5">
               <p className="ink-2 text-label">{r.saved < 0 ? 'Net' : 'You saved'}</p>
               <BigMoney value={r.saved} paise={false} className="block text-display-sm leading-tight" />
-              <p className="ink-2 mt-1 text-label">
-                {r.savingsRate != null ? `${r.savingsRate}% of what came in · ` : ''}
-                {money0(r.income)} in, {money0(r.expense)} out
-              </p>
+              <p className="ink-2 mt-1 text-label">{r.savingsRate != null ? `${r.savingsRate}% of what came in` : ''}</p>
+              <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-line pt-3 tabular">
+                <div>
+                  <p className="ink-2 text-small">Received</p>
+                  <strong className="text-positive">{money0(r.income)}</strong>
+                </div>
+                <div>
+                  <p className="ink-2 text-small">Spent</p>
+                  <strong>{money0(r.expense)}</strong>
+                </div>
+              </div>
             </Card>
 
-            <details className="mt-3">
-              <summary className="row cursor-pointer py-3 font-semibold">Daily averages and activity</summary>
+            <Section title="Daily averages and activity">
               <div className="grid grid-cols-2 gap-2">
                 <Fact label="Transactions" value={String(r.transactions)} />
                 <Fact label="Spent per day" value={money0(r.perDay)} />
                 <Fact label="No-spend days" value={String(r.noSpendDays)} />
                 <Fact label="Busiest day" value={r.busiestWeekday ?? '—'} />
               </div>
-            </details>
+            </Section>
             {r.months.length > 0 && (
               <Section title="Month by month">
                 <Card className="p-4">
@@ -90,8 +96,7 @@ export default function Review() {
               </Section>
             )}
 
-            <details className="mt-3">
-              <summary className="row cursor-pointer py-3 font-semibold">Highlights</summary>
+            <Section title="Highlights">
               <List>
                 {r.biggest && <Line label="Biggest expense" value={`${r.biggest.payee ?? '—'} · ${money(r.biggest.amount)}`} sub={shortDate(r.biggest.day)} />}
                 {r.mostVisited && <Line label="Most frequent" value={r.mostVisited} sub={`${r.mostVisitedCount} times`} />}
@@ -104,7 +109,7 @@ export default function Review() {
                   />
                 )}
               </List>
-            </details>
+            </Section>
 
             {(r.lastYearExpense > 0 || r.lastYearIncome > 0) && (
               <Section title={`Compared with ${year - 1}${r.partial ? ' through ' + shortDate(ymd()) : ''}`}>
@@ -133,7 +138,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="surface rounded-box px-3 py-2.5">
       <p className="ink-2 text-caption">{label}</p>
-      <p className="tabular mt-0.5 truncate text-title font-semibold">{value}</p>
+      <p className="tabular mt-0.5 break-words text-title font-semibold">{value}</p>
     </div>
   )
 }
