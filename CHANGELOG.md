@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Open Insights, Investments and Year in review without loading the Net worth chart library.
 - Pick dates directly in Insights. Use one message status filter, shorter Activity filters and inline bank support at PDF selection.
 - Keep long filters clear of results, give chart labels space and show complete yearly highlights.
 - Keep account names and payment dates readable, show precise budget amounts and review statement account changes before saving.
