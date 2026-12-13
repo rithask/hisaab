@@ -51,3 +51,13 @@ due and paying the bank. Hisaab only records payments.
 - Check both debt directions, an unrelated equal payment, partial payment and reversed balance.
 - Preview a holdings replacement and cancel. Verify every holding is unchanged.
 - Check offline errors separately from empty results. Repeat on phone and desktop in both themes.
+
+## Visual checks
+
+- Check 320, 360, 390, 430, 768 and 1280px in both themes. Compare heights, gaps and the
+  selected surface against the canvas. Repeat key screens with enlarged text and long values.
+- Switch between all holdings, stocks and funds. Check zero, one and two groups, then open details.
+- Combine date, account and transfer filters. Open a report category and clear all filters.
+  Scroll to the last row. Verify that text and actions remain readable and tappable.
+- Open information, setup and history with the keyboard. Close with Escape. Check the previous
+  focus, filter and scroll position. Verify that cancelling a sheet keeps the underlying draft.
