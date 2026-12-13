@@ -33,6 +33,7 @@ must do when upgrading (marked **Upgrade:**).
 - Separate balance adjustments from account configuration and guard repeated saves.
 - Show the latest three entries and link to full account activity including transfers.
 - Compare bank and card balances side by side on desktop.
+- Identify the amount remaining after partial bill payments.
 
 ## [0.20.0] - 2026-12-13
 

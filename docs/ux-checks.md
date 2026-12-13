@@ -5,6 +5,11 @@ seed with `backend/seed/seed_mock_data.py`. Keep the original backup and a recor
 transaction counts, card dues and splits. Run the backend tests and frontend build in §4 of
 [the principles](principles.md) first.
 
+Run `cd frontend && npm test` for the account row regression cases. In the browser, compare the
+active group totals with the underlying accounts. Check one card with a limit and one without.
+Open a row, cancel an adjustment, inspect a recent entry and open the full filtered history.
+Archive and restore a mock account and verify both its balance and its history.
+
 ## First use
 
 Give someone unfamiliar with Hisaab a goal from the table without showing the expected result.

@@ -20,11 +20,13 @@ export function BillStatus({ card, detailed = false }: { card: CardInfo; detaile
   }
   const timing = dueDateLabel(card)
   const amount = moneyAuto(remainingDue)
+  const partial = (card.paidSinceStatement ?? 0) > 0
+  const status = partial ? `remaining${timing ? ' · ' + timing : ''}` : timing || 'due'
   return (
     <span className={cx('block wrap-anywhere', dueDate && daysToDue < 0 ? 'text-negative' : dueDate && daysToDue <= 3 ? 'text-attention' : 'ink-2')}>
       {detailed
         ? `${estimated ? 'Estimated due' : 'Remaining due'} · ${amount}${timing ? ' · ' + timing : ''}`
-        : `${estimated ? 'Est. ' : ''}${amount} ${timing || 'due'}`}
+        : `${estimated ? 'Est. ' : ''}${amount} ${status}`}
       {remainingDue > card.outstanding && <span className="block text-attention">Due exceeds outstanding. Check credits.</span>}
     </span>
   )
