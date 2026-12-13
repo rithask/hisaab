@@ -91,7 +91,8 @@ export default function Layout() {
       {/* Each page mounts fresh and plays its own short fade (see <Page>). */}
       <main key={pathname} className={cx(
         'mx-auto min-w-0 w-full max-w-2xl px-4 pb-28 pt-[max(env(safe-area-inset-top),1rem)] sm:px-6 lg:px-10 lg:pb-12 lg:pt-10',
-        pathname === '/accounts' ? 'lg:max-w-5xl' : 'lg:max-w-3xl',
+        ['/accounts', '/reports', '/repeating', '/invest', '/people', '/statements'].includes(pathname) || pathname.startsWith('/people/')
+          ? 'lg:max-w-5xl' : 'lg:max-w-3xl xl:has-[[data-detail]]:max-w-5xl',
       )}>
         <Suspense fallback={<PageSkeleton />}>
           <Outlet />

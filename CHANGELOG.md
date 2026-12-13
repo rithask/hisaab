@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+- Wide screens show Activity, people, bills, budgets and holdings beside their details. Small screens keep familiar sheets.
+
 - Statements are grouped by account, with the statement period or receipt month and the next action visible.
 
 - Search categories and rules by name or keyword, and confirm before deleting a rule.

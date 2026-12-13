@@ -2,14 +2,31 @@ import { CaretRight, HandCoins, UserPlus, Users } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type Person } from '../api'
-import { Avatar, Button, Card, QueryError, Empty, ErrorText, Field, IconButton, Input, List, Meter, PageHeader, PageSkeleton, Section, Sheet, Page } from '../components/ui'
+import {
+  Avatar,
+  Button,
+  Card,
+  QueryError,
+  Empty,
+  ErrorText,
+  Field,
+  IconButton,
+  Input,
+  List,
+  Meter,
+  PageHeader,
+  PageSkeleton,
+  Section,
+  Sheet,
+  Page,
+} from '../components/ui'
 import { money } from '../format'
 import { useMoneyMutation, usePeople } from '../hooks'
 
 function BalanceGroup({ people }: { people: Person[] }) {
   return (
     <List>
-      {people.map(person => {
+      {people.map((person) => {
         const amount = Math.abs(person.outstanding)
         // Only show repayment progress for one-way expenses. Offsets are explained in the history.
         const borrowed = person.outstanding > 0 ? person.owed : person.paidForMe
@@ -25,8 +42,10 @@ function BalanceGroup({ people }: { people: Person[] }) {
               </div>
               {showProgress && (
                 <>
-                  <Meter pct={100 * repaid / borrowed} className="mt-2" />
-                  <p className="ink-2 mt-1 text-small">{money(repaid)} repaid of {money(borrowed)}</p>
+                  <Meter pct={(100 * repaid) / borrowed} className="mt-2" />
+                  <p className="ink-2 mt-1 text-small">
+                    {money(repaid)} repaid of {money(borrowed)}
+                  </p>
                 </>
               )}
             </div>
@@ -38,52 +57,62 @@ function BalanceGroup({ people }: { people: Person[] }) {
   )
 }
 
-export default function People() {
+export default function People({ compact = false }: { compact?: boolean }) {
   const people = usePeople()
   const [adding, setAdding] = useState(false)
   const list = [...(people.data ?? [])].sort((a, b) => Math.abs(b.outstanding) - Math.abs(a.outstanding))
   const groups = [
-    { label: 'You owe', people: list.filter(person => person.outstanding < 0), tone: 'text-negative' },
-    { label: 'Owed to you', people: list.filter(person => person.outstanding > 0), tone: 'text-positive' },
+    { label: 'You owe', people: list.filter((person) => person.outstanding < 0), tone: 'text-negative' },
+    { label: 'Owed to you', people: list.filter((person) => person.outstanding > 0), tone: 'text-positive' },
   ]
-  const settled = list.filter(person => !person.outstanding && (person.owed || person.paidForMe || person.paid || person.paidBack))
-  const unused = list.filter(person => !person.outstanding && !settled.includes(person))
+  const settled = list.filter((person) => !person.outstanding && (person.owed || person.paidForMe || person.paid || person.paidBack))
+  const unused = list.filter((person) => !person.outstanding && !settled.includes(person))
 
   return (
     <Page>
       <PageHeader title="Splits" action={<IconButton icon={UserPlus} label="Add person" onClick={() => setAdding(true)} />} />
       <QueryError error={people.error} retry={() => people.refetch()} />
       {people.isLoading && <PageSkeleton />}
-      {people.data && (list.length === 0 ? (
-        <Empty icon={Users} title="No one here yet" action={<Button onClick={() => setAdding(true)}>Add a person</Button>}>
-          Add someone to share expenses with.
-        </Empty>
-      ) : (
-        <>
-          <Card className="flex flex-wrap gap-4">
-            {groups.map(group => (
-              <div key={group.label} className="grow">
-                <p className="ink-2 text-small">{group.label}</p>
-                <strong className={`tabular text-subheading ${group.tone}`}>
-                  {money(group.people.reduce((sum, person) => sum + Math.abs(person.outstanding), 0))}
-                </strong>
-              </div>
-            ))}
-          </Card>
-          <div className="grid gap-x-4 lg:grid-cols-2">
-            {groups.map(group => group.people.length > 0 && (
-              <Section key={group.label} title={group.label}><BalanceGroup people={group.people} /></Section>
-            ))}
-          </div>
-          {unused.length > 0 && <Section title="No splits yet"><BalanceGroup people={unused} /></Section>}
-          {settled.length > 0 && (
-            <details className="mt-4">
-              <summary className="row cursor-pointer py-3 font-semibold">Settled · {settled.length}</summary>
-              <BalanceGroup people={settled} />
-            </details>
-          )}
-        </>
-      ))}
+      {people.data &&
+        (list.length === 0 ? (
+          <Empty icon={Users} title="No one here yet" action={<Button onClick={() => setAdding(true)}>Add a person</Button>}>
+            Add someone to share expenses with.
+          </Empty>
+        ) : (
+          <>
+            <Card className="flex flex-wrap gap-4">
+              {groups.map((group) => (
+                <div key={group.label} className="grow">
+                  <p className="ink-2 text-small">{group.label}</p>
+                  <strong className={`tabular text-subheading ${group.tone}`}>
+                    {money(group.people.reduce((sum, person) => sum + Math.abs(person.outstanding), 0))}
+                  </strong>
+                </div>
+              ))}
+            </Card>
+            <div className={compact ? undefined : 'grid grid-cols-1 gap-x-4 lg:grid-cols-2'}>
+              {groups.map(
+                (group) =>
+                  group.people.length > 0 && (
+                    <Section key={group.label} title={group.label}>
+                      <BalanceGroup people={group.people} />
+                    </Section>
+                  ),
+              )}
+            </div>
+            {unused.length > 0 && (
+              <Section title="No splits yet">
+                <BalanceGroup people={unused} />
+              </Section>
+            )}
+            {settled.length > 0 && (
+              <details className="mt-4">
+                <summary className="row cursor-pointer py-3 font-semibold">Settled · {settled.length}</summary>
+                <BalanceGroup people={settled} />
+              </details>
+            )}
+          </>
+        ))}
       <PersonSheet open={adding} onClose={() => setAdding(false)} />
     </Page>
   )
@@ -103,7 +132,10 @@ function PersonForm({ onClose, person }: { onClose: () => void; person?: PersonL
   const [name, setName] = useState(person?.name ?? '')
   const [upiName, setUpiName] = useState(person?.upiName ?? '')
   const [phone, setPhone] = useState(person?.phone ?? '')
-  const save = useMoneyMutation(() => api(person ? `/people/${person.id}` : '/people', { method: person ? 'PUT' : 'POST', body: { name, upiName, phone } }), onClose)
+  const save = useMoneyMutation(
+    () => api(person ? `/people/${person.id}` : '/people', { method: person ? 'PUT' : 'POST', body: { name, upiName, phone } }),
+    onClose,
+  )
   return (
     <form
       className="space-y-4"
