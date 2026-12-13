@@ -785,6 +785,16 @@ export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
   )
 }
 
+export function QueryError({ error, retry }: { error: unknown; retry: () => void }) {
+  if (!error) return null
+  return (
+    <div role="alert" className="my-3 space-y-2">
+      <ErrorText error={error} />
+      <Button variant="secondary" onClick={retry}>Try again</Button>
+    </div>
+  )
+}
+
 export function ErrorText({ error }: { error: unknown }) {
   if (!error) return null
   return <p role="alert" className="anim-pop rounded-box bg-[color-mix(in_oklab,var(--negative)_12%,transparent)] px-4 py-3 text-label text-negative">{(error as Error).message}</p>

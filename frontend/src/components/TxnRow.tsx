@@ -1,6 +1,5 @@
-import { Users } from '@phosphor-icons/react'
 import type { Txn } from '../api'
-import { dateTime, time, joinNames } from '../format'
+import { dateTime, time, joinNames, money } from '../format'
 import { txnIcon } from '../icons'
 import { Amount, cx, IconBadge } from './ui'
 
@@ -30,15 +29,14 @@ export default function TxnRow({ t, onClick, showDate }: { t: Txn; onClick: () =
         <span className="ink-2 block truncate text-small">
           {sub} · {t.paidBy ? `Paid by ${t.paidBy.name}` : t.account?.name}
         </span>
+        {!t.transfer && t.myAmount != null && t.myAmount > 0 && t.myAmount < t.amount && (
+          <span className="block text-small text-accent">Your share {money(t.myAmount)}</span>
+        )}
       </span>
       <span className="shrink-0 text-right">
         <Amount value={t.amount} direction={t.direction} muted={t.transfer} className="block text-body" />
         <span className="ink-3 flex items-center justify-end gap-1 text-caption">
-          {t.sharedAmount && !t.lentTo?.length ? (
-            <span className="flex items-center gap-0.5 text-accent">
-              <Users size={11} /> split ·
-            </span>
-          ) : t.amountEstimated ? (
+          {t.amountEstimated ? (
             <span className="text-attention">≈{t.originalCurrency} ·</span>
           ) : null}
           {showDate ? dateTime(t.occurredAt) : time(t.occurredAt)}

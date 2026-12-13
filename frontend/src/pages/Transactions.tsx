@@ -1,13 +1,13 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { MagnifyingGlass, Receipt, Sliders, X } from '@phosphor-icons/react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, qs, type ActivityPage, type Txn } from '../api'
 import TxnRow from '../components/TxnRow'
 import TxnSheet from '../components/TxnSheet'
 import { DatePicker } from '../components/DatePicker'
 import { accountOptions, categoryOptions } from '../components/options'
-import { Button, Chip, cx, Dropdown, Empty, Field, Input, List, Segmented, Sheet, Skeleton, Page, Rise, Toggle, FieldLabel, type DropdownOption } from '../components/ui'
+import { Button, QueryError, Chip, cx, Dropdown, Empty, Field, Input, List, Segmented, Sheet, Skeleton, Page, Rise, Toggle, FieldLabel, type DropdownOption } from '../components/ui'
 import { dateLabel, dayKey, money, ymd, zonedInstant } from '../format'
 import { useAccounts, useCategories } from '../hooks'
 import { categoryIcon } from '../icons'
@@ -20,6 +20,8 @@ export default function Transactions() {
   const [open, setOpen] = useState<Txn | null>(null)
 
   const filters = {
+    merchant: params.get('merchant') ?? undefined,
+    personal: params.get('personal') ?? undefined,
     accountId: params.get('accountId') ?? undefined,
     categoryId: params.get('categoryId') ?? undefined,
     uncategorized: params.get('uncategorized') ?? undefined,
@@ -47,6 +49,17 @@ export default function Transactions() {
     else n.delete(k)
     setParams(n, { replace: true })
   }
+
+  useEffect(() => {
+    if ((params.get('q') ?? '') === q.trim()) return
+    const timer = window.setTimeout(() => {
+      const next = new URLSearchParams(params)
+      if (q.trim()) next.set('q', q.trim())
+      else next.delete('q')
+      setParams(next, { replace: true })
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [q, params, setParams])
 
   const list = useInfiniteQuery({
     queryKey: ['transactions', filters],
@@ -103,10 +116,9 @@ export default function Transactions() {
             <MagnifyingGlass size={17} className="ink-3 absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               className="surface h-11 w-full rounded-full pl-11 pr-10 text-body outline-none transition-[border-color,box-shadow] duration-quick placeholder:text-ink-3 hover:border-line-strong focus:shadow-[0_0_0_4px_var(--accent-soft)]"
-              placeholder="Search payee, notes, ref no."
+              placeholder="Search transactions" aria-label="Search transactions"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              onBlur={() => set('q', q.trim() || undefined)}
             />
             {q && (
               <button type="button" className="ink-3 absolute inset-y-0 right-0 flex w-11 items-center justify-center" onClick={() => (setQ(''), set('q', undefined))} aria-label="Clear search">
@@ -122,11 +134,27 @@ export default function Transactions() {
             <Sliders size={16} /> Filter{active.length ? ` · ${active.length}` : ''}
           </button>
         </div>
+        <div className="mt-1 flex items-center gap-3 text-label">
+          <Dropdown label="Date" value="" options={[
+            ...presets().map(range => ({ label: range.label, value: range.from + range.to })),
+            { label: 'Custom dates', value: 'custom' },
+          ]} onChange={(value: string) => {
+            const range = presets().find(item => item.from + item.to === value)
+            if (range) setMany({ from: range.from, to: range.to })
+            else setFiltering(true)
+          }}>Date ▾</Dropdown>
+          <Dropdown label="Account" value={filters.accountId ?? ''} options={[
+            { label: 'Any account', value: '' }, ...accountOptions(accounts.data ?? []).map(byText),
+          ]} onChange={(value: string) => set('accountId', value)}>Account ▾</Dropdown>
+          {!filters.includeTransfers && !filters.uncategorized && (
+            <Chip onClick={() => setMany({ includeTransfers: 'true', personal: undefined })}>Transfers +</Chip>
+          )}
+        </div>
         {/* Only what's set, each one tap to remove. */}
         {active.length > 0 && (
           <div className="no-scrollbar -mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
             {active.map((f) => (
-              <Chip key={f.label} active onClick={() => setMany(Object.fromEntries(f.keys.map((k) => [k, undefined])))}>
+              <Chip key={f.keys.join('-')} active onClick={() => setMany(Object.fromEntries(f.keys.map((k) => [k, undefined])))}>
                 {f.label} <X size={13} />
               </Chip>
             ))}
@@ -137,7 +165,7 @@ export default function Transactions() {
 
       {filters.uncategorized === 'true' && total != null && total > 0 && (
         <p className="ink-2 mt-1 rounded-box bg-surface-2 px-4 py-3 text-label leading-relaxed">
-          Tap a transaction and pick its category. The app remembers your choice for that payee, so future ones are sorted for you.
+          Choose a category to sort future payments too.
         </p>
       )}
 
@@ -148,9 +176,10 @@ export default function Transactions() {
             <Skeleton className="h-64 rounded-card" />
           </div>
         )}
-        {!list.isLoading && groups.length === 0 && (
+        <QueryError error={list.error} retry={() => list.isFetchNextPageError ? list.fetchNextPage() : list.refetch()} />
+        {list.isSuccess && groups.length === 0 && (
           <Empty icon={Receipt} title="No transactions">
-            {active.length > 0 || filters.q ? 'Nothing matches. Try another search, or clear a filter.' : 'They appear as bank alerts arrive, or add one with + on Home.'}
+            {active.length > 0 || filters.q ? 'Nothing matches. Try another search, or clear a filter.' : 'Add a transaction or wait for a bank alert.'}
           </Empty>
         )}
         {groups.map((g) => (
@@ -204,18 +233,20 @@ function presets() {
 }
 
 /** Every filter the sheet sets, so "Clear all" clears them all. */
-const FILTER_KEYS = ['accountId', 'categoryId', 'uncategorized', 'direction', 'includeTransfers', 'tag', 'from', 'to', 'min', 'max', 'sort']
+const FILTER_KEYS = ['merchant', 'personal', 'accountId', 'categoryId', 'uncategorized', 'direction', 'includeTransfers', 'tag', 'from', 'to', 'min', 'max', 'sort']
 
 /** What's filtered, in words: one chip each, with the params it removes. */
 function describe(p: URLSearchParams, accounts: { id: number; name: string }[], cats: { id: number; name: string }[]) {
   const out: { label: string; keys: string[] }[] = []
+  if (p.get('merchant')) out.push({ label: p.get('merchant')!, keys: ['merchant'] })
+  if (p.get('personal')) out.push({ label: 'My share', keys: ['personal'] })
   const acc = accounts.find((a) => String(a.id) === p.get('accountId'))
   if (acc) out.push({ label: acc.name, keys: ['accountId'] })
   const cat = cats.find((c) => String(c.id) === p.get('categoryId'))
   if (cat) out.push({ label: cat.name, keys: ['categoryId'] })
   if (p.get('uncategorized') === 'true') out.push({ label: 'No category', keys: ['uncategorized'] })
   if (p.get('direction')) out.push({ label: p.get('direction') === 'DEBIT' ? 'Money out' : 'Money in', keys: ['direction'] })
-  if (p.get('includeTransfers') === 'true') out.push({ label: 'With moves between my accounts', keys: ['includeTransfers'] })
+  if (p.get('includeTransfers') === 'true') out.push({ label: 'Transfers included', keys: ['includeTransfers'] })
   if (p.get('tag')) out.push({ label: `#${p.get('tag')}`, keys: ['tag'] })
   const pre = presets().find((x) => x.from === p.get('from') && x.to === p.get('to'))
   if (pre) out.push({ label: pre.label, keys: ['from', 'to'] })
@@ -287,6 +318,8 @@ function FilterForm({ params, onApply }: { params: URLSearchParams; onApply: (kv
           </Field>
         </div>
       </Group>
+      <details open={!!(min || max || sort !== 'newest')} className="space-y-3">
+        <summary className="link cursor-pointer py-3 text-label">Amount and sorting</summary>
       <Group label="Amount (₹)">
         <div className="flex w-full gap-2">
           <Input inputMode="decimal" placeholder="At least" value={min} onChange={(e) => setMin(num(e.target.value))} aria-label="Minimum amount" />
@@ -306,8 +339,9 @@ function FilterForm({ params, onApply }: { params: URLSearchParams; onApply: (kv
           ]}
         />
       </Group>
+      </details>
       <div className="rounded-box bg-surface-2 px-4 py-2.5">
-        <Toggle checked={moves} onChange={setMoves} label="Include money moved between my accounts" />
+        <Toggle checked={moves} onChange={setMoves} label="Include transfers" />
       </div>
       <Button
         className="w-full"
@@ -317,6 +351,7 @@ function FilterForm({ params, onApply }: { params: URLSearchParams; onApply: (kv
             categoryId: category && category !== 'none' ? category : undefined,
             uncategorized: category === 'none' ? 'true' : undefined,
             direction: direction || undefined,
+            personal: moves ? undefined : params.get('personal') ?? undefined,
             includeTransfers: moves ? 'true' : undefined,
             from: from || undefined,
             to: to || undefined,

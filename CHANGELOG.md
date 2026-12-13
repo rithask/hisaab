@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+- Search Activity as you type, add a payment, filter by date or account and see your share on split rows.
+
 - Activity shows personal spending and income for all matches, including days split across pages.
 
 ## [0.21.0] - 2026-12-13
