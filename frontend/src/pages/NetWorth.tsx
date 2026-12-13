@@ -1,15 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, type NetWorthPoint } from '../api'
 import { NetWorthChart } from '../components/charts'
-import { BigMoney, Card, Delta, Page, PageHeader, PageSkeleton, Section, Segmented } from '../components/ui'
+import { BigMoney, Card, Delta, Page, PageHeader, PageSkeleton, QueryError, Section, Segmented } from '../components/ui'
 import { money0, shortDate } from '../format'
 
 type Range = '1m' | '3m' | '6m' | '1y' | 'all'
 
 /** Net worth over time, from daily snapshots (earlier days rebuilt from transactions). */
 export default function NetWorth() {
-  const [range, setRange] = useState<Range>('3m')
+  const [params, setParams] = useSearchParams()
+  const range = (params.get('range') || '3m') as Range
+  const setRange = (range: Range) => setParams({ range }, { replace: true })
   const q = useQuery({ queryKey: ['networth', range], queryFn: () => api<NetWorthPoint[]>('/networth?range=' + range) })
   const pts = q.data ?? []
   const first = pts[0], last = pts[pts.length - 1]
@@ -19,7 +21,7 @@ export default function NetWorth() {
     <>
       <Page>
         <PageHeader up={{ to: '/', label: 'Home' }} title="Net worth" />
-        {!q.data ? (
+        {q.error ? <QueryError error={q.error} retry={() => q.refetch()} /> : !q.data ? (
           <PageSkeleton />
         ) : !last ? (
           <Card className="p-5 text-body">The first snapshot is taken shortly after the app starts. Check back in a minute.</Card>
@@ -52,9 +54,10 @@ export default function NetWorth() {
               <NetWorthChart points={pts} height={220} />
             </Card>
             {estimated.length > 0 && (
-              <p className="ink-3 mt-2 px-1 text-caption">
-                The dashed part uses estimates. We rebuild missing balances from recorded transactions and use the earliest available investment value for earlier days.
-              </p>
+              <details className="ink-2 mt-2 px-1 text-small">
+                <summary className="link cursor-pointer py-3">Dashed line · Estimated values</summary>
+                Missing balances use recorded transactions and the earliest available investment value.
+              </details>
             )}
             <Section title="Made up of">
               <Card className="grid grid-cols-2 gap-3">

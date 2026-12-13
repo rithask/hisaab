@@ -2,15 +2,16 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type YearReview } from '../api'
 import { CategoryList, PeriodBars } from '../components/charts'
-import { BigMoney, Card, Chip, Delta, List, Page, PageHeader, PageSkeleton, Section } from '../components/ui'
-import { formatDay, money, money0, shortDate } from '../format'
+import { BigMoney, Card, Chip, Delta, List, Page, PageHeader, PageSkeleton, QueryError, Section } from '../components/ui'
+import { addDays, activityLink } from '../period'
+import { ymd, formatDay, money, money0, shortDate } from '../format'
 
 const monthName = (m: string) => formatDay(m + '-01', { month: 'long' })
 
 /** The year at a glance. */
 export default function Review() {
   const [params, setParams] = useSearchParams()
-  const year = Number(params.get('year') ?? new Date().getFullYear())
+  const year = Number(params.get('year') ?? ymd().slice(0, 4))
   const nav = useNavigate()
   const q = useQuery({ queryKey: ['review', year], queryFn: () => api<YearReview>('/review?year=' + year) })
   const r = q.data
@@ -28,12 +29,12 @@ export default function Review() {
             ))}
           </div>
         )}
-        {!r ? (
+        {q.error ? <QueryError error={q.error} retry={() => q.refetch()} /> : !r ? (
           <PageSkeleton />
         ) : (
           <>
             <Card className="p-5">
-              <p className="ink-2 text-label">You saved</p>
+              <p className="ink-2 text-label">{r.saved < 0 ? 'Net' : 'You saved'}</p>
               <BigMoney value={r.saved} paise={false} className="block text-display-sm leading-tight" />
               <p className="ink-2 mt-1 text-label">
                 {r.savingsRate != null ? `${r.savingsRate}% of what came in · ` : ''}
@@ -41,13 +42,16 @@ export default function Review() {
               </p>
             </Card>
 
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <details className="mt-3">
+              <summary className="row cursor-pointer py-3 font-semibold">Daily averages and activity</summary>
+            <div className="grid grid-cols-2 gap-2">
               <Fact label="Transactions" value={String(r.transactions)} />
               <Fact label="Spent per day" value={money0(r.perDay)} />
               <Fact label="No-spend days" value={String(r.noSpendDays)} />
               <Fact label="Busiest day" value={r.busiestWeekday ?? '—'} />
             </div>
 
+            </details>
             {r.months.length > 0 && (
               <Section title="Month by month">
                 <Card className="p-4">
@@ -58,21 +62,22 @@ export default function Review() {
                   />
                   <p className="ink-2 mt-3 text-small">
                     {r.bestMonth && <>Best month: <b>{monthName(r.bestMonth)}</b>. </>}
-                    {r.costliestMonth && <>Costliest: <b>{monthName(r.costliestMonth)}</b>. </>}Tap a month to open it.
+                    {r.costliestMonth && <>Costliest: <b>{monthName(r.costliestMonth)}</b>. </>}
                   </p>
                 </Card>
               </Section>
             )}
 
             {r.categories.length > 0 && (
-              <Section title="Where it went">
+              <Section title="Spending by category">
                 <Card className="p-3">
-                  <CategoryList items={r.categories} kind="expense" limit={6} onSelect={(c) => nav(c.categoryId ? `/transactions?categoryId=${c.categoryId}` : '/transactions?uncategorized=true')} />
+                  <CategoryList items={r.categories} kind="expense" limit={6} onSelect={(c) => nav(activityLink(`${year}-01-01`, r.partial ? addDays(ymd(), 1) : `${year + 1}-01-01`, 'DEBIT', c.categoryId ?? null))} />
                 </Card>
               </Section>
             )}
 
-            <Section title="Highlights">
+            <details className="mt-3">
+              <summary className="row cursor-pointer py-3 font-semibold">Highlights</summary>
               <List>
                 {r.biggest && <Line label="Biggest expense" value={`${r.biggest.payee ?? '—'} · ${money(r.biggest.amount)}`} sub={shortDate(r.biggest.day)} />}
                 {r.mostVisited && <Line label="Most frequent" value={r.mostVisited} sub={`${r.mostVisitedCount} times`} />}
@@ -81,10 +86,10 @@ export default function Review() {
                   <Line label="Net worth" value={`${money0(r.networthStart)} → ${money0(r.networthEnd)}`} sub={<Delta now={r.networthEnd} before={r.networthStart} />} />
                 )}
               </List>
-            </Section>
+            </details>
 
             {(r.lastYearExpense > 0 || r.lastYearIncome > 0) && (
-              <Section title={`Compared with ${year - 1}`}>
+              <Section title={`Compared with ${year - 1}${r.partial ? ' through ' + shortDate(ymd()) : ''}`}>
                 <Card className="grid grid-cols-2 gap-3">
                   <div>
                     <p className="ink-2 text-small">Spent</p>

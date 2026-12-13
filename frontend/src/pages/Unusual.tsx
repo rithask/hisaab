@@ -3,7 +3,7 @@ import { ArrowCounterClockwise, Copy, CurrencyCircleDollar, Moon, ShieldCheck, S
 import { useState } from 'react'
 import { api, type RefundWatch, type Unusual as Data, type UnusualItem, type UnusualReason } from '../api'
 import { TxnSheetById } from '../components/TxnSheet'
-import { Badge, Card, Empty, List, Page, PageHeader, PageSkeleton, Section, IconBadge, TextButton } from '../components/ui'
+import { Badge, Card, Empty, List, Page, PageHeader, PageSkeleton, QueryError, Section, IconBadge, TextButton } from '../components/ui'
 import { count, dateTime, moneyAuto, shortDate, time } from '../format'
 import { useMoneyMutation } from '../hooks'
 
@@ -45,13 +45,18 @@ export default function Unusual() {
     <>
       <Page>
         <PageHeader up={{ to: '/', label: 'Home' }} title="Unusual activity" />
-        {!d ? (
+        {q.error ? <QueryError error={q.error} retry={() => q.refetch()} /> : !d ? (
           <PageSkeleton />
         ) : (
           <>
+            {waiting.length > 0 && (
+              <Section title="Pending refunds">
+                <RefundList refunds={waiting} onOpen={setTxn} />
+              </Section>
+            )}
             {d.items.length === 0 ? (
-              <Empty icon={ShieldCheck} title="Nothing unusual">
-                The last 60 days look normal: no double charges, foreign payments or amounts far above your usual.
+              <Empty icon={ShieldCheck} title="No unusual charges">
+                Last 60 days
               </Empty>
             ) : (
               <div className="space-y-2">
@@ -61,18 +66,13 @@ export default function Unusual() {
               </div>
             )}
 
-            {waiting.length > 0 && (
-              <Section title="Refunds you're waiting for">
-                <RefundList refunds={waiting} onOpen={setTxn} />
-              </Section>
-            )}
             {arrived.length > 0 && (
-              <Section title="Refunds that arrived">
+              <Section title="Received refunds">
                 <RefundList refunds={arrived} onOpen={setTxn} />
               </Section>
             )}
             <p className="ink-3 mt-5 px-1 text-small">
-              Last 60 days · Select a payment to track a refund.
+              Open a payment to track a refund.
             </p>
           </>
         )}
