@@ -61,7 +61,7 @@ export default function Unusual() {
 }
 
 function ItemCard({ item, onOpen }: { item: UnusualItem; onOpen: (id: number) => void }) {
-  const fine = useMoneyMutation(() => api('/watch/dismiss', { body: { key: item.key } }))
+  const fine = useMoneyMutation('watch', () => api('/watch/dismiss', { body: { key: item.key } }))
   const Icon = reasonIcon[item.reasons[0].kind]
   return (
     <Card className="p-4">

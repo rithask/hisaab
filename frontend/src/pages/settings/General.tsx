@@ -10,8 +10,8 @@ export function GeneralSection() {
   const [owner, setOwner] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
   useEffect(() => setOwner(s.data?.ownerName ?? ''), [s.data?.ownerName])
-  const homeOpt = useMoneyMutation((v: boolean) => api('/settings', { method: 'PUT', body: { showInvestmentsOnHome: v } }))
-  const save = useMoneyMutation(() => api('/settings', { method: 'PUT', body: { ownerName: owner } }), () => setMsg('Saved.'))
+  const homeOpt = useMoneyMutation('preferences', (v: boolean) => api('/settings', { method: 'PUT', body: { showInvestmentsOnHome: v } }))
+  const save = useMoneyMutation('preferences', () => api('/settings', { method: 'PUT', body: { ownerName: owner } }), () => setMsg('Saved.'))
   return (
     <>
       <Card className="space-y-4 p-5">

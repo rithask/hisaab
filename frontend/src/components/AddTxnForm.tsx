@@ -114,7 +114,7 @@ export default function AddTxnForm({ onClose, personId }: { onClose: () => void;
   }
 
   const occurredAt = () => (when ? fromLocalInput(when) : new Date().toISOString())
-  const save = useMoneyMutation(
+  const save = useMoneyMutation('ledger',
     () =>
       (outcome.kind === 'paidBy'
         ? api('/transactions/paid-by', { body: { personId: outcome.personId, total: value, share, categoryId: categoryId || null, where: counterparty, occurredAt: occurredAt(), notes } })

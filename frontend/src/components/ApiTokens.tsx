@@ -143,11 +143,11 @@ function TokenForm({ token, fixedJob, onDone }: { token: ApiToken | null; fixedJ
 
   const cleanCats = job === 'ADD_TRANSACTIONS' && categories ? categories.filter((c) => c !== 'none') : categories
   const body = { name, job, categories: usesCategories(job) ? (cleanCats?.length ? cleanCats : null) : null, accounts: usesAccounts(job) ? accountIds : null, moneyIn, includeNotes: notes }
-  const save = useMoneyMutation(
+  const save = useMoneyMutation('tokens',
     async (): Promise<string | null> => (token ? (await api<ApiToken>(`/tokens/${token.id}`, { method: 'PUT', body }), null) : (await api<{ token: string }>('/tokens', { body })).token),
     (made) => (made ? setFresh(made) : onDone()),
   )
-  const revoke = useMoneyMutation(() => api(`/tokens/${token!.id}`, { method: 'DELETE' }), onDone)
+  const revoke = useMoneyMutation('tokens', () => api(`/tokens/${token!.id}`, { method: 'DELETE' }), onDone)
 
   if (fresh) {
     return (

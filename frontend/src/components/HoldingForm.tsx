@@ -18,7 +18,7 @@ export function HoldingForm({ type, holding, onClose }: { type: 'STOCK' | 'MF'; 
     queryFn: () => api<MfScheme[]>('/mf/search?q=' + encodeURIComponent(search)),
     enabled: type === 'MF' && !holding && search.trim().length >= 3,
   })
-  const save = useMoneyMutation(
+  const save = useMoneyMutation('prices',
     () =>
       api(holding ? `/holdings/${holding.id}` : '/holdings', {
         method: holding ? 'PUT' : 'POST',
@@ -26,7 +26,7 @@ export function HoldingForm({ type, holding, onClose }: { type: 'STOCK' | 'MF'; 
       }),
     onClose,
   )
-  const del = useMoneyMutation(() => api(`/holdings/${holding!.id}`, { method: 'DELETE' }), onClose)
+  const del = useMoneyMutation('prices', () => api(`/holdings/${holding!.id}`, { method: 'DELETE' }), onClose)
 
   return (
     <form

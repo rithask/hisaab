@@ -11,7 +11,7 @@ export function StatementForm({ account, done }: { account: Account; done: () =>
   const [due, setDue] = useState(card.dueDate ?? '')
   const [amount, setAmount] = useState(String(card.statementAmount ?? ''))
   const [minimum, setMinimum] = useState(String(card.minimumDue ?? ''))
-  const save = useMoneyMutation(() => api(`/accounts/${account.id}/statement`, {
+  const save = useMoneyMutation('ledger', () => api(`/accounts/${account.id}/statement`, {
     method: 'PUT', body: { date, due, amount: Number(amount), minimum: minimum ? Number(minimum) : null },
   }), done)
   return (

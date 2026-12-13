@@ -52,8 +52,8 @@ function ForgetRow({ ask, yes, label, busy, onForget, children, className }: { a
 }
 
 function Formats({ formats }: { formats: Format[] }) {
-  const forget = useMoneyMutation((id: number) => api(`/sms/formats/${id}`, { method: 'DELETE' }))
-  const resume = useMoneyMutation((id: number) => api(`/sms/formats/${id}/resume`, { method: 'POST' }))
+  const forget = useMoneyMutation('learned', (id: number) => api(`/sms/formats/${id}`, { method: 'DELETE' }))
+  const resume = useMoneyMutation('learned', (id: number) => api(`/sms/formats/${id}/resume`, { method: 'POST' }))
   return (
     <section>
       <ErrorText error={forget.error ?? resume.error} />
@@ -93,7 +93,7 @@ function formatDetails(f: Format) {
 }
 
 function Payees({ payees }: { payees: Learned['payees'] }) {
-  const forget = useMoneyMutation((id: number) => api(`/sms/payees/${id}`, { method: 'DELETE' }))
+  const forget = useMoneyMutation('learned', (id: number) => api(`/sms/payees/${id}`, { method: 'DELETE' }))
   return (
     <section>
       <ErrorText error={forget.error} />
@@ -113,7 +113,7 @@ function Payees({ payees }: { payees: Learned['payees'] }) {
 
 /** Who may send transaction alerts: each bank's own addresses (built in), then the senders I trusted. */
 function EmailSenders({ trusted, banks }: { trusted: Learned['trustedDomains']; banks: Learned['bankDomains'] }) {
-  const untrust = useMoneyMutation((domain: string) => api(`/trusted-senders/${encodeURIComponent(domain)}`, { method: 'DELETE' }))
+  const untrust = useMoneyMutation('learned', (domain: string) => api(`/trusted-senders/${encodeURIComponent(domain)}`, { method: 'DELETE' }))
   return (
     <section>
       <FieldLabel>Trusted email senders</FieldLabel>

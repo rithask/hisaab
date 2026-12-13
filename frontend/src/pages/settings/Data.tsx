@@ -24,7 +24,7 @@ export const backupFailing = (b: BackupStatus) => !!b.lastError && (!b.lastOk ||
 
 function BackupsCard() {
   const q = useQuery({ queryKey: ['backups'], queryFn: () => api<BackupStatus>('/backups') })
-  const run = useMoneyMutation(() => api('/backups', { method: 'POST' }))
+  const run = useMoneyMutation('backup', () => api('/backups', { method: 'POST' }))
   const b = q.data
   const failing = !!b && backupFailing(b)
   return (
@@ -88,8 +88,8 @@ function ImportOlderMail({ configured }: { configured: boolean }) {
   })
   const s = status.data
   const running = s?.state === 'CONNECTING' || s?.state === 'RUNNING'
-  const start = useMoneyMutation((d: string) => api<MailImport>('/mail/import', { body: { since: d } }), (r) => qc.setQueryData(['mail-import'], r))
-  const cancel = useMoneyMutation(() => api<MailImport>('/mail/import/cancel', { method: 'POST' }), (r) => qc.setQueryData(['mail-import'], r))
+  const start = useMoneyMutation('bulk', (d: string) => api<MailImport>('/mail/import', { body: { since: d } }), (r) => qc.setQueryData(['mail-import'], r))
+  const cancel = useMoneyMutation('bulk', () => api<MailImport>('/mail/import/cancel', { method: 'POST' }), (r) => qc.setQueryData(['mail-import'], r))
 
   // When an import finishes, what it added should show everywhere (inbox, transactions, totals).
   const finishedAt = s?.finishedAt

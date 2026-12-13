@@ -17,7 +17,7 @@ export default function Setup() {
   const [owner, setOwner] = useState<string | null>(null)
   const [adding, setAdding] = useState<AccountType | null>(null)
   const name = owner ?? settings.data?.ownerName ?? ''
-  const saveOwner = useMoneyMutation(() => api('/settings', { method: 'PUT', body: { ownerName: name } }), () => setStep(1))
+  const saveOwner = useMoneyMutation('preferences', () => api('/settings', { method: 'PUT', body: { ownerName: name } }), () => setStep(1))
 
   return (
     <Page>

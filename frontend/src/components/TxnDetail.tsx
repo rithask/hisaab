@@ -53,7 +53,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
     showTransaction(await api<Txn>(`/transactions/${r.txnId ?? t.id}`))
   }
 
-  const update = useMoneyMutation(
+  const update = useMoneyMutation('ledger',
     (body: Record<string, unknown>) => api<{ txn: Txn; similarCount: number; renamedCount: number; learnedWording: boolean }>(`/transactions/${t.id}`, { method: 'PATCH', body }),
     (r, body) => {
       showTransaction(r.txn)
@@ -72,14 +72,14 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
     (t.direction === 'DEBIT' ? api(`/card-payments/${t.id}/dismiss`, { method: 'POST' }) : Promise.resolve())
       .catch(() => undefined)
       .finally(() => update.mutate({ transfer: false }))
-  const applySimilar = useMoneyMutation(
+  const applySimilar = useMoneyMutation('ledger',
     () => api<{ updated: number }>(`/transactions/${t.id}/apply-to-similar`, { method: 'POST' }),
     (r) => {
       setSimilar(0)
       setLearned((l) => (l ? { ...l, applied: r.updated } : l))
     },
   )
-  const del = useMoneyMutation(() => api(`/transactions/${t.id}`, { method: 'DELETE' }), onClose)
+  const del = useMoneyMutation('ledger', () => api(`/transactions/${t.id}`, { method: 'DELETE' }), onClose)
   const email = useQuery({
     queryKey: ['email', t.rawEmailId],
     queryFn: () => api<{ bodyText?: string; subject?: string }>(`/emails/${t.rawEmailId}`),
@@ -348,8 +348,8 @@ function TransferTo({ txn, onDone }: { txn: Txn; onDone: (t: Txn) => void }) {
   const accounts = useAccounts()
   const others = (accounts.data ?? []).filter((a) => !a.archived && a.id !== txn.account?.id)
   const done = (t: Txn) => (setPicking(false), onDone(t))
-  const to = useMoneyMutation((accountId: number) => api<Txn>(`/transactions/${txn.id}/transfer`, { body: { accountId } }), done)
-  const elsewhere = useMoneyMutation(() => api<{ txn: Txn }>(`/transactions/${txn.id}`, { method: 'PATCH', body: { transfer: true } }), (r) => done(r.txn))
+  const to = useMoneyMutation('ledger', (accountId: number) => api<Txn>(`/transactions/${txn.id}/transfer`, { body: { accountId } }), done)
+  const elsewhere = useMoneyMutation('ledger', () => api<{ txn: Txn }>(`/transactions/${txn.id}`, { method: 'PATCH', body: { transfer: true } }), (r) => done(r.txn))
   const out = txn.direction === 'DEBIT'
   const busy = to.isPending || elsewhere.isPending
   return (
@@ -389,8 +389,8 @@ function RefundWatcher({ txnId }: { txnId: number }) {
   })
   const [by, setBy] = useState(() => ymd(new Date(Date.now() + 14 * 864e5)))
   const [editing, setEditing] = useState(false)
-  const start = useMoneyMutation(() => api('/refunds', { body: { txnId, expectedBy: by } }), () => setEditing(false))
-  const stop = useMoneyMutation(() => api(`/refunds/${txnId}`, { method: 'DELETE' }))
+  const start = useMoneyMutation('ledger', () => api('/refunds', { body: { txnId, expectedBy: by } }), () => setEditing(false))
+  const stop = useMoneyMutation('ledger', () => api(`/refunds/${txnId}`, { method: 'DELETE' }))
   if (q.data === undefined) return null
   const r = q.data
   const today = ymd()

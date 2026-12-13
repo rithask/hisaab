@@ -155,8 +155,8 @@ function BudgetForm({ initial, taken, onDone }: { initial: { categoryId?: number
   const cats = useCategories()
   const [categoryId, setCategoryId] = useState<number | undefined>(initial.categoryId)
   const [limit, setLimit] = useState(initial.limit ? String(initial.limit) : '')
-  const save = useMoneyMutation(() => api(`/budgets/${categoryId}`, { method: 'PUT', body: { limit: Number(limit) } }), onDone)
-  const remove = useMoneyMutation(() => api(`/budgets/${initial.categoryId}`, { method: 'DELETE' }), onDone)
+  const save = useMoneyMutation('budgets', () => api(`/budgets/${categoryId}`, { method: 'PUT', body: { limit: Number(limit) } }), onDone)
+  const remove = useMoneyMutation('budgets', () => api(`/budgets/${initial.categoryId}`, { method: 'DELETE' }), onDone)
   const options = (cats.data ?? []).filter((c) => c.kind === 'EXPENSE' && (!taken.includes(c.id) || c.id === initial.categoryId))
   return (
     <div className="space-y-4">

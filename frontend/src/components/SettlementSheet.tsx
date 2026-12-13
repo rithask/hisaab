@@ -39,7 +39,7 @@ function SettlementForm({ person, onClose }: { person: Person; onClose: () => vo
   )
   const validAmount = /^\d+(\.\d{1,2})?$/.test(amount) && value > 0
   const valid = validAmount && (source === 'cash' ? !!when : !!linked && value <= linked.amount && !payments.error)
-  const save = useMoneyMutation(
+  const save = useMoneyMutation('ledger',
     () =>
       api('/settlements', {
         body: {

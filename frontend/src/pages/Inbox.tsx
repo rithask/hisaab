@@ -49,7 +49,7 @@ export default function Inbox() {
   }, [shared])
 
   const mailConfigured = useSettings().data?.mail.configured
-  const upload = useMoneyMutation(
+  const upload = useMoneyMutation('ledger',
     (f: File) => {
       const form = new FormData()
       form.append('file', f)
@@ -138,10 +138,10 @@ function EmailList({ items, onOpen }: { items: Email[]; onOpen: (id: number) => 
 
 export function EmailView({ id, onDone }: { id: number; onDone: () => void }) {
   const e = useQuery({ queryKey: ['email', id], queryFn: () => api<Email>(`/emails/${id}`) })
-  const reprocess = useMoneyMutation(() => api<Email>(`/emails/${id}/reprocess`, { method: 'POST' }))
-  const dismiss = useMoneyMutation(() => api(`/emails/${id}/ignore`, { method: 'POST' }), onDone)
-  const skip = useMoneyMutation(() => api<{ learned: boolean; conflicts: number; alsoSkipped: number }>(`/emails/${id}/not-a-transaction`, { method: 'POST' }))
-  const trust = useMoneyMutation(() => api<{ domain: string; recorded: number }>(`/emails/${id}/trust-sender`, { method: 'POST' }))
+  const reprocess = useMoneyMutation('ledger', () => api<Email>(`/emails/${id}/reprocess`, { method: 'POST' }))
+  const dismiss = useMoneyMutation('ledger', () => api(`/emails/${id}/ignore`, { method: 'POST' }), onDone)
+  const skip = useMoneyMutation('ledger', () => api<{ learned: boolean; conflicts: number; alsoSkipped: number }>(`/emails/${id}/not-a-transaction`, { method: 'POST' }))
+  const trust = useMoneyMutation('ledger', () => api<{ domain: string; recorded: number }>(`/emails/${id}/trust-sender`, { method: 'POST' }))
   const [teaching, setTeaching] = useState(false)
   const [taught, setTaught] = useState<TeachResult | null>(null)
   if (e.error) return <QueryError error={e.error} retry={() => e.refetch()} />

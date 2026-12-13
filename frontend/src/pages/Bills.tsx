@@ -15,14 +15,14 @@ export function BillsPart() {
   const q = useQuery({ queryKey: ['bills'], queryFn: () => api<Bill[]>('/bills') })
   const [selected, setSelected] = useState<Bill | null>(null)
   const [hidden, setHidden] = useState<Bill | null>(null)
-  const ignore = useMoneyMutation(
+  const ignore = useMoneyMutation('watch',
     (bill: Bill) => api('/bills/ignore', { body: { key: bill.key } }),
     (_, bill) => {
       setHidden(bill)
       setSelected(null)
     },
   )
-  const undo = useMoneyMutation(
+  const undo = useMoneyMutation('watch',
     (key: string) => api('/bills/unignore', { body: { key } }),
     () => setHidden(null),
   )

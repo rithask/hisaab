@@ -87,7 +87,7 @@ function ResetSheet({ open, onClose, onDone }: { open: boolean; onClose: () => v
   const q = useQuery({ queryKey: ['reset'], queryFn: () => api<ResetPreview>('/reset'), enabled: open })
   const p = q.data
   const parts = needed(chosen)
-  const run = useMoneyMutation(
+  const run = useMoneyMutation('bulk',
     () => api<{ backup?: string }>('/reset', { body: { parts: [...parts], word, withoutBackup } }),
     async (r) => {
       await clearSavedData()

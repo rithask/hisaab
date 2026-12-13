@@ -145,7 +145,7 @@ function PersonForm({ onClose, person }: { onClose: () => void; person?: PersonL
   const [name, setName] = useState(person?.name ?? '')
   const [upiName, setUpiName] = useState(person?.upiName ?? '')
   const [phone, setPhone] = useState(person?.phone ?? '')
-  const save = useMoneyMutation(
+  const save = useMoneyMutation('ledger',
     () => api(person ? `/people/${person.id}` : '/people', { method: person ? 'PUT' : 'POST', body: { name, upiName, phone } }),
     onClose,
   )

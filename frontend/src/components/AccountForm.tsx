@@ -26,7 +26,7 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
   // A name isn't required: "HDFC card", "Axis savings", "Cash" are used when it's left empty.
   const bankLabel = institution === 'OTHER' ? (isCard ? 'Credit' : 'Bank') : institution === 'AXIS' ? 'Axis' : institution === 'CANARA' ? 'Canara' : institution
   const fallbackName = type === 'CASH' ? 'Cash' : isCard ? `${bankLabel} card` : `${bankLabel} savings`
-  const save = useMoneyMutation(
+  const save = useMoneyMutation('ledger',
     () =>
       api(account ? `/accounts/${account.id}` : '/accounts', {
         method: account ? 'PUT' : 'POST',
@@ -44,7 +44,7 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
       }),
     onDone,
   )
-  const archive = useMoneyMutation((saved: Account) => api(`/accounts/${saved.id}`, {
+  const archive = useMoneyMutation('ledger', (saved: Account) => api(`/accounts/${saved.id}`, {
     method: 'PUT',
     body: { ...saved, creditLimit: saved.card?.creditLimit, archived: !saved.archived },
   }), onDone)

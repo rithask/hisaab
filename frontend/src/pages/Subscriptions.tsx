@@ -16,7 +16,7 @@ export function SubscriptionsPart() {
   const q = useQuery({ queryKey: ['subscriptions'], queryFn: () => api<Data>('/subscriptions') })
   const [open, setOpen] = useState<Subscription | null>(null)
   const [txn, setTxn] = useState<number | null>(null)
-  const unhide = useMoneyMutation((key: string) => api('/subscriptions/unhide', { body: { key } }))
+  const unhide = useMoneyMutation('watch', (key: string) => api('/subscriptions/unhide', { body: { key } }))
   const d = q.data
   const active = d?.items.filter((s) => s.status !== 'STOPPED') ?? []
   const stopped = d?.items.filter((s) => s.status === 'STOPPED') ?? []
@@ -89,7 +89,7 @@ export function SubscriptionsPart() {
 }
 
 export function AlertCard({ a, onOpen }: { a: SubscriptionAlert; onOpen: () => void }) {
-  const dismiss = useMoneyMutation(() => api('/watch/dismiss', { body: { key: a.key } }))
+  const dismiss = useMoneyMutation('watch', () => api('/watch/dismiss', { body: { key: a.key } }))
   const Icon = alertIcon[a.kind]
   const t = alertText(a)
   const bad = a.kind === 'PRICE_UP' || a.kind === 'DOUBLE'
@@ -141,7 +141,7 @@ function SubList({ items, onOpen }: { items: Subscription[]; onOpen: (s: Subscri
 }
 
 function SubDetail({ s, onDone }: { s: Subscription; onDone: () => void }) {
-  const hide = useMoneyMutation(() => api('/subscriptions/hide', { body: { key: s.key } }), onDone)
+  const hide = useMoneyMutation('watch', () => api('/subscriptions/hide', { body: { key: s.key } }), onDone)
   const rows: [string, string][] = [
     ['Costs', `${moneyAuto(s.amount)} ${per(s.every)}${s.every !== 'Every month' ? ` (${money0(s.monthly)} a month)` : ''}`],
     ['A year', money0(s.yearly)],

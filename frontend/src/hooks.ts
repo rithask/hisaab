@@ -1,3 +1,4 @@
+import { needsRefresh, type Change } from './invalidate'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { SIGNED_OUT_KEY } from './pages/Login'
@@ -7,13 +8,12 @@ export const useAccounts = () => useQuery({ queryKey: ['accounts'], queryFn: () 
 export const useCategories = () => useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories'), staleTime: 5 * 60_000 })
 export const usePeople = () => useQuery({ queryKey: ['people'], queryFn: () => api<Person[]>('/people') })
 
-/** Mutation that refreshes everything money-related afterwards (balances, dashboard, lists all depend on each other). */
-export function useMoneyMutation<TVars, TData = unknown>(fn: (v: TVars) => Promise<TData>, onSuccess?: (d: TData, v: TVars) => void) {
+export function useMoneyMutation<TVars, TData = unknown>(change: Change, fn: (v: TVars) => Promise<TData>, onSuccess?: (d: TData, v: TVars) => void) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: fn,
     onSuccess: (d, v) => {
-      qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'me' })
+      qc.invalidateQueries({ predicate: (q) => needsRefresh(change, q.queryKey[0]) })
       onSuccess?.(d, v)
     },
   })

@@ -11,7 +11,7 @@ const FEATURES: { key: Feature; name: string; hint: string; off?: boolean }[] = 
 /** Switch optional features off: they disappear from the app and their background jobs stop. */
 export function FeaturesCard() {
   const features = useSettings().data?.features
-  const set = useMoneyMutation((change: Partial<Record<Feature, boolean>>) => api('/settings', { method: 'PUT', body: { features: change } }))
+  const set = useMoneyMutation('preferences', (change: Partial<Record<Feature, boolean>>) => api('/settings', { method: 'PUT', body: { features: change } }))
   return (
     <>
       <Card className="divide-y divide-line p-0">
