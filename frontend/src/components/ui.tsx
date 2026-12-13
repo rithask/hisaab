@@ -122,8 +122,8 @@ export function Button({
   )
 }
 
-const iconSizes = { xs: ['h-7 w-7', 14], sm: ['h-9 w-9', 17], md: ['h-10 w-10', 19] } as const
-const iconButtonStyles = { neutral: 'bg-control text-ink', raised: 'bg-surface text-ink', primary: 'accent-fill', plain: 'text-ink-2' } as const
+const iconSizes = { xs: ['h-7 w-7', 14], sm: ['h-9 w-9', 17], md: ['h-11 w-11', 20] } as const
+const iconButtonStyles = { neutral: 'bg-control text-ink', raised: 'bg-surface text-ink', create: 'accent-solid', primary: 'accent-fill', plain: 'text-ink-2' } as const
 
 /**
  * A round button with only an icon: plain (just the icon, for "remove" crosses), neutral (grey circle) or primary
@@ -214,7 +214,7 @@ export function SearchField({ label, value, onChange, children }: {
   children?: ReactNode
 }) {
   return (
-    <div className="surface flex min-h-11 items-center rounded-full pl-4 focus-within:ring-2 focus-within:ring-accent">
+    <div className="flex min-h-11 items-center rounded-full bg-surface pl-4 ring-1 ring-inset ring-line-strong focus-within:ring-2 focus-within:ring-accent">
       <MagnifyingGlass size={18} className="ink-3 shrink-0" />
       <input className="min-w-0 flex-1 bg-transparent px-2 text-input outline-none" placeholder={label}
         aria-label={label} value={value} onChange={event => onChange(event.target.value)} />
@@ -247,7 +247,7 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
           key={o.value}
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={cx('tap min-h-9 rounded-full text-small font-semibold transition-[color,opacity] duration-quick active:opacity-60', o.value === value ? 'text-ink' : 'text-ink-2 hover:text-ink')}
+          className={cx('tap min-h-9 rounded-full wrap-anywhere text-small font-semibold transition-[color,opacity] duration-quick active:opacity-60', o.value === value ? 'text-ink' : 'text-ink-2 hover:text-ink')}
         >
           {o.value === value && <motion.span layoutId={`seg-${id}`} transition={MOVE} className="absolute inset-0 rounded-full bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.1)] dark:bg-white/12" />}
           <span className="relative">{o.label}</span>
@@ -259,7 +259,7 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
 
 function filterStyle(active = false, className?: string) {
   return cx(
-    'pressable tap inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 rounded-full px-2 text-small font-semibold transition-colors duration-quick sm:px-3.5',
+    'pressable tap inline-flex min-h-9 min-w-11 max-w-full items-center justify-center gap-1.5 rounded-full px-2 text-small font-semibold transition-colors duration-quick sm:px-3.5',
     active ? 'bg-ink text-surface' : 'bg-surface text-ink ring-1 ring-line-strong',
     className,
   )
@@ -339,7 +339,7 @@ export function Sheet({ open, onClose, title, children, half, view }: { open: bo
       if (openSheets.at(-1) !== me || !dialog || event.defaultPrevented) return
       if (event.key === 'Escape') closeRef.current()
       if (event.key !== 'Tab') return
-      const controls = Array.from(dialog.querySelectorAll<HTMLElement>('button, input, textarea, select, a[href], summary, [tabindex]'))
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>('button, input, textarea, select, a[href], [tabindex]'))
         .filter((element) => element.tabIndex >= 0 && !element.matches(':disabled') && element.getClientRects().length)
       const first = controls[0]
       const last = controls.at(-1)
@@ -599,7 +599,7 @@ export function Dropdown<T extends string | number>({
         }}
         className={compact ? filterStyle(open || selected, className) : pill(open, className ?? 'max-w-full')}
       >
-        <span className="flex min-w-0 items-center gap-2 truncate">{children}</span>
+        <span className="flex min-w-0 items-center gap-2 wrap-anywhere">{children}</span>
         <CaretDown size={12} weight="bold" className={cx('shrink-0 transition-transform duration-quick', open ? 'rotate-180' : 'opacity-50')} />
       </button>
       {createPortal(

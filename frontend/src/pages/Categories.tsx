@@ -31,7 +31,7 @@ export default function Categories() {
       <Segmented<'categories' | 'rules'>
         value={tab}
         onChange={value => { setTab(value); setSearch('') }}
-        className="mb-2"
+        className="mb-3"
         options={[
           { value: 'categories', label: 'Categories' },
           { value: 'rules', label: 'Rules' },

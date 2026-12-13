@@ -225,7 +225,7 @@ function ItemCard({ item, onLater }: { item: Item; onLater?: () => void }) {
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <div className="min-w-0 grow">{item.body}</div>
-        {onLater && <button className="link tap ink-2 min-h-11 text-small font-medium" onClick={onLater}>Later</button>}
+        {onLater && <button className="link tap ink-2 min-h-11 min-w-11 text-small font-medium" onClick={onLater}>Later</button>}
       </div>
     </Card>
   )

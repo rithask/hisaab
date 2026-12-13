@@ -45,14 +45,14 @@ export function useSignOut() {
 }
 
 /** Preserve expanded lists when following a row into Activity and returning with Back. */
-export function useExpansion(key: string, defaultOpen = false) {
+export function useExpansion(key: string) {
   const [params, setParams] = useSearchParams()
-  const open = params.has(key) ? params.get(key) === '1' : defaultOpen
+  const open = params.get(key) === '1'
   const change = (expanded: boolean) => {
     if (expanded === open) return
     const next = new URLSearchParams(params)
-    if (expanded === defaultOpen) next.delete(key)
-    else next.set(key, expanded ? '1' : '0')
+    if (expanded) next.set(key, '1')
+    else next.delete(key)
     setParams(next, { replace: true })
   }
   return [open, change] as const

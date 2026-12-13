@@ -60,7 +60,7 @@ export default function Invest() {
           <PageHeader
             back={MORE}
             title="Investments"
-            action={<IconButton icon={Plus} variant="primary" label="Add investment" onClick={() => setMenu('add')} />}
+            action={<IconButton icon={Plus} variant="create" label="Add investment" onClick={() => setMenu('add')} />}
           />
 
           <Card className="p-5">
