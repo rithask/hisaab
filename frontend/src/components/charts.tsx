@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts'
 import type { CategoryTotal } from '../api'
+import { useExpansion } from '../hooks'
 import { categoryIcon } from '../icons'
 import { compact, formatDay, money, money0, ymd } from '../format'
 import { cx, IconBadge } from './ui'
@@ -81,7 +82,7 @@ export function InOutBars({ data, height = 170 }: { data: { label: string; incom
  * for its icon tile (identity), never to encode value.
  */
 export function CategoryList({ items, kind, limit = 5, onSelect }: { items: CategoryTotal[]; kind: 'expense' | 'income'; limit?: number; onSelect?: (c: CategoryTotal) => void }) {
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useExpansion(kind + 'Categories')
   if (items.length === 0) return <p className="ink-3 py-6 text-center text-label">Nothing here yet.</p>
   const shown = expanded ? items : items.slice(0, limit)
   const rest = expanded ? [] : items.slice(limit)

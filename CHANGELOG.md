@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+- Back restores expanded spending categories, merchants and income sections after investigating transactions.
+
 - Wide screens show Activity, people, bills, budgets and holdings beside their details. Small screens keep familiar sheets.
 
 - Statements are grouped by account, with the statement period or receipt month and the next action visible.

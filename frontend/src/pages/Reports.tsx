@@ -9,6 +9,7 @@ import TxnRow from '../components/TxnRow'
 import TxnSheet from '../components/TxnSheet'
 import { Card, BigMoney, QueryError, Delta, Empty, List, Page, PageHeader, Section, Segmented, Skeleton, IconButton, MORE } from '../components/ui'
 import { money, shortDate, ymd, zonedInstant } from '../format'
+import { useExpansion } from '../hooks'
 import { BASE } from '../motion'
 
 import { activityLink, addDays, asDate, endOf, periodBounds, shift, startOf, type View } from '../period'
@@ -38,6 +39,9 @@ export default function Reports() {
   const start = startOf(view, anchor)
   const end = endOf(view, start)
   const selected = view === 'day' ? null : params.get('day')
+  const [placesOpen, setPlacesOpen] = useExpansion('places')
+  const [incomeOpen, setIncomeOpen] = useExpansion('income')
+  const [dailyOpen, setDailyOpen] = useExpansion('daily', !!selected || view === 'week')
   const nav = useNavigate()
   const [open, setOpen] = useState<Txn | null>(null)
 
@@ -216,7 +220,7 @@ export default function Reports() {
         </Section>
       )}
       {view !== 'day' && (
-        <details key={start} open={!!selected || view === 'week'} className="mt-4">
+        <details key={start} open={dailyOpen} onToggle={event => setDailyOpen(event.currentTarget.open)} className="mt-4">
           <summary className="row cursor-pointer py-3 font-semibold">Daily spending</summary>
           {view === 'month' && period.data && (
             <Card className="p-4">
@@ -247,13 +251,13 @@ export default function Reports() {
         </details>
       )}
       {focus && focus.topMerchants.length > 0 && (
-        <details className="mt-2">
+        <details open={placesOpen} onToggle={event => setPlacesOpen(event.currentTarget.open)} className="mt-2">
           <summary className="row cursor-pointer py-3 font-semibold">Top places</summary>
           <TopList items={focus.topMerchants} link={(name) => activity('DEBIT', undefined, name)} />
         </details>
       )}
       {focus && focus.incomeByCategory.length > 0 && (
-        <details className="mt-2">
+        <details open={incomeOpen} onToggle={event => setIncomeOpen(event.currentTarget.open)} className="mt-2">
           <summary className="row cursor-pointer py-3 font-semibold">Income breakdown</summary>
           <Card className="p-3">
             <CategoryList items={focus.incomeByCategory} kind="income" onSelect={(category) => nav(activity('CREDIT', category.categoryId ?? null))} />
