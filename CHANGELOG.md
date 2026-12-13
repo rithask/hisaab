@@ -9,37 +9,21 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
-- Back restores expanded spending categories, merchants and income sections after investigating transactions.
+### Changed
+- Search Activity as you type, add a payment and filter by date or account. Split rows show your share.
+- Explore categories, merchants and income from Insights. Back restores expanded breakdowns.
+- Splits separates what you owe from what others owe you. Choose a payment and preview the resulting balance.
+- Home puts recent activity above seasonal highlights. Upcoming bills and subscriptions have separate views.
+- Budgets shows remaining amounts and contributing transactions. Removing a budget or rule asks for confirmation.
+- Preview a holdings CSV before importing. Missing stocks stay unless you confirm removal. **Upgrade:** reopen any import in progress.
+- Review messages, confirm card bills and find older alerts. Statements are grouped by account.
+- Search categories and rules, check pending refunds separately and inspect estimated net worth on demand.
+- On wide screens, inspect transactions, people, bills, budgets and holdings beside their lists.
 
-- Wide screens show Activity, people, bills, budgets and holdings beside their details. Small screens keep familiar sheets.
-
-- Statements are grouped by account, with the statement period or receipt month and the next action visible.
-
-- Search categories and rules by name or keyword, and confirm before deleting a rule.
-
-- Year in review uses personal spending and matching dates. Net worth explains estimates on demand, and pending refunds appear separately.
-
-- Messages prioritises review actions, includes older messages and lets you confirm a card statement without recording a payment.
-
-- Investments previews CSV changes and keeps missing stocks unless you explicitly confirm removal. Reopen the import screen after upgrading.
-
-- Budgets highlights categories at risk, links to this month’s spending and confirms removal.
-
-- Upcoming bills are grouped by urgency with separate subscriptions, estimated amounts and Undo for hidden bills.
-
-- Home prioritises recent activity over seasonal highlights and flags failed checks instead of reporting all clear.
-
-- Choose a payment explicitly when settling, preview the balance and start a shared expense from a person.
-
-- Splits groups outstanding balances by direction and keeps settled history available separately.
-
-- Insights leads with spending, categories and trends. Open daily spending, top places or income for more detail.
-
-- Insights compares matching dates and keeps the period, direction and merchant or category when opening Activity.
-
-- Search Activity as you type, add a payment, filter by date or account and see your share on split rows.
-
-- Activity shows personal spending and income for all matches, including days split across pages.
+### Fixed
+- Activity totals cover the full filter selection, including days split across pages.
+- Insights and annual reports preserve dates and direction in Activity and compare equivalent periods.
+- Failed checks no longer imply everything is clear. Retrying a stale settlement requires a fresh balance.
 
 ## [0.21.0] - 2026-12-13
 

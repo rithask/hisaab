@@ -1,15 +1,10 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
-import { createServer } from 'vite'
+import { createTestServer } from './test-server.mjs'
 
-// Use the app's JSX transform without listening on a port or starting the backend.
-const vite = await createServer({
-  cacheDir: 'node_modules/.vite-test',
-  server: { middlewareMode: true, ws: false, watch: null },
-  optimizeDeps: { noDiscovery: true },
-})
+const vite = await createTestServer()
 after(() => vite.close())
-const { periodBounds, activityLink } = await vite.ssrLoadModule('/src/period.ts')
+const { periodBounds, activityLink, activityRanges } = await vite.ssrLoadModule('/src/period.ts')
 
 test('compare elapsed weeks and months, including leap years', () => {
   assert.equal(periodBounds('week', '2026-12-07', '2026-12-09').previousEnd, '2026-12-03')
@@ -26,4 +21,12 @@ test('drill-down includes exactly the selected days, direction and merchant', ()
   assert.equal(params.get('merchant'), 'A & B')
   assert.equal(params.get('uncategorized'), 'true')
   assert.equal(params.get('direction'), 'DEBIT')
+})
+
+test('Activity presets use inclusive month ends and the Indian financial year', () => {
+  const ranges = activityRanges('2024-03-01')
+  assert.equal(ranges[1].to, '2024-02-29')
+  assert.equal(ranges[3].from, '2023-04-01')
+  assert.equal(activityRanges('2024-04-01')[3].from, '2024-04-01')
+  assert.equal(activityRanges('2026-01-10')[2].from, '2025-11-01')
 })

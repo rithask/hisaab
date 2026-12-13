@@ -1,22 +1,20 @@
 import { DetailPanel } from '../components/DetailPanel'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowsClockwise, ChartLineUp, PiggyBank, Plus, Trash, UploadSimple } from '@phosphor-icons/react'
+import { ArrowsClockwise, ChartLineUp, PiggyBank, Plus, UploadSimple } from '@phosphor-icons/react'
+import { HoldingForm } from '../components/HoldingForm'
 import ImportHoldings from '../components/ImportHoldings'
 import { useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
-import { api, type Holding, type MfScheme, type Portfolio } from '../api'
+import { api, type Holding, type Portfolio } from '../api'
 import { AllocationBar } from '../components/charts'
 import {
   Badge,
   Button,
   Card,
-  Confirm,
   cx,
   Empty,
   ErrorText,
-  Field,
   IconButton,
-  Input,
   List,
   Notice,
   PageHeader,
@@ -34,25 +32,26 @@ import { dateTime, money, money0, percent } from '../format'
 import { useMoneyMutation } from '../hooks'
 
 export default function Invest() {
-  const pf = useQuery({ queryKey: ['holdings'], queryFn: () => api<Portfolio>('/holdings') })
+  const portfolio = useQuery({ queryKey: ['holdings'], queryFn: () => api<Portfolio>('/holdings') })
   const [adding, setAdding] = useState<'STOCK' | 'MF' | null>(null)
   const [editing, setEditing] = useState<Holding | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
   const [menu, setMenu] = useState<'add' | 'import' | null>(null)
-  const [selected, setSelected] = useState<Holding | null>(null)
+  const [selectedId, setSelectedId] = useState<number>()
   const [params, setParams] = useSearchParams()
   const view = params.get('type') ?? 'all'
   const refresh = useMoneyMutation(
     () => api<{ stocksUpdated: number }>('/prices/refresh', { method: 'POST' }),
     (r) => setMsg(`Updated ${r.stocksUpdated} stock prices and mutual fund NAVs.`),
   )
-  if (pf.error && !pf.data) return <QueryError error={pf.error} retry={() => pf.refetch()} />
-  if (!pf.data) return <PageSkeleton />
-  const p = pf.data
-  const stocks = p.holdings.filter((h) => h.assetType === 'STOCK')
-  const funds = p.holdings.filter((h) => h.assetType === 'MF')
+  if (portfolio.error && !portfolio.data) return <QueryError error={portfolio.error} retry={() => portfolio.refetch()} />
+  if (!portfolio.data) return <PageSkeleton />
+  const { holdings } = portfolio.data
+  const selected = holdings.find((holding) => holding.id === selectedId)
+  const stocks = holdings.filter((h) => h.assetType === 'STOCK')
+  const funds = holdings.filter((h) => h.assetType === 'MF')
   const value = (hs: Holding[]) => hs.reduce((s, h) => s + (h.currentValue ?? h.invested), 0)
-  const up = p.pnl >= 0
+  const up = portfolio.data.pnl >= 0
 
   return (
     <Page>
@@ -74,19 +73,19 @@ export default function Invest() {
 
           <Card className="p-5">
             <p className="ink-2 text-small font-medium">Current value</p>
-            <BigMoney value={p.currentValue} paise={false} className="mt-1 block text-display-sm leading-tight" />
+            <BigMoney value={portfolio.data.currentValue} paise={false} className="mt-1 block text-display-sm leading-tight" />
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <Badge tone={up ? 'positive' : 'negative'} className="text-caption">
-                {up ? '▲' : '▼'} {money0(Math.abs(p.pnl))} ({percent(p.pnlPct, 2)})
+                {up ? '▲' : '▼'} {money0(Math.abs(portfolio.data.pnl))} ({percent(portfolio.data.pnlPct, 2)})
               </Badge>
-              {p.dayChange !== 0 && (
-                <Badge tone={p.dayChange >= 0 ? 'positive' : 'negative'} className="text-caption">
-                  Today {p.dayChange >= 0 ? '+' : '−'}
-                  {money0(Math.abs(p.dayChange))}
+              {portfolio.data.dayChange !== 0 && (
+                <Badge tone={portfolio.data.dayChange >= 0 ? 'positive' : 'negative'} className="text-caption">
+                  Today {portfolio.data.dayChange >= 0 ? '+' : '−'}
+                  {money0(Math.abs(portfolio.data.dayChange))}
                 </Badge>
               )}
             </div>
-            <p className="ink-2 mt-3 text-label">Invested {money(p.invested)}</p>
+            <p className="ink-2 mt-3 text-label">Invested {money(portfolio.data.invested)}</p>
             {stocks.length > 0 && funds.length > 0 && (
               <div className="mt-4">
                 <AllocationBar
@@ -103,7 +102,10 @@ export default function Invest() {
             <Segmented
               className="min-w-44 flex-1"
               value={view}
-              onChange={(type) => setParams({ type }, { replace: true })}
+              onChange={(type) => {
+                setSelectedId(undefined)
+                setParams({ type }, { replace: true })
+              }}
               options={[
                 { value: 'all', label: 'All' },
                 { value: 'STOCK', label: 'Stocks' },
@@ -155,27 +157,27 @@ export default function Invest() {
               <Notice>{msg}</Notice>
             </div>
           )}
-          <ErrorText error={refresh.error ?? pf.error} />
+          <ErrorText error={refresh.error ?? portfolio.error} />
 
-          {p.holdings.length === 0 && (
+          {holdings.length === 0 && (
             <div className="mt-6">
               <Empty icon={PiggyBank} title="No holdings yet">
                 Add stocks and mutual funds, or import your Zerodha holdings CSV.
               </Empty>
             </div>
           )}
-          {((view === 'STOCK' && !stocks.length) || (view === 'MF' && !funds.length)) && !!p.holdings.length && (
+          {((view === 'STOCK' && !stocks.length) || (view === 'MF' && !funds.length)) && !!holdings.length && (
             <Empty icon={PiggyBank} title="No matching holdings" />
           )}
           <div className="grid grid-cols-1 gap-x-4 lg:grid-cols-2 group-has-[[data-detail]]:grid-cols-1">
             {view !== 'MF' && stocks.length > 0 && (
               <Section title={`Stocks · ${stocks.length}`}>
-                <HoldingList items={stocks} onPick={setSelected} color="var(--c-stock)" />
+                <HoldingList items={stocks} onPick={(holding) => setSelectedId(holding.id)} color="var(--c-stock)" />
               </Section>
             )}
             {view !== 'STOCK' && funds.length > 0 && (
               <Section title={`Mutual funds · ${funds.length}`}>
-                <HoldingList items={funds} onPick={setSelected} color="var(--c-fund)" />
+                <HoldingList items={funds} onPick={(holding) => setSelectedId(holding.id)} color="var(--c-fund)" />
               </Section>
             )}
           </div>
@@ -189,7 +191,7 @@ export default function Invest() {
             )}
           </Sheet>
         </div>
-        <DetailPanel half open={!!selected} title={selected?.name ?? 'Holding'} onClose={() => setSelected(null)}>
+        <DetailPanel half open={!!selected} title={selected?.name ?? 'Holding'} onClose={() => setSelectedId(undefined)}>
           {selected && (
             <div className="space-y-3">
               <BigMoney value={selected.currentValue ?? selected.invested} className="text-display-sm" />
@@ -203,7 +205,7 @@ export default function Invest() {
                 className="w-full"
                 onClick={() => {
                   setEditing(selected)
-                  setSelected(null)
+                  setSelectedId(undefined)
                 }}
               >
                 Edit holding
@@ -258,119 +260,5 @@ function HoldingList({ items, onPick, color }: { items: Holding[]; onPick: (h: H
         )
       })}
     </List>
-  )
-}
-
-function HoldingForm({ type, holding, onClose }: { type: 'STOCK' | 'MF'; holding?: Holding; onClose: () => void }) {
-  const [symbol, setSymbol] = useState(holding?.symbol ?? '')
-  const [name, setName] = useState(holding?.name ?? '')
-  const [exchange, setExchange] = useState<'NSE' | 'BSE'>((holding?.exchange as 'NSE' | 'BSE') ?? 'NSE')
-  const [quantity, setQuantity] = useState(holding ? String(holding.quantity) : '')
-  const [avgPrice, setAvgPrice] = useState(holding ? String(holding.avgPrice) : '')
-  const [search, setSearch] = useState('')
-  const schemes = useQuery({
-    queryKey: ['mf', search],
-    queryFn: () => api<MfScheme[]>('/mf/search?q=' + encodeURIComponent(search)),
-    enabled: type === 'MF' && !holding && search.trim().length >= 3,
-  })
-  const save = useMoneyMutation(
-    () =>
-      api(holding ? `/holdings/${holding.id}` : '/holdings', {
-        method: holding ? 'PUT' : 'POST',
-        body: { assetType: type, symbol, exchange: type === 'STOCK' ? exchange : null, name, quantity: Number(quantity), avgPrice: Number(avgPrice) },
-      }),
-    onClose,
-  )
-  const del = useMoneyMutation(() => api(`/holdings/${holding!.id}`, { method: 'DELETE' }), onClose)
-
-  return (
-    <form
-      className="space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault()
-        save.mutate(undefined)
-      }}
-    >
-      {holding && (
-        <div className="rounded-card bg-surface-2 p-4">
-          <p className="font-semibold">{holding.name}</p>
-          <div className="mt-2 grid grid-cols-3 gap-2 text-caption">
-            <div>
-              <p className="ink-2">Last price</p>
-              <p className="tabular text-label font-semibold">{money(holding.lastPrice)}</p>
-            </div>
-            <div>
-              <p className="ink-2">Value</p>
-              <p className="tabular text-label font-semibold">{money0(holding.currentValue)}</p>
-            </div>
-            <div>
-              <p className="ink-2">P&L</p>
-              <p className={cx('tabular text-label font-semibold', (holding.pnl ?? 0) >= 0 ? 'text-positive' : 'text-negative')}>{money0(holding.pnl)}</p>
-            </div>
-          </div>
-          {holding.priceAsOf && <p className="ink-3 mt-2 text-micro">Price as of {dateTime(holding.priceAsOf)}</p>}
-        </div>
-      )}
-      {type === 'STOCK'
-        ? !holding && (
-            <>
-              <Field label="Symbol" hint="NSE trading symbol, e.g. RELIANCE, TCS, NIFTYBEES">
-                <Input required autoFocus value={symbol} onChange={(e) => setSymbol(e.target.value.toUpperCase())} />
-              </Field>
-              <Segmented<'NSE' | 'BSE'>
-                value={exchange}
-                onChange={setExchange}
-                options={[
-                  { value: 'NSE', label: 'NSE' },
-                  { value: 'BSE', label: 'BSE' },
-                ]}
-              />
-            </>
-          )
-        : !holding && (
-            <div>
-              <Field label="Search fund" hint='e.g. "parag flexi direct growth"'>
-                <Input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} />
-              </Field>
-              {symbol && <Notice>Selected: {name}</Notice>}
-              <div className="mt-2 max-h-56 space-y-1 overflow-y-auto">
-                {(schemes.data ?? []).map((s) => (
-                  <button
-                    type="button"
-                    key={s.code}
-                    onClick={() => (setSymbol(s.code), setName(s.name), setSearch(''))}
-                    className="row block w-full rounded-box px-3 py-2.5 text-left text-label"
-                  >
-                    <span className="font-medium">{s.name}</span>
-                    <span className="ink-2 block text-caption">
-                      NAV {s.nav} · {s.navDate}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-      <div className="flex gap-3">
-        <Field label={type === 'MF' ? 'Units' : 'Quantity'}>
-          <Input required inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
-        </Field>
-        <Field label={type === 'MF' ? 'Avg NAV' : 'Avg price'}>
-          <Input required inputMode="decimal" value={avgPrice} onChange={(e) => setAvgPrice(e.target.value)} />
-        </Field>
-      </div>
-      <ErrorText error={save.error ?? del.error} />
-      <Button type="submit" className="w-full" disabled={save.isPending || !symbol}>
-        Save
-      </Button>
-      {holding && (
-        <Confirm ask="Remove this holding?" yes="Remove" busy={del.isPending} onYes={() => del.mutate(undefined)}>
-          {(ask) => (
-            <Button type="button" variant="danger" className="w-full" onClick={ask}>
-              <Trash size={16} /> Remove
-            </Button>
-          )}
-        </Confirm>
-      )}
-    </form>
   )
 }

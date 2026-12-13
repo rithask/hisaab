@@ -2,14 +2,9 @@ import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { createServer } from 'vite'
+import { createTestServer } from './test-server.mjs'
 
-// Use the app's JSX transform without listening on a port or starting the backend.
-const vite = await createServer({
-  cacheDir: 'node_modules/.vite-test',
-  server: { middlewareMode: true, ws: false, watch: null },
-  optimizeDeps: { noDiscovery: true },
-})
+const vite = await createTestServer()
 after(() => vite.close())
 const { AccountRow } = await vite.ssrLoadModule('/src/components/AccountRow.tsx')
 
