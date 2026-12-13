@@ -10,10 +10,10 @@ import { BalanceChange } from './PaidBy'
 import { NOT_SHARED, outcomeOf, rememberShared, SharedPicker, type Outcome, type Shared } from './SharedPicker'
 import { Button, cx, Dropdown, ErrorText, Input, pill, Segmented, Sheet, Fold, type DropdownOption } from './ui'
 
-export function AddTxnSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AddTxnSheet({ open, onClose, personId }: { open: boolean; onClose: () => void; personId?: number }) {
   return (
     <Sheet open={open} onClose={onClose} title="Add transaction">
-      {open && <AddTxnForm onClose={onClose} />}
+      {open && <AddTxnForm personId={personId} onClose={onClose} />}
     </Sheet>
   )
 }
@@ -27,7 +27,7 @@ type Kind = 'DEBIT' | 'CREDIT' | 'TRANSFER'
  * date and time picker); a recent payee fills them from last time. The rare extras (shared with people, a note)
  * are chips that each open their own few fields. It all fits on a phone screen without scrolling.
  */
-function AddTxnForm({ onClose }: { onClose: () => void }) {
+function AddTxnForm({ onClose, personId }: { onClose: () => void; personId?: number }) {
   const accounts = useAccounts()
   const cats = useCategories()
   const recent = useQuery({ queryKey: ['transactions', 'payees'], queryFn: () => api<{ items: Txn[] }>('/transactions?size=40') })
@@ -48,8 +48,8 @@ function AddTxnForm({ onClose }: { onClose: () => void }) {
   const [noting, setNoting] = useState(false)
   // Shared with people: who paid (me or a friend) and who it's split between; one control for all of it.
   const people = usePeople()
-  const [sharing, setSharing] = useState(false)
-  const [shared, setShared] = useState<Shared>(NOT_SHARED)
+  const [sharing, setSharing] = useState(personId != null)
+  const [shared, setShared] = useState<Shared>(personId ? { ...NOT_SHARED, members: ['me', personId] } : NOT_SHARED)
 
   const active = (accounts.data ?? []).filter((a) => !a.archived)
   // The default account: the one used most among recent payments in this direction (newest wins a tie), so

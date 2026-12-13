@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, HandCoins, PencilSimple, Receipt, Trash, Users, Wallet, X } from '@phosphor-icons/react'
+import { Check, PencilSimple, Receipt, Trash, Users, X } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, type Person, type Settlement, type Txn } from '../api'
-import { Avatar, BigMoney, Button, Card, Confirm, Fold, Empty, ErrorText, IconButton, Input, List, Page, PageHeader, PageSkeleton, Section, Sheet } from '../components/ui'
-import { dateTime, fromLocalInput, money, toLocalInput, firstName } from '../format'
+import { Avatar, BigMoney, Button, Card, Confirm, QueryError, Empty, ErrorText, IconButton, List, Page, PageHeader, PageSkeleton, Section, Sheet } from '../components/ui'
+import { dateTime, money, firstName } from '../format'
 import { useMoneyMutation } from '../hooks'
-import { DateTimePicker } from '../components/DatePicker'
-import { PaidByForm, standing } from '../components/PaidBy'
-import TxnSheet from '../components/TxnSheet'
+import SettlementSheet from '../components/SettlementSheet'
+import { PaidByForm } from '../components/PaidBy'
+import TxnSheet, { AddTxnSheet } from '../components/TxnSheet'
 import TxnRow from '../components/TxnRow'
 import { PersonSheet } from './People'
 
@@ -34,13 +34,14 @@ export default function PersonDetail() {
   const { id } = useParams()
   const nav = useNavigate()
   const d = useQuery({ queryKey: ['person', id], queryFn: () => api<Detail>(`/people/${id}`) })
-  const [sheet, setSheet] = useState<'payment' | 'theyPaid' | 'iPaid' | 'edit' | null>(null)
+  const [sheet, setSheet] = useState<'payment' | 'expense' | 'new' | 'theyPaid' | 'iPaid' | 'edit' | null>(null)
   const [open, setOpen] = useState<Txn | null>(null)
   const remove = useMoneyMutation(() => api(`/people/${id}`, { method: 'DELETE' }), () => nav('/people'))
   const delSettlement = useMoneyMutation((sid: number) => api(`/settlements/${sid}`, { method: 'DELETE' }))
   const confirmSettlement = useMoneyMutation((sid: number) => api(`/settlements/${sid}/confirm`, { method: 'POST' }))
   const rejectSettlement = useMoneyMutation((sid: number) => api(`/settlements/${sid}/reject`, { method: 'POST' }))
 
+  if (d.error) return <QueryError error={d.error} retry={() => d.refetch()} />
   if (!d.data) return <PageSkeleton />
   const { person: p, shares, settlements, paidForMe } = d.data
   const first = firstName(p.name)
@@ -92,14 +93,7 @@ export default function PersonDetail() {
             Settle up
           </Button>
         )}
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={() => setSheet('iPaid')}>
-            <Receipt size={17} /> Split a payment
-          </Button>
-          <Button variant="secondary" onClick={() => setSheet('theyPaid')}>
-            <Users size={17} /> {first} paid
-          </Button>
-        </div>
+        <Button className="mt-2 w-full" variant="secondary" onClick={() => setSheet('expense')}>Add expense</Button>
       </Card>
 
       <Section title="History">
@@ -156,7 +150,15 @@ export default function PersonDetail() {
       </Confirm>
       <ErrorText error={remove.error} />
 
-      <SettleSheet person={sheet === 'payment' ? p : null} onClose={() => setSheet(null)} />
+      <SettlementSheet person={sheet === 'payment' ? p : null} onClose={() => setSheet(null)} />
+      <Sheet half open={sheet === 'expense'} title="Add expense" onClose={() => setSheet(null)}>
+        <div className="space-y-3">
+          <Button className="w-full" onClick={() => setSheet('iPaid')}><Receipt size={17} /> Existing payment</Button>
+          <Button variant="secondary" className="w-full" onClick={() => setSheet('new')}>New shared expense</Button>
+          <Button variant="secondary" className="w-full" onClick={() => setSheet('theyPaid')}><Users size={17} /> {first} paid</Button>
+        </div>
+      </Sheet>
+      <AddTxnSheet open={sheet === 'new'} personId={p.id} onClose={() => setSheet(null)} />
       <Sheet open={sheet === 'theyPaid'} onClose={() => setSheet(null)} title={`${first} paid`}>
         {sheet === 'theyPaid' && <PaidByForm person={p} onDone={() => setSheet(null)} />}
       </Sheet>
@@ -175,6 +177,7 @@ function PickPayment({ first, onPick }: { first: string; onPick: (t: Txn) => voi
   const list = (q.data?.items ?? []).filter((t) => !t.paidBy && !t.transfer && !t.sharedAmount)
   return (
     <div>
+      <QueryError error={q.error} retry={() => q.refetch()} />
       <p className="ink-2 mb-3 px-1 text-label">Pick what you paid for, then tap Split with friends and choose {first}.</p>
       <List>
         {list.map((t) => (
@@ -184,122 +187,4 @@ function PickPayment({ first, onPick }: { first: string; onPick: (t: Txn) => voi
       </List>
     </div>
   )
-}
-
-/** "Settle up" with someone, from the Splits list or their page. */
-export function SettleSheet({ person, onClose }: { person: Person | null; onClose: () => void }) {
-  return (
-    <Sheet open={!!person} onClose={onClose} title={person ? `Settle up with ${firstName(person.name)}` : ''}>
-      {person && <SettleForm person={person} onClose={onClose} />}
-    </Sheet>
-  )
-}
-
-/**
- * Settling up is one tap: it says where things stand, picks the money that most likely settled it (the app's best
- * match by sender name, then by amount), and offers one button. The amount, the direction, a different payment or
- * cash are there to change, but folded away. Linking the payment stops it counting as income or spending.
- */
-function SettleForm({ onClose, person }: { onClose: () => void; person: Person }) {
-  const first = firstName(person.name)
-  const [direction, setDirection] = useState<'IN' | 'OUT'>(person.outstanding < 0 ? 'OUT' : 'IN')
-  const due = Math.abs(person.outstanding)
-  const open = useQuery({ queryKey: ['open-payments', person.id, direction], queryFn: () => api<Txn[]>(`/people/${person.id}/open-payments?direction=${direction}`) })
-  // undefined: not chosen yet (use the best match); null: cash or another account
-  const [picked, setPicked] = useState<Txn | null | undefined>(undefined)
-  const best = (open.data ?? []).find((t) => matches(t, person, due))
-  const txn = picked === undefined ? (best ?? null) : picked
-  const [amount, setAmount] = useState<string | null>(null)
-  const value = amount != null ? Number(amount) : txn ? Math.min(txn.amount, due || txn.amount) : due
-  const [changing, setChanging] = useState<'amount' | 'payment' | null>(null)
-  const [when, setWhen] = useState(toLocalInput())
-  const [note, setNote] = useState('')
-  const save = useMoneyMutation(
-    () => api('/settlements', { body: { personId: person.id, direction, amount: value, txnId: txn?.id, settledAt: txn ? undefined : fromLocalInput(when), note } }),
-    onClose,
-  )
-  const flip = () => (setDirection(direction === 'IN' ? 'OUT' : 'IN'), setPicked(undefined), setAmount(null))
-  if (!open.data) return <div className="h-48 animate-pulse rounded-card bg-surface-2" />
-
-  const others = open.data.filter((t) => t.id !== txn?.id).slice(0, 6)
-  return (
-    <form
-      className="space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault()
-        save.mutate(undefined)
-      }}
-    >
-      <div className="text-center">
-        <p className="ink-2 text-body">{direction === 'IN' ? `${first} pays you` : `You pay ${first}`}</p>
-        <button type="button" onClick={() => setChanging(changing === 'amount' ? null : 'amount')} className="mt-1 inline-flex items-baseline gap-2">
-          <BigMoney value={value} className="text-display-sm leading-tight" />
-          <PencilSimple size={16} className="ink-3" />
-        </button>
-        <Fold open={changing === 'amount'}>
-          <div className="mx-auto mt-2 max-w-[200px]">
-            <Input autoFocus inputMode="decimal" aria-label="Amount" className="text-center" value={amount ?? String(value)} onChange={(e) => setAmount(e.target.value)} />
-          </div>
-        </Fold>
-        <p className="ink-2 mt-1 text-small">
-          {standing(person.outstanding, first)} → <b className="text-ink">{standing(person.outstanding + (direction === 'OUT' ? value : -value), first)}</b>
-        </p>
-      </div>
-
-      {/* The money it was: the best match is picked already; anything else is one tap away. */}
-      <button type="button" onClick={() => setChanging(changing === 'payment' ? null : 'payment')} className="row flex w-full items-center gap-3 rounded-card bg-surface-2 px-4 py-3 text-left">
-        {txn ? <HandCoins size={20} className="shrink-0" /> : <Wallet size={20} className="shrink-0" />}
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-body font-medium">{txn ? (txn.counterparty ?? txn.description ?? 'Payment') : 'Cash or another account'}</span>
-          <span className="ink-2 block truncate text-caption">
-            {txn ? `${money(txn.amount)} · ${dateTime(txn.occurredAt)} · ${txn.account?.name ?? ''}` : 'Money the app didn\'t see'}
-          </span>
-        </span>
-        <span className="shrink-0 text-label font-medium text-accent">Change</span>
-      </button>
-      <Fold open={changing === 'payment'}>
-        <List >
-          {others.map((t) => (
-            <button key={t.id} type="button" onClick={() => (setPicked(t), setAmount(null), setChanging(null))} className="row flex w-full items-center gap-3 px-4 py-3 text-left">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-body font-medium">{t.counterparty ?? t.description ?? (direction === 'IN' ? 'Money received' : 'Payment')}</span>
-                <span className="ink-2 block truncate text-caption">
-                  {dateTime(t.occurredAt)} · {t.account?.name}
-                </span>
-              </span>
-              <span className="tabular shrink-0 text-body font-semibold">{money(t.amount)}</span>
-            </button>
-          ))}
-          {txn && (
-            <button type="button" onClick={() => (setPicked(null), setAmount(null), setChanging(null))} className="row flex w-full items-center gap-3 px-4 py-3 text-left">
-              <Wallet size={19} className="ink-2 shrink-0" />
-              <span className="flex-1 text-body font-medium">Cash or another account</span>
-            </button>
-          )}
-        </List>
-      </Fold>
-      {!txn && (
-        <div className="space-y-2">
-          <DateTimePicker value={when} onChange={setWhen} max={toLocalInput()} label="When" />
-          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional): cash, GPay…" aria-label="Note" />
-        </div>
-      )}
-
-      <ErrorText error={save.error} />
-      <Button type="submit" className="w-full" disabled={save.isPending || !(value > 0) || (!!txn && value > txn.amount)}>
-        Settle {money(value)}
-      </Button>
-      <button type="button" className="link ink-2 mx-auto block text-small font-medium" onClick={flip}>
-        {direction === 'IN' ? `It was you paying ${first}` : `It was ${first} paying you`}
-      </button>
-    </form>
-  )
-}
-
-/** A payment the app is confident settles it: from someone with their name, or exactly the amount due. */
-function matches(t: Txn, p: Person, due: number) {
-  const who = (t.counterparty ?? '').trim().toLowerCase()
-  const names = [p.name, p.upiName].filter((n): n is string => !!n).map((n) => n.toLowerCase())
-  const named = who.length >= 3 && names.some((n) => who.includes(n) || n.includes(who))
-  return named || Math.abs(t.amount - due) < 0.01
 }
