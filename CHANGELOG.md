@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Load transaction and message editors when opened.
 - Show the loading screen immediately and check the session and time zone together.
 - Open Insights, Investments and Year in review without loading the Net worth chart library.
 - Pick dates directly in Insights. Use one message status filter, shorter Activity filters and inline bank support at PDF selection.

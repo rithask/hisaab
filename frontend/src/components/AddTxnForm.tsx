@@ -8,15 +8,7 @@ import { categoryIcon } from '../icons'
 import { accountOptions, categoryOptions } from './options'
 import { BalanceChange } from './PaidBy'
 import { NOT_SHARED, outcomeOf, rememberShared, SharedPicker, type Outcome, type Shared } from './SharedPicker'
-import { Button, cx, Dropdown, ErrorText, Input, pill, Segmented, Sheet, Fold, type DropdownOption } from './ui'
-
-export function AddTxnSheet({ open, onClose, personId }: { open: boolean; onClose: () => void; personId?: number }) {
-  return (
-    <Sheet open={open} onClose={onClose} title="Add transaction">
-      {open && <AddTxnForm personId={personId} onClose={onClose} />}
-    </Sheet>
-  )
-}
+import { Button, cx, Dropdown, ErrorText, Input, pill, Segmented, Fold, type DropdownOption } from './ui'
 
 const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD']
 type Kind = 'DEBIT' | 'CREDIT' | 'TRANSFER'
@@ -27,7 +19,7 @@ type Kind = 'DEBIT' | 'CREDIT' | 'TRANSFER'
  * date and time picker); a recent payee fills them from last time. The rare extras (shared with people, a note)
  * are chips that each open their own few fields. It all fits on a phone screen without scrolling.
  */
-function AddTxnForm({ onClose, personId }: { onClose: () => void; personId?: number }) {
+export default function AddTxnForm({ onClose, personId }: { onClose: () => void; personId?: number }) {
   const accounts = useAccounts()
   const cats = useCategories()
   const recent = useQuery({ queryKey: ['transactions', 'payees'], queryFn: () => api<{ items: Txn[] }>('/transactions?size=40') })
