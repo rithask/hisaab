@@ -3,7 +3,7 @@ import { lazy, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { api } from './api'
 import Layout from './components/Layout'
-import { clearSavedData } from './pwa'
+import { clearSavedData, useOnline } from './pwa'
 import { Button, PageSkeleton } from './components/ui'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -32,6 +32,7 @@ const Transactions = lazy(() => import('./pages/Transactions'))
 
 export default function App() {
   const qc = useQueryClient()
+  const online = useOnline()
   const [pending, setPending] = useState(() => {
     try {
       return !!localStorage.getItem('hisaab:logout-pending')
@@ -44,7 +45,7 @@ export default function App() {
     retry: false, staleTime: Infinity, enabled: !pending,
   })
   const logout = useQuery({
-    queryKey: ['logout'], enabled: pending, retry: false, gcTime: 0,
+    queryKey: ['logout'], enabled: pending && online, retry: false, gcTime: 0,
     queryFn: async () => {
       await clearSavedData()
       await api('/auth/logout', { method: 'POST' })
@@ -88,8 +89,8 @@ export default function App() {
 
   if (pending) return (
     <div className="mx-auto max-w-md space-y-4 p-6">
-      <p>{logout.isError ? 'Locked on this device. Reconnect to finish signing out on the server.' : 'Signing out…'}</p>
-      {logout.isError && <Button onClick={() => logout.refetch()}>Retry sign-out</Button>}
+      <p>{!online || logout.isError ? 'Locked on this device. Reconnect to finish signing out on the server.' : 'Signing out…'}</p>
+      {(!online || logout.isError) && <Button disabled={!online} onClick={() => logout.refetch()}>Retry sign-out</Button>}
     </div>
   )
   if (me.isLoading) return <div className="px-4"><PageSkeleton /></div>

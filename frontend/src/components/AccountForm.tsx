@@ -11,7 +11,7 @@ import { Button, Chip, cx, ErrorText, Field, Fold, Input, Segmented } from './ui
  * Create or edit a bank account, credit card or cash wallet: which bank and today's balance are all it needs. The
  * last 4 digits are learned from the first alert; the name, card cycle and limit are optional, under More details.
  */
-export default function AccountForm({ account, onDone, presetType }: { account?: Account; onDone: () => void; presetType?: AccountType }) {
+export default function AccountForm({ account, onDone, presetType, onCorrect }: { account?: Account; onCorrect?: () => void; onDone: () => void; presetType?: AccountType }) {
   const [type, setType] = useState<AccountType>(account?.type ?? presetType ?? 'BANK')
   const [name, setName] = useState(account?.name ?? '')
   const [institution, setInstitution] = useState<Institution>(account?.institution ?? 'OTHER')
@@ -23,7 +23,6 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
   const [dueDay, setDueDay] = useState(account?.dueDay ? String(account.dueDay) : '')
 
   const isCard = type === 'CREDIT_CARD'
-  const [correcting, setCorrecting] = useState(false)
   const [more, setMore] = useState(false)
   // A name isn't required: "HDFC card", "Axis savings", "Cash" are used when it's left empty.
   const bankLabel = institution === 'OTHER' ? (isCard ? 'Credit' : 'Bank') : institution === 'AXIS' ? 'Axis' : institution === 'CANARA' ? 'Canara' : institution
@@ -37,8 +36,8 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
           type,
           institution,
           last4: last4 || null,
-          openingBalance: Number(opening || 0),
-          openingDate: openingDate === toLocalInput(account?.openingDate) && account ? account.openingDate : fromLocalInput(openingDate),
+          openingBalance: Number(opening),
+          openingDate: account && openingDate === toLocalInput(account.openingDate) ? account.openingDate : fromLocalInput(openingDate),
           creditLimit: isCard && limit ? Number(limit) : null,
           statementDay: isCard && statementDay ? Number(statementDay) : null,
           dueDay: isCard && dueDay ? Number(dueDay) : null,
@@ -59,7 +58,6 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
   // Filled in, under More details, so the summary on the fold says what's set.
   const extras = [last4 && `•••• ${last4}`, isCard && limit && 'limit', isCard && (statementDay || dueDay) && 'cycle'].filter(Boolean).join(' · ')
 
-  if (account && correcting) return <BalanceForm account={account} onDone={onDone} />
 
   return (
     <form
@@ -94,8 +92,8 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
           <p className="ink-2 text-small">{isCard ? 'Total outstanding' : 'Current balance'}</p>
           <p className="tabular text-heading font-semibold">{money(account.balance)}</p>
           {account.card && <DueSummary card={account.card} />}
-          {!account.archived && (
-            <Button type="button" variant="secondary" onClick={() => setCorrecting(true)}>
+          {!account.archived && onCorrect && (
+            <Button type="button" variant="secondary" onClick={onCorrect}>
               {isCard ? 'Update outstanding' : 'Update balance'}
             </Button>
           )}
@@ -151,7 +149,7 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
         </div>
       )}
       <ErrorText error={save.error ?? archive.error} />
-      <Button type="submit" className="w-full" disabled={save.isPending}>
+      <Button type="submit" className="w-full" disabled={save.isPending || !opening.trim() || !Number.isFinite(Number(opening))}>
         {account ? 'Save changes' : 'Add account'}
       </Button>
       {account && (
@@ -163,7 +161,7 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
   )
 }
 
-function BalanceForm({ account, onDone }: { account: Account; onDone: () => void }) {
+export function BalanceForm({ account, onDone }: { account: Account; onDone: () => void }) {
   const [value, setValue] = useState(String(account.balance))
   const [reason, setReason] = useState('')
   const actual = Number(value)

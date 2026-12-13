@@ -16,6 +16,10 @@ export function DueSummary({ card }: { card: NonNullable<Account['card']> }) {
       </p>
       <p className="ink-2">{card.statementSource} bill {money(card.statementAmount)} · Credits {money(card.paidSinceStatement)}</p>
       <p className="ink-2">Unbilled purchases {money(card.spentThisCycle)}</p>
+      {card.nextStatement && <p className="ink-2">Next statement · {shortDate(card.nextStatement)}</p>}
+      {card.remainingDue > card.outstanding && card.remainingDue > 0 && (
+        <p className="text-attention">The bill exceeds the current outstanding. Check for missing credits before paying.</p>
+      )}
       {card.minimumDue != null && <p className="ink-2">Original minimum due {money(card.minimumDue)}</p>}
     </div>
   )

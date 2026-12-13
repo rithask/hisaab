@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Bank, Plus, Wallet } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { api, type Account } from '../api'
-import AccountForm from '../components/AccountForm'
+import AccountForm, { BalanceForm } from '../components/AccountForm'
 import { CardActions } from '../components/CardActions'
 import BankCard from '../components/BankCard'
 import { Empty, IconButton, List, PageHeader, PageSkeleton, Section, Sheet, Page, IconBadge, MORE } from '../components/ui'
@@ -12,6 +12,8 @@ import { money } from '../format'
 export default function Accounts() {
   const list = useQuery({ queryKey: ['accounts', 'all'], queryFn: () => api<Account[]>('/accounts?includeArchived=true') })
   const [editing, setEditing] = useState<Account | 'new' | null>(null)
+  const [correcting, setCorrecting] = useState(false)
+  const close = () => { setEditing(null); setCorrecting(false) }
   if (!list.data) return <PageSkeleton />
   const active = list.data.filter((a) => !a.archived)
   const cards = active.filter((a) => a.type === 'CREDIT_CARD')
@@ -56,8 +58,10 @@ export default function Accounts() {
         </Section>
       )}
 
-      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing === 'new' ? 'Add account' : 'Edit account'}>
-        {editing && <AccountForm account={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />}
+      <Sheet open={!!editing} onClose={close} title={editing === 'new' ? 'Add account' : correcting ? (editing?.card ? 'Update outstanding' : 'Update balance') : 'Edit account'}>
+        {editing && (correcting && editing !== 'new'
+          ? <BalanceForm account={editing} onDone={close} />
+          : <AccountForm account={editing === 'new' ? undefined : editing} onDone={close} onCorrect={() => setCorrecting(true)} />)}
       </Sheet>
     </Page>
   )
