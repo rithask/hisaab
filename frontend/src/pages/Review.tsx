@@ -61,7 +61,7 @@ export default function Review() {
             </Section>
             {r.months.length > 0 && (
               <Section title="Month by month">
-                <Card className="p-4">
+                <Card className="px-2 py-4 min-[360px]:px-4">
                   <PeriodBars
                     selected={null}
                     onSelect={(m) => m && nav(`/reports?view=month&at=${m}-01`)}

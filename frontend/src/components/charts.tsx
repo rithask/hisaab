@@ -251,7 +251,7 @@ export function PeriodBars({
 }) {
   const max = Math.max(1, ...items.map((i) => i.value))
   return (
-    <div className="@container flex h-40 items-end gap-1 sm:gap-2">
+    <div className={cx('@container flex h-40 items-end sm:gap-2', items.length > 7 ? 'gap-0.5' : 'gap-1')}>
       {items.map((it, idx) => {
         const on = selected === it.key || (!selected && highlightLast && idx === items.length - 1)
         const dim = selected != null && selected !== it.key
