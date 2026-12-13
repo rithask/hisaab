@@ -59,15 +59,11 @@ export default function Transactions() {
   const setMany = (kv: Record<string, string | undefined>) => {
     const n = new URLSearchParams(params)
     for (const [k, v] of Object.entries(kv)) v ? n.set(k, v) : n.delete(k)
+    setOpen(null)
     setParams(n, { replace: true })
   }
   const active = describe(params, accounts.data ?? [], cats.data ?? [])
-  const set = (k: string, v: string | undefined) => {
-    const n = new URLSearchParams(params)
-    if (v) n.set(k, v)
-    else n.delete(k)
-    setParams(n, { replace: true })
-  }
+  const set = (key: string, value: string | undefined) => setMany({ [key]: value })
 
   useEffect(() => {
     if ((params.get('q') ?? '') === q.trim()) return
@@ -75,6 +71,7 @@ export default function Transactions() {
       const next = new URLSearchParams(params)
       if (q.trim()) next.set('q', q.trim())
       else next.delete('q')
+      setOpen(null)
       setParams(next, { replace: true })
     }, 250)
     return () => window.clearTimeout(timer)
@@ -93,19 +90,19 @@ export default function Transactions() {
     const groups: { key: string; label: string; items: Txn[]; out: number }[] = []
     // Sorted by amount, days are mixed: one flat list (rows show their date) instead of a header per row.
     const byAmount = filters.sort === 'largest' || filters.sort === 'smallest'
-    for (const t of items) {
-      const k = byAmount ? 'all' : dayKey(t.occurredAt)
-      let g = groups[groups.length - 1]
-      if (!g || g.key !== k)
-        groups.push(
-          (g = {
-            key: k,
-            label: byAmount ? (filters.sort === 'largest' ? 'Largest first' : 'Smallest first') : dateLabel(t.occurredAt),
-            items: [],
-            out: summary?.dailyExpense?.[k] ?? 0,
-          }),
-        )
-      g.items.push(t)
+    for (const transaction of items) {
+      const key = byAmount ? 'all' : dayKey(transaction.occurredAt)
+      let group = groups.at(-1)
+      if (!group || group.key !== key) {
+        group = {
+          key,
+          label: byAmount ? (filters.sort === 'largest' ? 'Largest first' : 'Smallest first') : dateLabel(transaction.occurredAt),
+          items: [],
+          out: summary?.dailyExpense?.[key] ?? 0,
+        }
+        groups.push(group)
+      }
+      group.items.push(transaction)
     }
     return groups
   }, [list.data, filters.sort, summary])

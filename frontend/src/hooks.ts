@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { SIGNED_OUT_KEY } from './pages/Login'
 import { api, type Account, type Category, type Feature, type Person, type Settings } from './api'
@@ -41,4 +42,18 @@ export function useSignOut() {
     }
     window.dispatchEvent(new Event('hisaab:logout'))
   }
+}
+
+/** Preserve expanded lists when following a row into Activity and returning with Back. */
+export function useExpansion(key: string, defaultOpen = false) {
+  const [params, setParams] = useSearchParams()
+  const open = params.has(key) ? params.get(key) === '1' : defaultOpen
+  const change = (expanded: boolean) => {
+    if (expanded === open) return
+    const next = new URLSearchParams(params)
+    if (expanded === defaultOpen) next.delete(key)
+    else next.set(key, expanded ? '1' : '0')
+    setParams(next, { replace: true })
+  }
+  return [open, change] as const
 }

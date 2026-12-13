@@ -21,7 +21,7 @@ import {
   Page,
 } from '../components/ui'
 import { money } from '../format'
-import { useMoneyMutation, usePeople } from '../hooks'
+import { useExpansion, useMoneyMutation, usePeople } from '../hooks'
 
 function BalanceGroup({ people }: { people: Person[] }) {
   return (
@@ -59,6 +59,7 @@ function BalanceGroup({ people }: { people: Person[] }) {
 
 export default function People({ compact = false }: { compact?: boolean }) {
   const people = usePeople()
+  const [settledOpen, setSettledOpen] = useExpansion('settled')
   const [adding, setAdding] = useState(false)
   const list = [...(people.data ?? [])].sort((a, b) => Math.abs(b.outstanding) - Math.abs(a.outstanding))
   const groups = [
@@ -106,7 +107,7 @@ export default function People({ compact = false }: { compact?: boolean }) {
               </Section>
             )}
             {settled.length > 0 && (
-              <details className="mt-4">
+              <details open={settledOpen} onToggle={event => setSettledOpen(event.currentTarget.open)} className="mt-4">
                 <summary className="row cursor-pointer py-3 font-semibold">Settled · {settled.length}</summary>
                 <BalanceGroup people={settled} />
               </details>
