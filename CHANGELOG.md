@@ -20,6 +20,7 @@ must do when upgrading (marked **Upgrade:**).
 - Review and link existing bank debits and card credits before recording payments.
 - Reconcile identifiable late bank alerts with a single manual card payment.
 - Clarify backup, reset and access decisions and hide unavailable email import.
+- Show mail setup on demand and confirm sender trust and message removal.
 
 ## [0.20.0] - 2026-12-13
 

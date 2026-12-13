@@ -1,24 +1,25 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowsClockwise, ChatText, GraduationCap, EnvelopeOpen, EnvelopeSimple, ShieldCheck, UploadSimple } from '@phosphor-icons/react'
+import { ChatText, GraduationCap, EnvelopeOpen, EnvelopeSimple, ShieldCheck, UploadSimple } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, qs, type Email, type EmailStatus, type TeachResult } from '../api'
-import { Badge, Button, Chip, Confirm, cx, Empty, ErrorText, List, Notice, PageHeader, Section, Sheet, Page } from '../components/ui'
+import { Badge, Button, Chip, Confirm, cx, Empty, ErrorText, List, Notice, PageHeader, Sheet, Page } from '../components/ui'
 import { count, dateTime } from '../format'
-import { useMoneyMutation } from '../hooks'
+import { SyncMail } from '../components/SyncMail'
+import { useMoneyMutation, useSettings } from '../hooks'
 import SmsPasteSheet from '../components/SmsPasteSheet'
 import TeachForm from '../components/TeachForm'
 
 const tone: Record<EmailStatus, 'positive' | 'attention' | 'negative' | 'neutral' | 'accent'> = {
-  PARSED: 'positive',
   NEEDS_REVIEW: 'attention',
+  PARSED: 'positive',
   ERROR: 'negative',
   IGNORED: 'neutral',
   DUPLICATE: 'neutral',
   STATEMENT: 'accent',
 }
 // In plain words, for the badges and filters.
-const label = (s: EmailStatus) => ({ PARSED: 'recorded', NEEDS_REVIEW: 'needs you', ERROR: "couldn't read", IGNORED: 'skipped', DUPLICATE: 'already recorded', STATEMENT: 'statement' })[s]
+const label = (s: EmailStatus) => ({ PARSED: 'Recorded', NEEDS_REVIEW: 'To review', ERROR: "Couldn't read", IGNORED: 'Skipped', DUPLICATE: 'Duplicate', STATEMENT: 'Statement' })[s]
 
 export default function Inbox() {
   const [filter, setFilter] = useState<EmailStatus | ''>('')
@@ -37,9 +38,7 @@ export default function Inbox() {
     if (shared) window.history.replaceState(null, '', '/inbox')
   }, [shared])
 
-  const sync = useMoneyMutation(() => api<{ fetched: number; processed: number; error?: string }>('/mail/sync', { method: 'POST' }), (r) =>
-    setMsg(r.error ? `Sync failed: ${r.error}` : `Checked mailbox: ${r.fetched} new message(s).`),
-  )
+  const mailConfigured = useSettings().data?.mail.configured
   const upload = useMoneyMutation(
     (f: File) => {
       const form = new FormData()
@@ -51,16 +50,14 @@ export default function Inbox() {
 
   return (
     <Page>
-      <PageHeader up={{ to: '/settings', label: 'Settings' }} title="Messages" subtitle="Every bank email and SMS the app has seen" />
-      <div className="grid grid-cols-3 gap-2">
-        <Button variant="secondary" size="sm" className="h-11 whitespace-nowrap px-2 text-small" onClick={() => sync.mutate(undefined)} disabled={sync.isPending}>
-          <ArrowsClockwise size={16} /> {sync.isPending ? "Syncing…" : "Sync mail"}
-        </Button>
-        <Button variant="secondary" size="sm" className="h-11 whitespace-nowrap px-2 text-small" onClick={() => setPasting(true)}>
+      <PageHeader up={{ to: '/settings', label: 'Settings' }} title="Messages" />
+      <div className="flex flex-wrap items-center gap-2">
+        {mailConfigured && <SyncMail />}
+        <Button variant="secondary" size="sm" onClick={() => setPasting(true)}>
           <ChatText size={16} /> Paste SMS
         </Button>
-        <Button variant="secondary" size="sm" className="h-11 whitespace-nowrap px-2 text-small" onClick={() => fileRef.current?.click()}>
-          <UploadSimple size={16} /> .eml
+        <Button variant="secondary" size="sm" disabled={upload.isPending} onClick={() => fileRef.current?.click()}>
+          <UploadSimple size={16} /> Upload email
         </Button>
         <input ref={fileRef} type="file" accept=".eml,message/rfc822" className="hidden" onChange={(e) => (e.target.files?.[0] && upload.mutate(e.target.files[0]), (e.target.value = ''))} />
       </div>
@@ -69,9 +66,9 @@ export default function Inbox() {
           <Notice tone="neutral">{msg}</Notice>
         </div>
       )}
-      <ErrorText error={sync.error ?? upload.error} />
+      <ErrorText error={upload.error ?? all.error} />
 
-      <Section title="All messages">
+      <div className="mt-4">
         <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
           <Chip active={filter === ''} onClick={() => setFilter('')}>
             All
@@ -83,13 +80,13 @@ export default function Inbox() {
           ))}
         </div>
         {all.data?.length === 0 ? (
-          <Empty icon={EnvelopeSimple} title="No emails here">
-            Forward bank alerts to your tracking mailbox, set up SMS forwarding in Settings, or paste an SMS.
+          <Empty icon={EnvelopeSimple} title={filter ? "No matching messages" : "No messages yet"}>
+            {filter ? 'Try another filter.' : <Link className="link inline-block py-3" to="/settings/mail">Set up alerts</Link>}
           </Empty>
         ) : (
           <EmailList items={all.data ?? []} onOpen={setOpen} />
         )}
-      </Section>
+      </div>
 
       <SmsPasteSheet open={pasting} onClose={() => setPasting(false)} initialText={shared} />
       <Sheet view open={open != null} onClose={() => setOpen(null)} title="Message">
@@ -131,8 +128,7 @@ export function EmailView({ id, onDone }: { id: number; onDone: () => void }) {
   const trust = useMoneyMutation(() => api<{ domain: string; recorded: number }>(`/emails/${id}/trust-sender`, { method: 'POST' }))
   const [teaching, setTeaching] = useState(false)
   const [taught, setTaught] = useState<TeachResult | null>(null)
-  if (!e.data) return null
-  const sms = e.data.channel === 'SMS'
+  if (!e.data) return <ErrorText error={e.error} />
   const bill = e.data.parser === 'card-bill'
   const teachable = !bill && e.data.status !== 'STATEMENT'
   const pending = e.data.status === 'NEEDS_REVIEW' || e.data.status === 'ERROR' || e.data.status === 'IGNORED'
@@ -156,40 +152,40 @@ export function EmailView({ id, onDone }: { id: number; onDone: () => void }) {
           </div>
         )}
       </div>
-      {!teaching && <pre className="max-h-[45dvh] overflow-auto whitespace-pre-wrap rounded-card bg-surface-2 p-3 font-mono text-micro leading-relaxed">{e.data.bodyText}</pre>}
+      {!teaching && e.data.bodyText && (
+        <details>
+          <summary className="link cursor-pointer py-3">View original</summary>
+          <pre className="max-h-[45dvh] overflow-auto whitespace-pre-wrap break-words rounded-card bg-surface-2 p-3 font-mono text-caption leading-relaxed">{e.data.bodyText}</pre>
+        </details>
+      )}
       {taught && (
         <Notice tone="positive">
           {taught.txnId ? 'Recorded.' : 'Already recorded.'}
-          {taught.learnedFormat && taught.mergedFormat
-            ? ' Combined it with a similar message it already knew, so both wordings are read from now on.'
-            : taught.learnedFormat
-            ? ' Learned how this message is worded, so the next one like it is read automatically.'
+          {taught.learnedFormat
+            ? ' Similar messages will be read automatically.'
             : taught.conflicts > 0
-              ? ` Didn't learn this wording: it would change how ${taught.conflicts} message${taught.conflicts > 1 ? 's' : ''} you taught earlier ${taught.conflicts > 1 ? 'are' : 'is'} read.`
-              : ' The amount isn\'t in the text, so there was nothing to learn from it.'}
-          {taught.learnedAccount ? ' Remembered which account it belongs to.' : ''}
-          {taught.category
-            ? taught.categoryByWording
-              ? ` Filed under ${taught.category}; messages worded like this will be too.`
-              : ` Filed under ${taught.category}.`
-            : ''}
-          {taught.pausedFormat ? ' The wording that misread it was corrected too often, so it\'s paused (Settings → Learned rules).' : ''}
-          {taught.alsoFixed > 0 ? ` ${taught.alsoFixed} other waiting message${taught.alsoFixed > 1 ? 's were' : ' was'} recorded too.` : ''}
+              ? ' Format conflicts with existing rules and was skipped.'
+              : ' Amount missing from the message. Format skipped.'}
+          {taught.learnedAccount && ' Account remembered.'}
+          {taught.category && ` Category · ${taught.category}.`}
+          {taught.categoryByWording && ' Similar messages will use this category.'}
+          {taught.pausedFormat && ' Previous format paused in Learned rules.'}
+          {taught.alsoFixed > 0 && ` Also recorded · ${count(taught.alsoFixed)}.`}
         </Notice>
       )}
-      {bill && <Link className="link tap flex items-center" to="/accounts">Check Accounts & cards</Link>}
+      {bill && <Link className="link tap flex items-center" to="/accounts">Accounts & cards</Link>}
       <ErrorText error={dismiss.error ?? reprocess.error ?? skip.error ?? trust.error} />
       {teachable && teaching && <TeachForm id={id} onDone={(r) => (setTaught(r), setTeaching(false))} />}
       {teachable && !teaching && !taught && !trust.data && e.data.hold !== 'UNKNOWN_SENDER' && (
         <Button variant={pending ? 'primary' : 'secondary'} className="w-full" onClick={() => setTeaching(true)}>
-          <GraduationCap size={18} /> {e.data.status === 'PARSED' ? 'This was read wrong' : 'Tell me what this is'}
+          <GraduationCap size={18} /> {e.data.status === 'PARSED' ? 'Correct message' : 'Teach Hisaab'}
         </Button>
       )}
       {e.data.status === 'PARSED' && !teaching && !taught && !skip.data && (
         <Confirm ask="Remove its transaction and skip messages worded like this?" yes="Remove" busy={skip.isPending} onYes={() => skip.mutate(undefined)}>
           {(ask) => (
-            <button className="ink-2 w-full text-center text-label font-medium" onClick={ask}>
-              This isn't a transaction
+            <button className="pressable ink-2 min-h-11 w-full text-center text-label font-medium" onClick={ask}>
+              Not a transaction
             </button>
           )}
         </Confirm>
@@ -209,32 +205,32 @@ export function EmailView({ id, onDone }: { id: number; onDone: () => void }) {
         </Notice>
       )}
       {e.data.hold === 'UNKNOWN_SENDER' && e.data.status === 'NEEDS_REVIEW' && !trust.data && (
-        <Button className="w-full" disabled={trust.isPending} onClick={() => trust.mutate(undefined)}>
-          <ShieldCheck size={18} /> Trust {e.data.senderDomain}
-        </Button>
+        <Confirm
+          ask={<span className="break-words">Trust {e.data.senderDomain}? Hisaab will process held and future alerts from this domain.</span>}
+          yes="Trust"
+          busy={trust.isPending}
+          onYes={() => trust.mutate(undefined)}
+        >
+          {(ask) => <Button className="w-full" onClick={ask}><ShieldCheck size={18} /> Trust sender</Button>}
+        </Confirm>
       )}
       {pending && !teaching && !taught && !trust.data && (
-        <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" onClick={() => reprocess.mutate(undefined)}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" className="flex-1" disabled={reprocess.isPending} onClick={() => reprocess.mutate(undefined)}>
             Try again
           </Button>
           {bill && e.data.status !== 'IGNORED' && (
             <Button variant="secondary" className="flex-1" disabled={dismiss.isPending} onClick={() => dismiss.mutate(undefined)}>
-              Dismiss this alert
+              Dismiss alert
             </Button>
           )}
           {!bill && e.data.status !== 'IGNORED' && !skip.data && (
-            <Button variant="secondary" className="flex-1" disabled={skip.isPending} onClick={() => skip.mutate(undefined)}>
-              Not a transaction
-            </Button>
+            <Confirm ask="Skip this and similar messages?" yes="Skip" busy={skip.isPending} onYes={() => skip.mutate(undefined)}>
+              {(ask) => <Button variant="secondary" className="flex-1" onClick={ask}>Not a transaction</Button>}
+            </Confirm>
           )}
         </div>
       )}
-      {teachable && <p className="ink-3 text-caption">
-        {sms
-          ? 'Correcting an SMS teaches the app: it remembers the wording and the account, and re-checks everything else waiting for you.'
-          : 'Correcting an email teaches the app how it\'s worded, so the next alert like it is read automatically. Its sender is trusted from then on.'}
-      </p>}
     </div>
   )
 }

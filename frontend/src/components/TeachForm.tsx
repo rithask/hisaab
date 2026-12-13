@@ -96,7 +96,7 @@ export default function TeachForm({ id, onDone }: { id: number; onDone: (r: Teac
   const kindCats = (cats.data ?? []).filter((c) => c.kind === kind)
   // a category of the other kind no longer fits once the direction changes
   const category = kindCats.find((c) => c.id === categoryId)
-  if (!preview.data) return null
+  if (!preview.data) return <ErrorText error={preview.error} />
 
   return (
     <form
@@ -112,8 +112,8 @@ export default function TeachForm({ id, onDone }: { id: number; onDone: (r: Teac
           onChange={setMark}
           className="bg-surface"
           options={[
-            { value: 'amount', label: 'Tap the amount' },
-            { value: 'payee', label: 'Tap the payee' },
+            { value: 'amount', label: 'Amount' },
+            { value: 'payee', label: 'Payee' },
           ]}
         />
         <p className="ink-3 mt-1.5 px-1 text-caption">{mark === 'amount' ? 'Tap the number that was paid or received.' : 'Tap the first word of the name, then the last. Tap it again to clear.'}</p>
@@ -188,9 +188,10 @@ export default function TeachForm({ id, onDone }: { id: number; onDone: (r: Teac
           ))}
         </div>
         {!payeeWords && !name.trim() && (
-          <p className="ink-2 mt-1.5 px-1 text-caption">No payee in this message? That's fine. Pick a category and messages worded like it will get it.</p>
+          <p className="ink-2 mt-1.5 px-1 text-caption">This category will apply to similar messages.</p>
         )}
       </div>
+      <p className="ink-2 text-small">Saving teaches Hisaab to process similar alerts, including waiting messages. For email, it also trusts the sender.</p>
       <ErrorText error={teach.error} />
       <Button type="submit" className="w-full" disabled={!Number(amount) || accountId === '' || teach.isPending}>
         {teach.isPending ? 'Learning…' : 'Save & learn'}
