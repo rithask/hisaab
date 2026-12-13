@@ -2,6 +2,10 @@ package com.hisaab.people.service;
 
 import com.hisaab.common.model.Direction;
 import com.hisaab.people.model.SettlementDirection;
+import com.hisaab.people.model.SplitMethod;
+import com.hisaab.people.model.SplitShare;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import com.hisaab.people.model.SettlementStatus;
 import com.hisaab.accounts.model.Account;
 import com.hisaab.people.model.Person;
@@ -60,6 +64,23 @@ class SplitServiceTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() ->
                 splits.record(rahul, SettlementDirection.OUT, new BigDecimal("201"), null, t, null))
                 .hasMessageContaining("Shares and repayments");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"EQUAL,500,400", "EQUAL,1000,800", "PERCENT,250,200", "EXACT,350,350"})
+    void correctionsRespectTheOriginalSplitMethod(SplitMethod method, BigDecimal old, BigDecimal expected) {
+        var payment = money(Direction.DEBIT, "800", "Shop");
+        rahul.setId(1L);
+        var row = new SplitShare();
+        row.setPerson(rahul);
+        row.setMethod(method);
+        row.setAmount(old);
+        if (method == SplitMethod.PERCENT) row.setInput(new BigDecimal("25"));
+        when(people.findById(1L)).thenReturn(java.util.Optional.of(rahul));
+        when(shares.findByTxnInOrderById(List.of(payment))).thenReturn(List.of(row));
+        splits.resize(payment, new BigDecimal("1000"));
+        verify(shares).saveAll(org.mockito.ArgumentMatchers.<List<SplitShare>>argThat(rows ->
+                rows.size() == 1 && rows.getFirst().getAmount().compareTo(expected) == 0));
     }
 
     private Settlement suggested() {

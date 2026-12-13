@@ -47,6 +47,18 @@ class TransferServiceTest {
     }
 
     @Test
+    void independentlyRecordedAmountsMustAgreeBeforeLinking() {
+        var debit = billPayment();
+        var credit = billPayment();
+        credit.setAccount(card);
+        credit.setDirection(Direction.CREDIT);
+        credit.setAmount(new BigDecimal("12400.01"));
+        assertThatThrownBy(() -> transfers.link(debit, credit)).isInstanceOf(BadRequestException.class);
+        assertThat(debit.getLinkedTxn()).isNull();
+        assertThat(credit.getLinkedTxn()).isNull();
+    }
+
+    @Test
     void makesTheCardsSideWhenNobodyReportedIt() {
         when(txns.findTransferCandidates(any(), any(), any(), any(), any())).thenReturn(List.of());
         when(txns.save(any())).thenAnswer(i -> i.getArgument(0));
