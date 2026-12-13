@@ -17,6 +17,7 @@ must do when upgrading (marked **Upgrade:**).
 - Keep Save stable and show split totals and errors beside the fields.
 - Choose both accounts or an external destination for manual transfers.
 - Keep remaining due visible and separate bill details from balance adjustments.
+- Review and link existing bank debits and card credits before recording payments.
 
 ## [0.20.0] - 2026-12-13
 

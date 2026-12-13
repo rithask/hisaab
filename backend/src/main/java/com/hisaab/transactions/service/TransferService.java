@@ -25,7 +25,7 @@ import java.util.List;
 @Service
 public class TransferService {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(TransferService.class);
-    private static final Duration WINDOW = Duration.ofDays(3);
+    static final Duration WINDOW = Duration.ofDays(3);
 
     private final TransactionRepository txns;
     private final SettingsService settings;
@@ -125,6 +125,11 @@ public class TransferService {
                 .orElseGet(() -> txns.save(otherSide(t, other, otherDirection)));
         link(t, otherSide);
         return otherSide;
+    }
+
+    /** The user reviewed existing credits and explicitly chose a separate payment. */
+    void createCardCredit(Transaction debit, Account card) {
+        link(debit, txns.save(otherSide(debit, card, Direction.CREDIT)));
     }
 
     /** The side nobody reported: same money and moment, on the other account, named after where it came from. */

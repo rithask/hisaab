@@ -54,6 +54,14 @@ export const qs = (params: Record<string, string | number | boolean | undefined 
 
 export type AccountType = 'BANK' | 'CREDIT_CARD' | 'CASH'
 export type Institution = 'HDFC' | 'AXIS' | 'SBI' | 'CANARA' | 'ICICI' | 'OTHER'
+export type CardPaymentMatch = {
+  id: number
+  direction: Direction
+  occurredAt: string
+  counterparty: string | null
+  linked: boolean
+}
+
 export type Direction = 'DEBIT' | 'CREDIT'
 
 export interface CardInfo {

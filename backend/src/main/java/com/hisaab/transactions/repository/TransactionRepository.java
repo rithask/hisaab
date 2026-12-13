@@ -20,6 +20,18 @@ import java.util.Optional;
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long>, JpaSpecificationExecutor<Transaction> {
 
+    @Query("""
+            select t from Transaction t left join fetch t.linkedTxn
+            where t.amount = :amount and t.occurredAt between :start and :end
+              and ((t.account.id = :sourceId and t.direction = DEBIT)
+                or (t.account.id = :cardId and t.direction = CREDIT))
+              and t.source <> ADJUSTMENT
+              and not exists (select 1 from SplitShare share where share.txn = t)
+              and not exists (select 1 from Settlement repayment where repayment.txn = t and repayment.status = CONFIRMED)
+            order by t.id
+            """)
+    List<Transaction> findCardPaymentMatches(Long sourceId, Long cardId, BigDecimal amount, Instant start, Instant end);
+
     /** Candidates for reconciling a statement against what's recorded (adjustments excluded). */
     @Query("""
             select t from Transaction t
