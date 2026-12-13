@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+- Budgets highlights categories at risk, links to this month’s spending and confirms removal.
+
 - Upcoming bills are grouped by urgency with separate subscriptions, estimated amounts and Undo for hidden bills.
 
 - Home prioritises recent activity over seasonal highlights and flags failed checks instead of reporting all clear.
