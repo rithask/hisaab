@@ -3,7 +3,8 @@ import { CaretRight, Sparkle } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { AddTransactionButton } from '../components/Layout'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, qs, type Dashboard, type Settings, type Txn } from '../api'
+import type { Txn } from '../api'
+import { homeQuery, useSettings } from '../hooks'
 import ToCheck from '../components/ToCheck'
 import TxnRow from '../components/TxnRow'
 import TxnSheet from '../components/TxnSheet'
@@ -16,8 +17,8 @@ import { money, money0, monthKey } from '../format'
  */
 export default function Home() {
   const month = monthKey()
-  const dash = useQuery({ queryKey: ['dashboard', month], queryFn: () => api<Dashboard>('/home' + qs({ month })) })
-  const settings = useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/settings') })
+  const dash = useQuery(homeQuery(month))
+  const settings = useSettings()
   const [open, setOpen] = useState<Txn | null>(null)
   const nav = useNavigate()
 

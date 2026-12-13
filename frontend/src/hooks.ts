@@ -1,8 +1,13 @@
+import { monthKey } from './format'
 import { needsRefresh, type Change } from './invalidate'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { SIGNED_OUT_KEY } from './pages/Login'
-import { api, type Account, type Category, type Feature, type Person, type Settings } from './api'
+import { api, qs, type Dashboard, type Account, type Category, type Feature, type Person, type Settings } from './api'
+
+export function homeQuery(month = monthKey()) {
+  return { queryKey: ['dashboard', month], queryFn: () => api<Dashboard>('/home' + qs({ month })) }
+}
 
 export const useAccounts = () => useQuery({ queryKey: ['accounts'], queryFn: () => api<Account[]>('/accounts') })
 export const useCategories = () => useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories'), staleTime: 5 * 60_000 })

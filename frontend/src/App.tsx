@@ -1,15 +1,16 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { usePrefetchQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { api } from './api'
+import { homeQuery } from './hooks'
 import Layout from './components/Layout'
 import { clearSavedData, useOnline } from './pwa'
 import { Button, PageSkeleton } from './components/ui'
-import Home from './pages/Home'
 import Login from './pages/Login'
 
-// Every page but Home and sign-in is its own file, loaded the first time it's opened (Layout shows a skeleton
+// Every page but sign-in is its own file, loaded the first time it's opened (Layout shows a skeleton
 // meanwhile). The service worker keeps them all for offline use.
+const Home = lazy(() => import('./pages/Home'))
 const Accounts = lazy(() => import('./pages/Accounts'))
 const Categories = lazy(() => import('./pages/Categories'))
 const Budgets = lazy(() => import('./pages/Budgets'))
@@ -29,6 +30,12 @@ const Settings = lazy(() => import('./pages/Settings'))
 const Setup = lazy(() => import('./pages/Setup'))
 const Statements = lazy(() => import('./pages/Statements'))
 const Transactions = lazy(() => import('./pages/Transactions'))
+
+// Start data and code together after authentication and time zone resolution.
+function HomeRoute() {
+  usePrefetchQuery(homeQuery())
+  return <Home />
+}
 
 export default function App({ zoneReady }: { zoneReady: Promise<void> }) {
   const [hasZone, setHasZone] = useState(false)
@@ -102,7 +109,7 @@ export default function App({ zoneReady }: { zoneReady: Promise<void> }) {
     <BrowserRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Home />} />
+          <Route index element={<HomeRoute />} />
           <Route path="transactions" element={<Transactions />} />
           <Route path="people" element={<People />} />
           <Route path="people/:id" element={<PersonDetail />} />
