@@ -27,8 +27,14 @@ self.addEventListener('activate', (e) => {
   )
 })
 
+let generation = 0
+async function clearData() {
+  generation++
+  await caches.delete(DATA_CACHE).catch(() => false)
+}
+
 self.addEventListener('message', (e) => {
-  if (e.data === 'clear-data') e.waitUntil(caches.delete(DATA_CACHE))
+  if (e.data === 'clear-data') e.waitUntil(clearData())
 })
 
 self.addEventListener('fetch', (e) => {
@@ -50,16 +56,26 @@ self.addEventListener('fetch', (e) => {
 })
 
 async function data(req) {
-  const cache = await caches.open(DATA_CACHE)
+  const version = generation
+  const cache = await caches.open(DATA_CACHE).catch(() => null)
   let res
   try {
     res = await fetch(req)
   } catch (err) {
-    const hit = await cache.match(req)
+    const hit = version === generation && await cache?.match(req)
     if (hit) return hit
     throw err
   }
-  if (res.status === 401) await caches.delete(DATA_CACHE)
-  else if (res.ok && (res.headers.get('content-type') || '').includes('application/json')) await cache.put(req, res.clone())
+  if (res.status === 401) await clearData()
+  else if (cache && version === generation && res.ok && (res.headers.get('content-type') || '').includes('application/json')) {
+    try {
+      await cache.put(req, res.clone())
+      const keys = await cache.keys()
+      const entries = keys.filter((key) => new URL(key.url).pathname !== '/api/auth/me')
+      for (const old of entries.slice(0, -120)) await cache.delete(old)
+    } catch {
+      // Offline storage is optional. Even when full, return the server's response.
+    }
+  }
   return res
 }

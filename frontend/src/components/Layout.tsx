@@ -83,7 +83,7 @@ export default function Layout() {
       {!online && (
         <div role="status" className="pointer-events-none fixed inset-x-0 top-[max(env(safe-area-inset-top),0.5rem)] z-[60] flex justify-center">
           <span className="rounded-full bg-ink px-3 py-1.5 text-caption font-medium text-bg shadow-[var(--shadow-float)]">
-            Offline · showing what was last loaded
+            Offline · saved data only. Reconnect to edit.
           </span>
         </div>
       )}

@@ -12,6 +12,7 @@ type Opts = { method?: string; body?: unknown; form?: FormData }
 
 export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T> {
   const init: RequestInit = { method: opts.method ?? (opts.body || opts.form ? 'POST' : 'GET'), credentials: 'same-origin' }
+  if (!navigator.onLine && init.method !== 'GET') throw new ApiError(0, "You're offline. Reconnect before saving.")
   if (opts.form) init.body = opts.form
   else if (opts.body !== undefined) {
     init.body = JSON.stringify(opts.body)

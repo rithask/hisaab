@@ -18,7 +18,10 @@ window.addEventListener('pointerdown', () => root.removeAttribute('data-keyboard
 
 const queryClient = new QueryClient({
   defaultOptions: {
+    // Let the service worker handle offline reads. Writes fail immediately in api(), never queue.
+    mutations: { networkMode: 'always', retry: false },
     queries: {
+      networkMode: 'offlineFirst',
       staleTime: 30_000,
       retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2,
     },
