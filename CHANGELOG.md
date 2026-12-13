@@ -27,6 +27,7 @@ must do when upgrading (marked **Upgrade:**).
 - Keep keyboard focus inside open sheets and support larger labels.
 - Keep Settings at the top of More and restore list position on Back.
 - Keep the payment action visible while checking for matches.
+- Open account details before editing bank, cash and card accounts.
 
 ## [0.20.0] - 2026-12-13
 

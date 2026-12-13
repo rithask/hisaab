@@ -3,18 +3,30 @@ import { Bank, Plus, Wallet } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { api, type Account } from '../api'
 import AccountForm, { BalanceForm } from '../components/AccountForm'
-import { CardActions } from '../components/CardActions'
+import { AccountDetails } from '../components/AccountDetails'
 import BankCard from '../components/BankCard'
-import { Empty, IconButton, List, PageHeader, PageSkeleton, Section, Sheet, Page, IconBadge, MORE } from '../components/ui'
+import { Empty, ErrorText, IconButton, List, PageHeader, PageSkeleton, Section, Sheet, Page, IconBadge, MORE } from '../components/ui'
 import { money } from '../format'
 
 
+type AccountScreen = 'details' | 'edit' | 'adjust'
+type Selection = { id: number; screen: AccountScreen } | 'new' | null
+
 export default function Accounts() {
   const list = useQuery({ queryKey: ['accounts', 'all'], queryFn: () => api<Account[]>('/accounts?includeArchived=true') })
-  const [editing, setEditing] = useState<Account | 'new' | null>(null)
-  const [correcting, setCorrecting] = useState(false)
-  const close = () => { setEditing(null); setCorrecting(false) }
+  const [selection, setSelection] = useState<Selection>(null)
+  const showDetails = (id: number) => setSelection({ id, screen: 'details' })
+  const close = () => setSelection(null)
+  if (!list.data && list.error) return <Page><ErrorText error={list.error} /></Page>
   if (!list.data) return <PageSkeleton />
+  const selected = selection && selection !== 'new' ? list.data.find((account) => account.id === selection.id) : undefined
+  const screen = selection && selection !== 'new' ? selection.screen : undefined
+  const cancel = () => selected && screen !== 'details' ? showDetails(selected.id) : close()
+  const titles = {
+    details: selected?.archived ? 'Archived account' : 'Account details',
+    edit: 'Edit account',
+    adjust: selected?.card ? 'Adjust outstanding' : 'Adjust balance',
+  }
   const active = list.data.filter((a) => !a.archived)
   const cards = active.filter((a) => a.type === 'CREDIT_CARD')
   const banks = active.filter((a) => a.type !== 'CREDIT_CARD')
@@ -22,17 +34,14 @@ export default function Accounts() {
 
   return (
     <Page>
-      <PageHeader back={MORE} title="Accounts & cards" action={<IconButton icon={Plus} label="Add account" onClick={() => setEditing('new')} />} />
+      <PageHeader back={MORE} title="Accounts & cards" action={<IconButton icon={Plus} label="Add account" onClick={() => setSelection('new')} />} />
       {active.length === 0 && <Empty icon={Bank} title="No accounts yet">Add your bank accounts and cards to start tracking.</Empty>}
 
       {cards.length > 0 && (
         <Section title="Credit cards" className="mt-0">
           <div className="space-y-4">
             {cards.map((a) => (
-              <div key={a.id}>
-                <BankCard a={a} className="w-full" onClick={() => setEditing(a)} />
-                {a.card && <CardActions account={a} onAdjust={() => { setEditing(a); setCorrecting(true) }} />}
-              </div>
+              <BankCard key={a.id} a={a} className="w-full" onClick={() => showDetails(a.id)} />
             ))}
           </div>
         </Section>
@@ -42,7 +51,7 @@ export default function Accounts() {
         <Section title="Bank & cash">
           <List>
             {banks.map((a) => (
-              <Row key={a.id} a={a} onClick={() => setEditing(a)} />
+              <Row key={a.id} a={a} onClick={() => showDetails(a.id)} />
             ))}
           </List>
         </Section>
@@ -52,16 +61,22 @@ export default function Accounts() {
         <Section title="Archived">
           <List className="opacity-60">
             {archived.map((a) => (
-              <Row key={a.id} a={a} onClick={() => setEditing(a)} />
+              <Row key={a.id} a={a} onClick={() => showDetails(a.id)} />
             ))}
           </List>
         </Section>
       )}
 
-      <Sheet open={!!editing} onClose={close} title={editing === 'new' ? 'Add account' : correcting ? (editing?.card ? 'Adjust outstanding' : 'Adjust balance') : 'Edit account'}>
-        {editing && (correcting && editing !== 'new'
-          ? <BalanceForm account={editing} onDone={close} />
-          : <AccountForm account={editing === 'new' ? undefined : editing} onDone={close} onCorrect={() => setCorrecting(true)} />)}
+      <Sheet open={selection === 'new' || !!selected} view={screen === 'details'} onClose={cancel}
+        title={screen ? titles[screen] : 'Add account'}>
+        {selection === 'new' && <AccountForm onDone={close} />}
+        {selected && screen === 'details' && (
+          <AccountDetails account={selected}
+            onEdit={() => setSelection({ id: selected.id, screen: 'edit' })}
+            onAdjust={() => setSelection({ id: selected.id, screen: 'adjust' })} />
+        )}
+        {selected && screen === 'edit' && <AccountForm account={selected} onDone={close} />}
+        {selected && screen === 'adjust' && <BalanceForm account={selected} onDone={cancel} />}
       </Sheet>
     </Page>
   )
