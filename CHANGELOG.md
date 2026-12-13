@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+- Insights leads with spending, categories and trends. Open daily spending, top places or income for more detail.
+
 - Insights compares matching dates and keeps the period, direction and merchant or category when opening Activity.
 
 - Search Activity as you type, add a payment, filter by date or account and see your share on split rows.
