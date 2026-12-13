@@ -10,12 +10,10 @@ import com.hisaab.transactions.dto.TransactionUpdateRequest;
 import com.hisaab.transactions.dto.TransactionUpdateResponse;
 import com.hisaab.transactions.dto.TransferLinkRequest;
 import com.hisaab.transactions.dto.TransferToRequest;
-import com.hisaab.common.model.Direction;
 import org.springframework.web.bind.annotation.*;
-import com.hisaab.common.dto.PageResponse;
+import com.hisaab.transactions.dto.ActivityFilter;
+import com.hisaab.transactions.dto.ActivityPageResponse;
 
-import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.Map;
 
 @RestController
@@ -28,21 +26,12 @@ public class TransactionController {
     }
 
     @GetMapping
-    public PageResponse<TransactionResponse> list(@RequestParam(required = false) Long accountId,
-                                @RequestParam(required = false) Long categoryId,
-                                @RequestParam(required = false) Boolean uncategorized,
-                                @RequestParam(required = false) String tag,
-                                @RequestParam(required = false) String q,
-                                @RequestParam(required = false) Instant from,
-                                @RequestParam(required = false) Instant to,
-                                @RequestParam(required = false) Direction direction,
-                                @RequestParam(defaultValue = "false") boolean includeTransfers,
-                                @RequestParam(required = false) BigDecimal minAmount,
-                                @RequestParam(required = false) BigDecimal maxAmount,
+    public ActivityPageResponse list(@ModelAttribute ActivityFilter filter,
+                                @RequestParam(defaultValue = "false") boolean summarize,
                                 @RequestParam(defaultValue = "newest") String sort,
                                 @RequestParam(defaultValue = "0") int page,
                                 @RequestParam(defaultValue = "50") int size) {
-        return transactions.list(accountId, categoryId, uncategorized, tag, q, from, to, direction, includeTransfers, minAmount, maxAmount, sort, page, size);
+        return transactions.list(filter, sort, page, size, summarize);
     }
 
     @GetMapping("/{id}")
