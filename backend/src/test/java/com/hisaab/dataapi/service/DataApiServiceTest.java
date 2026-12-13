@@ -1,6 +1,7 @@
 package com.hisaab.dataapi.service;
 
 import com.hisaab.common.model.Direction;
+import com.hisaab.common.util.Money;
 import com.hisaab.accounts.model.Account;
 import com.hisaab.categories.model.Category;
 import com.hisaab.dataapi.model.ApiToken;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -70,7 +72,9 @@ class DataApiServiceTest {
         assertThat(DataApiService.amount(new BigDecimal("2500")).value()).isEqualTo("2500.00");
         assertThat(DataApiService.amount(new BigDecimal("0.1")).value()).isEqualTo("0.10");
         assertThat(DataApiService.amount(new BigDecimal("2500")).currency()).isEqualTo("INR");
-        // RFC 3339 with seconds, in the app's zone (UTC in tests)
-        assertThat(DataApiService.time(Instant.parse("2026-11-12T08:14:00Z"))).matches("2026-11-12T08:14:00(Z|[+-]\\d\\d:\\d\\d)");
+        Instant instant = Instant.parse("2026-11-12T08:14:00Z");
+        String timestamp = DataApiService.time(instant);
+        assertThat(timestamp).matches("2026-11-12T[0-9]{2}:[0-9]{2}:00(Z|[+-][0-9]{2}:[0-9]{2})");
+        assertThat(OffsetDateTime.parse(timestamp)).isEqualTo(instant.atZone(Money.ZONE).toOffsetDateTime());
     }
 }
