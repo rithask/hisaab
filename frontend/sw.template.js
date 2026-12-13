@@ -28,9 +28,11 @@ self.addEventListener('activate', (e) => {
 })
 
 let generation = 0
+let writes = Promise.resolve()
 async function clearData() {
   generation++
-  await caches.delete(DATA_CACHE).catch(() => false)
+  writes = writes.then(() => caches.delete(DATA_CACHE)).catch(() => false)
+  await writes
 }
 
 self.addEventListener('message', (e) => {
@@ -45,7 +47,10 @@ self.addEventListener('fetch', (e) => {
   const p = url.pathname
   if (p.startsWith('/oauth2/') || p.startsWith('/login/')) return
   if (p.startsWith('/api/')) {
-    if (!SKIP.some((s) => p.startsWith(s))) e.respondWith(data(req))
+    if (SKIP.some((s) => p.startsWith(s))) return
+    const result = data(req)
+    e.respondWith(result.then(({ response }) => response))
+    e.waitUntil(result.then(({ saved }) => saved).catch(() => undefined))
     return
   }
   if (req.mode === 'navigate') {
@@ -57,25 +62,30 @@ self.addEventListener('fetch', (e) => {
 
 async function data(req) {
   const version = generation
-  const cache = await caches.open(DATA_CACHE).catch(() => null)
-  let res
+  let response
   try {
-    res = await fetch(req)
-  } catch (err) {
-    const hit = version === generation && await cache?.match(req)
-    if (hit) return hit
-    throw err
+    response = await fetch(req)
+  } catch (error) {
+    if (req.signal.aborted) throw error
+    await writes
+    const hit = await caches.match(req, { cacheName: DATA_CACHE }).catch(() => undefined)
+    if (hit && version === generation) return { response: hit }
+    throw error
   }
-  if (res.status === 401) await clearData()
-  else if (cache && version === generation && res.ok && (res.headers.get('content-type') || '').includes('application/json')) {
-    try {
-      await cache.put(req, res.clone())
-      const keys = await cache.keys()
-      const entries = keys.filter((key) => new URL(key.url).pathname !== '/api/auth/me')
-      for (const old of entries.slice(0, -120)) await cache.delete(old)
-    } catch {
-      // Offline storage is optional. Even when full, return the server's response.
-    }
+
+  if (response.status === 401) await clearData()
+  if (!response.ok || version !== generation || !response.headers.get('content-type')?.includes('application/json')) {
+    return { response }
   }
-  return res
+
+  // Clone before the page consumes the body. Serialise writes and logout without delaying online reads.
+  const copy = response.clone()
+  writes = writes.then(async () => {
+    if (generation !== version) return
+    const cache = await caches.open(DATA_CACHE)
+    await cache.put(req, copy)
+    const entries = (await cache.keys()).filter(key => new URL(key.url).pathname !== '/api/auth/me')
+    for (const old of entries.slice(0, -120)) await cache.delete(old)
+  }).catch(() => undefined)
+  return { response, saved: writes }
 }

@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Show online data without waiting for offline storage cleanup.
 - Refresh up to four stock prices together and retain the last quote if a lookup fails.
 - Calculate long reporting periods using grouped shares and repayments.
 - Build only the requested net worth history while carrying earlier balances forward.
