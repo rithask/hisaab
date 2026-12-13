@@ -76,42 +76,42 @@ public class ActivityQuery {
 
     public Specification<Transaction> matching(ActivityFilter filter) {
         return (root, query, cb) -> {
-            List<Predicate> ps = new ArrayList<>();
-            if (filter.accountId() != null) ps.add(cb.equal(root.get("account").get("id"), filter.accountId()));
+            List<Predicate> conditions = new ArrayList<>();
+            if (filter.accountId() != null) conditions.add(cb.equal(root.get("account").get("id"), filter.accountId()));
             if (Boolean.TRUE.equals(filter.uncategorized())) {
-                ps.add(cb.isNull(root.get("category")));
+                conditions.add(cb.isNull(root.get("category")));
             } else if (filter.categoryId() != null) {
-                ps.add(cb.equal(root.get("category").get("id"), filter.categoryId()));
+                conditions.add(cb.equal(root.get("category").get("id"), filter.categoryId()));
             }
             if (filter.merchant() != null) {
-                ps.add(cb.equal(cb.coalesce(root.get("counterparty"), "Unknown"), filter.merchant()));
+                conditions.add(cb.equal(cb.coalesce(root.get("counterparty"), "Unknown"), filter.merchant()));
             }
             if (Boolean.TRUE.equals(filter.personal()) || Boolean.TRUE.equals(filter.uncategorized())) {
-                ps.add(cb.isFalse(root.get("transfer")));
-                ps.add(cb.gt(personalAmount(root, query, cb), BigDecimal.ZERO));
+                conditions.add(cb.isFalse(root.get("transfer")));
+                conditions.add(cb.gt(personalAmount(root, query, cb), BigDecimal.ZERO));
             }
             // Adjustments stay visible for review and undo even when account-to-account moves are hidden.
-            if (!Boolean.TRUE.equals(filter.includeTransfers())) ps.add(cb.or(cb.isFalse(root.get("transfer")),
+            if (!Boolean.TRUE.equals(filter.includeTransfers())) conditions.add(cb.or(cb.isFalse(root.get("transfer")),
                     cb.equal(root.get("source"), TransactionSource.ADJUSTMENT)));
-            if (filter.direction() != null) ps.add(cb.equal(root.get("direction"), filter.direction()));
-            if (filter.from() != null) ps.add(cb.greaterThanOrEqualTo(root.get("occurredAt"), filter.from()));
-            if (filter.to() != null) ps.add(cb.lessThan(root.get("occurredAt"), filter.to()));
+            if (filter.direction() != null) conditions.add(cb.equal(root.get("direction"), filter.direction()));
+            if (filter.from() != null) conditions.add(cb.greaterThanOrEqualTo(root.get("occurredAt"), filter.from()));
+            if (filter.to() != null) conditions.add(cb.lessThan(root.get("occurredAt"), filter.to()));
             if (filter.tag() != null && !filter.tag().isBlank()) {
                 var tagJoin = root.join("tags", JoinType.INNER);
-                ps.add(cb.equal(cb.lower(tagJoin.get("name")), filter.tag().toLowerCase(Locale.ROOT)));
+                conditions.add(cb.equal(cb.lower(tagJoin.get("name")), filter.tag().toLowerCase(Locale.ROOT)));
             }
-            if (filter.minAmount() != null) ps.add(cb.greaterThanOrEqualTo(root.get("amount"), filter.minAmount()));
-            if (filter.maxAmount() != null) ps.add(cb.lessThanOrEqualTo(root.get("amount"), filter.maxAmount()));
+            if (filter.minAmount() != null) conditions.add(cb.greaterThanOrEqualTo(root.get("amount"), filter.minAmount()));
+            if (filter.maxAmount() != null) conditions.add(cb.lessThanOrEqualTo(root.get("amount"), filter.maxAmount()));
             if (filter.q() != null && !filter.q().isBlank()) {
                 String like = "%" + filter.q().toLowerCase(Locale.ROOT) + "%";
-                ps.add(cb.or(
+                conditions.add(cb.or(
                         cb.like(cb.lower(cb.coalesce(root.get("counterparty"), "")), like),
                         cb.like(cb.lower(cb.coalesce(root.get("description"), "")), like),
                         cb.like(cb.lower(cb.coalesce(root.get("notes"), "")), like),
                         cb.like(cb.coalesce(root.get("referenceNo"), ""), like),
                         cb.like(cb.lower(cb.coalesce(root.join("paidBy", JoinType.LEFT).get("name"), "")), like)));
             }
-            return cb.and(ps.toArray(Predicate[]::new));
+            return cb.and(conditions.toArray(Predicate[]::new));
         };
     }
 }

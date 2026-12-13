@@ -8,7 +8,15 @@ import com.hisaab.common.model.Direction;
 import com.hisaab.common.model.Institution;
 import com.hisaab.common.util.Money;
 import com.hisaab.transactions.dto.NewTransactionRequest;
-import com.hisaab.transactions.service.TransactionFacade;
+import com.hisaab.transactions.dto.SplitRequest;
+import com.hisaab.people.dto.SettlementRequest;
+import com.hisaab.people.dto.SplitParticipantRequest;
+import com.hisaab.people.model.Person;
+import com.hisaab.people.model.SettlementDirection;
+import com.hisaab.people.model.SplitMethod;
+import com.hisaab.people.repository.PersonRepository;
+import com.hisaab.people.service.PeopleService;
+import com.hisaab.reports.service.ReportService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,15 +35,48 @@ class ActivityIT {
     @Autowired AccountRepository accounts;
     @Autowired TransactionFacade transactions;
 
-    @Test
-    void totalsCoverAllPagesButExcludeTransfersAndOtherMerchants() {
+    @Autowired PersonRepository people;
+    @Autowired PeopleService repayments;
+    @Autowired ReportService reports;
+
+    private Account card() {
         var account = new Account();
         account.setName("Example");
         account.setType(AccountType.CREDIT_CARD);
         account.setInstitution(Institution.HDFC);
         account.setOpeningDate(Instant.EPOCH);
         account.setOpeningBalance(BigDecimal.ZERO);
-        accounts.save(account);
+        return accounts.save(account);
+    }
+
+    @Test
+    void partialRepaymentsAndSplitsReconcileWithInsightsAcrossLocalMidnight() {
+        var account = card();
+        var person = new Person();
+        person.setName("Example friend");
+        people.save(person);
+        var midnight = LocalDate.of(2026, 1, 1).atStartOfDay(Money.ZONE).toInstant();
+        var debit = transactions.create(new NewTransactionRequest(account.getId(), Direction.DEBIT, new BigDecimal("100.01"),
+                "INR", midnight.minusSeconds(1), "Example meal", null, null, null, null, false, null));
+        transactions.setSplit(debit.id(), new SplitRequest(SplitMethod.EQUAL, true,
+                List.of(new SplitParticipantRequest(person.getId(), null))));
+        var credit = transactions.create(new NewTransactionRequest(account.getId(), Direction.CREDIT, new BigDecimal("60"),
+                "INR", midnight, "Example credit", null, null, null, null, false, null));
+        repayments.record(new SettlementRequest(person.getId(), SettlementDirection.IN, new BigDecimal("50"),
+                null, credit.id(), null, new BigDecimal("50")));
+        var filter = new ActivityFilter(account.getId(), null, null, null, "example", midnight.minusSeconds(1),
+                midnight.plusSeconds(1), false, null, null, null, null, true);
+        var page = transactions.list(filter, "newest", 0, 1, true);
+        var report = reports.report(filter.from(), filter.to());
+        assertThat(page.total()).isEqualTo(2);
+        assertThat(page.expense()).isEqualByComparingTo("50.01").isEqualByComparingTo(report.expense());
+        assertThat(page.income()).isEqualByComparingTo("10.00").isEqualByComparingTo(report.income());
+        assertThat(page.dailyExpense()).containsOnlyKeys(LocalDate.of(2025, 12, 31));
+    }
+
+    @Test
+    void totalsCoverAllPagesButExcludeTransfersAndOtherMerchants() {
+        var account = card();
         var when = Instant.parse("2025-04-01T12:00:00Z");
         for (String merchant : List.of("Example", "Example", "Example market", "Move")) {
             transactions.create(new NewTransactionRequest(account.getId(), Direction.DEBIT, new BigDecimal("12.34"),
