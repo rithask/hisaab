@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { FileText, UploadSimple } from '@phosphor-icons/react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError, type Statement, type StatementImport } from '../api'
-import { Badge, Button, Empty, ErrorText, List, PageHeader, PageSkeleton, PillSelect, Page, IconBadge, MORE } from '../components/ui'
+import { Badge, Button, Empty, ErrorText, List, PageHeader, PageSkeleton, PillSelect, Sheet, Page, IconBadge, MORE } from '../components/ui'
+import { StatementPassword } from '../components/StatementPassword'
 import { dateTime } from '../format'
 import { useAccounts, useMoneyMutation } from '../hooks'
 
@@ -12,36 +14,54 @@ export default function Statements() {
   const assign = useMoneyMutation(({ id, accountId }: { id: number; accountId: number | null }) => api(`/statements/${id}`, { method: 'PATCH', body: { accountId } }))
   const nav = useNavigate()
   // Saved PDFs: try remembered passwords first, and only ask when none of them opens the file.
+  const [credentials, setCredentials] = useState({ password: '', remember: false })
   const importSaved = useMoneyMutation(
-    async (id: number) => {
-      try {
-        return await api<StatementImport>(`/statements/${id}/import`, { body: {} })
-      } catch (e) {
-        if (!(e instanceof ApiError) || e.code !== 'PASSWORD') throw e
-        const password = window.prompt('This statement is password protected. Enter its password:')
-        if (!password) throw new Error('Import cancelled: the statement needs its password.')
-        return api<StatementImport>(`/statements/${id}/import`, { body: { password, remember: true } })
-      }
-    },
-    (r) => nav(`/import/${r.id}`),
+    (id: number) => api<StatementImport>(`/statements/${id}/import`, { body: credentials }),
+    (review) => nav(`/import/${review.id}`),
   )
+  const [lockedStatement, setLockedStatement] = useState<number | null>(null)
+  const readStatement = async (id: number) => {
+    try {
+      await importSaved.mutateAsync(id)
+    } catch (error) {
+      // Other failures stay visible through ErrorText on the current screen.
+      if (error instanceof ApiError && error.code === 'PASSWORD') setLockedStatement(id)
+    }
+  }
+  const closePassword = () => {
+    if (importSaved.isPending) return
+    setLockedStatement(null)
+    setCredentials({ password: '', remember: false })
+    importSaved.reset()
+  }
   if (!list.data) return <PageSkeleton />
   return (
     <Page>
       <PageHeader
         back={MORE}
         title="Statements"
-        subtitle="Saved statement PDFs"
         action={
           <Button size="sm" onClick={() => nav('/import')}>
             <UploadSimple size={16} /> Import
           </Button>
         }
       />
-      <ErrorText error={importSaved.error} />
+      <ErrorText error={assign.error ?? (lockedStatement === null ? importSaved.error : null)} />
+      <Sheet half title="Unlock statement" open={lockedStatement !== null} onClose={closePassword}>
+        <form className="space-y-4" onSubmit={(event) => {
+          event.preventDefault()
+          if (lockedStatement !== null && !importSaved.isPending) void readStatement(lockedStatement)
+        }}>
+          <StatementPassword value={credentials} onChange={setCredentials} required />
+          <ErrorText error={importSaved.error} />
+          <Button className="w-full" type="submit" disabled={!credentials.password || importSaved.isPending}>
+            {importSaved.isPending ? 'Reading…' : 'Review statement'}
+          </Button>
+        </form>
+      </Sheet>
       {list.data.length === 0 ? (
         <Empty icon={FileText} title="No statements yet">
-          Statement emails with PDF attachments are saved here automatically, or import one with the button above.
+          Import a PDF or forward a statement by email.
         </Empty>
       ) : (
         <List>
@@ -58,7 +78,7 @@ export default function Statements() {
                   {s.importNote && s.importStatus !== 'REVIEW' && <p className="ink-3 mt-0.5 text-small">{s.importNote}</p>}
                 </a>
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  <StatusAction s={s} busy={importSaved.isPending} onImport={() => importSaved.mutate(s.id)} />
+                  <StatusAction s={s} busy={importSaved.isPending} onImport={() => void readStatement(s.id)} />
                   <PillSelect className="max-w-48" value={s.account?.id ?? ''} onChange={(e) => assign.mutate({ id: s.id, accountId: e.target.value ? Number(e.target.value) : null })} aria-label="Account">
                     <option value="">Unassigned</option>
                     {(accounts.data ?? []).map((a) => (
@@ -73,7 +93,7 @@ export default function Statements() {
           ))}
         </List>
       )}
-      <p className="ink-3 mt-4 px-1 text-caption">Bank statement PDFs are usually password protected; they're stored exactly as received.</p>
+      <p className="ink-3 mt-4 px-1 text-caption">PDFs are stored as received.</p>
     </Page>
   )
 }

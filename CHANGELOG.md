@@ -22,6 +22,7 @@ must do when upgrading (marked **Upgrade:**).
 - Clarify backup, reset and access decisions and hide unavailable email import.
 - Show mail setup on demand and confirm sender trust and message removal.
 - Compare flagged payments on Home and simplify insights and bill explanations.
+- Show import effects before saving and make PDF password storage opt-in.
 
 ## [0.20.0] - 2026-12-13
 

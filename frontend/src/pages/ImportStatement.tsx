@@ -4,7 +4,8 @@ import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, type ImportLine, type ImportResult, type LineDecision, type StatementImport } from '../api'
 import { Badge, Button, Card, Chip, Confirm, cx, ErrorText, Field, Input, List, Page, PageHeader, PageSkeleton, Section, Toggle, IconBadge } from '../components/ui'
-import { formatDay, money, shortDate, timeZone } from '../format'
+import { StatementPassword } from '../components/StatementPassword'
+import { fileSize, formatDay, money, shortDate, timeZone } from '../format'
 import { useAccounts, useMoneyMutation } from '../hooks'
 
 const dayLabel = (d: string) => formatDay(d, { day: 'numeric', month: 'short' })
@@ -25,14 +26,14 @@ function Upload() {
   const nav = useNavigate()
   const fileRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
-  const [password, setPassword] = useState('')
-  const [remember, setRemember] = useState(true)
+  const [credentials, setCredentials] = useState({ password: '', remember: false })
   const pending = useQuery({ queryKey: ['statement-imports'], queryFn: () => api<StatementImport[]>('/statement-imports') })
 
   const upload = useMoneyMutation(
     () => {
       const f = new FormData()
       f.append('file', file!)
+      const { password, remember } = credentials
       if (password) f.append('password', password)
       f.append('remember', String(remember))
       return api<StatementImport>('/statement-imports', { form: f })
@@ -44,35 +45,37 @@ function Upload() {
 
   return (
     <Page>
-      <PageHeader up={{ to: '/statements', label: 'Statements' }} title="Import statement" subtitle="Add or complete transactions from a bank or card statement" />
+      <PageHeader up={{ to: '/statements', label: 'Statements' }} title="Import statement" />
 
       <Card className="p-5">
-        <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => (setFile(e.target.files?.[0] ?? null), upload.reset())} />
+        <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="hidden" disabled={upload.isPending} onChange={(event) => {
+          setFile(event.target.files?.[0] ?? null)
+          setCredentials({ password: '', remember: false })
+          upload.reset()
+        }} />
         <button onClick={() => fileRef.current?.click()} className="pressable flex w-full items-center gap-3 rounded-box border border-dashed border-line-strong p-4 text-left">
           <IconBadge icon={file ? FilePdf : UploadSimple} size="lg" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-body font-medium">{file ? file.name : 'Choose a statement PDF'}</span>
-            <span className="ink-2 block text-small">{file ? `${Math.round(file.size / 1024)} KB · tap to change` : 'Canara, Axis bank, Axis card or HDFC card'}</span>
+            <span className="block truncate text-body font-medium">{file ? file.name : 'Choose PDF'}</span>
+            {file && <span className="ink-2 block text-small">{fileSize(file.size)} · Change PDF</span>}
           </span>
         </button>
-
-        <div className="mt-4 space-y-3">
-          <Field label="PDF password" hint={needPassword ? undefined : 'Leave empty if the file has no password, or if you saved it before.'}>
-            <Input value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete="off" placeholder={needPassword ? 'This statement needs its password' : 'Optional'} />
-          </Field>
-          <Toggle checked={remember} onChange={setRemember} label="Remember the password for this account" />
-        </div>
+        <details className="text-small">
+          <summary className="link cursor-pointer py-3">Supported banks</summary>
+          <p className="ink-2 mb-3">Canara and Axis accounts · Axis and HDFC cards</p>
+        </details>
+        <StatementPassword required={needPassword} value={credentials} onChange={setCredentials} />
         <div className="mt-4">
           <ErrorText error={err} />
         </div>
-        <Button className="mt-3 w-full" disabled={!file || upload.isPending} onClick={() => upload.mutate(undefined)}>
-          {upload.isPending ? 'Reading statement…' : 'Read statement'}
+        <Button className="mt-3 w-full" disabled={!file || upload.isPending || (needPassword && !credentials.password)} onClick={() => upload.mutate(undefined)}>
+          {upload.isPending ? 'Reading statement…' : 'Review statement'}
         </Button>
-        <p className="ink-3 mt-3 text-center text-small">Nothing is saved until you review and confirm.</p>
+        <p className="ink-3 mt-3 text-center text-small">Review transactions before adding them.</p>
       </Card>
 
       {(pending.data ?? []).length > 0 && (
-        <Section title="Waiting for your review">
+        <Section title="To review">
           <List>
             {pending.data!.map((p) => (
               <Link key={p.id} to={`/import/${p.id}`} className="flex items-center gap-3 px-4 py-3 row">
@@ -99,13 +102,21 @@ function Review({ id }: { id: number }) {
   const qc = useQueryClient()
   const key = ['statement-import', id]
   const q = useQuery({ queryKey: key, queryFn: () => api<StatementImport>(`/statement-imports/${id}`) })
+  const accounts = useAccounts()
   const [fixStart, setFixStart] = useState(false)
   const [result, setResult] = useState<ImportResult | null>(null)
   const nav = useNavigate()
   const put = (v: StatementImport) => qc.setQueryData(key, v)
 
-  const decide = useMoneyMutation(({ line, decision }: { line: number; decision: LineDecision }) => api<StatementImport>(`/statement-imports/${id}/lines/${line}`, { method: 'PUT', body: { decision } }), put)
-  const commit = useMoneyMutation(() => api<ImportResult>(`/statement-imports/${id}/commit`, { body: { fixStart } }), setResult)
+  // Each response contains the whole review. Apply bulk choices in order to avoid stale summaries.
+  const decide = useMoneyMutation(async ({ lines, decision }: { lines: ImportLine[]; decision: LineDecision }) => {
+    setFixStart(false)
+    for (const line of lines) {
+      if (line.decision === decision) continue
+      put(await api<StatementImport>(`/statement-imports/${id}/lines/${line.id}`, { method: 'PUT', body: { decision } }))
+    }
+  })
+  const commit = useMoneyMutation((adjustBalance: boolean) => api<ImportResult>(`/statement-imports/${id}/commit`, { body: { fixStart: adjustBalance } }), setResult)
   const cancel = useMoneyMutation(() => api(`/statement-imports/${id}`, { method: 'DELETE' }), () => nav('/import', { replace: true }))
 
   const d = q.data
@@ -119,7 +130,7 @@ function Review({ id }: { id: number }) {
   }, [d])
 
   if (result) return <Done result={result} account={d?.account?.name} accountId={d?.account?.id} />
-  if (!d) return <PageSkeleton />
+  if (!d) return q.error ? <Page><ErrorText error={q.error} /></Page> : <PageSkeleton />
   if (d.status !== 'REVIEW')
     return (
       <Page>
@@ -128,11 +139,15 @@ function Review({ id }: { id: number }) {
       </Page>
     )
 
+  const busy = decide.isPending || commit.isPending || cancel.isPending
+  const openingBalance = accounts.data?.find((account) => account.id === d.account?.id)?.openingBalance
   const unanswered = d.lines.filter((l) => !l.decision).length
   const adding = d.lines.filter((l) => l.decision === 'ADD').length
+  const merging = d.lines.filter((line) => line.decision === 'MERGE').length
+  const skipping = d.lines.filter((line) => line.decision === 'SKIP').length
   const filling = d.lines.filter((l) => l.decision === 'MERGE' && visibleFills(l).length > 0).length
   const checksOk = d.checks.every((c) => c.ok)
-  const allBefore = d.account != null && d.lines.every((l) => l.beforeStart)
+  const allBefore = d.accountStart && d.lines.length > 0 && d.lines.every((l) => l.beforeStart)
 
   // What the app will show at the statement's end once the chosen lines are added.
   const projected =
@@ -148,10 +163,8 @@ function Review({ id }: { id: number }) {
       <Card className="flex items-start gap-3 p-4">
         {checksOk ? <CheckCircle size={22} weight="fill" className="mt-0.5 shrink-0 text-positive" /> : <WarningCircle size={22} weight="fill" className="mt-0.5 shrink-0 text-negative" />}
         <div className="min-w-0 text-label">
-          <p className="font-medium">{checksOk ? `Read all ${d.lines.length} transactions` : 'Some rows may have been misread'}</p>
-          <p className="ink-2 mt-0.5">
-            {checksOk ? 'The totals match the ones printed on the statement.' : 'The totals below don\'t match the statement. Check the rows before importing.'}
-          </p>
+          <p className="font-medium">{checksOk ? `Totals match · ${d.lines.length} transactions` : 'Some rows may have been misread'}</p>
+          {!checksOk && <p className="ink-2 mt-0.5">Check these totals before importing.</p>}
           {!checksOk &&
             d.checks
               .filter((c) => !c.ok)
@@ -167,139 +180,145 @@ function Review({ id }: { id: number }) {
         <AccountPicker imp={d} onPicked={put} />
       ) : (
         <>
-          {/* One-line summary of what will happen */}
-          <p className="ink-2 mt-5 px-1 text-body leading-relaxed">
-            <b className="text-ink">{d.account.name}</b>: {groups.known.length} already recorded
-            {filling > 0 ? ` (${filling} will get missing details)` : ''}, {groups.fresh.length} new
-            {groups.ask.length > 0 ? `, ${groups.ask.length} need${groups.ask.length === 1 ? 's' : ''} your answer` : ''}.
-            {allBefore && ` Everything is before your starting balance (${shortDate(d.accountStart!)}), so balances won't change.`}
-          </p>
+          <Section title={d.account.name}>
+            <Card className="space-y-2 p-4 text-label">
+              <p className="flex justify-between">New <b>{adding}</b></p>
+              <p className="flex justify-between">Already recorded <b>{merging}</b></p>
+              {skipping > 0 && <p className="flex justify-between">Skipped <b>{skipping}</b></p>}
+              {filling > 0 && <p className="ink-2">Adding details to {filling} existing entries.</p>}
+              {unanswered > 0 && <p className="flex justify-between text-attention">To review <b>{unanswered}</b></p>}
+              {allBefore && <p className="ink-2">All entries predate your starting balance on {shortDate(d.accountStart!)}.</p>}
+            </Card>
+          </Section>
 
-          {groups.ask.length > 0 && (
-            <Section title={`Needs your answer (${groups.ask.length})`}>
-              <div className="space-y-3">
-                {groups.ask.map((l) => (
-                  <AskCard key={l.id} l={l} onDecide={(decision) => decide.mutate({ line: l.id, decision })} />
-                ))}
-              </div>
-            </Section>
-          )}
-
-          {groups.fresh.length > 0 && (
-            <Section
-              title={`New (${groups.fresh.length})`}
-              action={
-                <button
-                  className="link text-label text-accent"
-                  onClick={() => {
-                    const all = groups.fresh.every((l) => l.decision === 'ADD')
-                    groups.fresh.forEach((l) => decide.mutate({ line: l.id, decision: all ? 'SKIP' : 'ADD' }))
-                  }}
-                >
-                  {groups.fresh.every((l) => l.decision === 'ADD') ? 'Skip all' : 'Add all'}
-                </button>
-              }
-            >
-              <List>
-                {groups.fresh.map((l) => (
-                  <Row key={l.id} l={l} on={l.decision === 'ADD'} onToggle={() => decide.mutate({ line: l.id, decision: l.decision === 'ADD' ? 'SKIP' : 'ADD' })} />
-                ))}
-              </List>
-            </Section>
-          )}
-
-          {groups.known.length > 0 && (
-            <Section title={`Already recorded (${groups.known.length})`}>
-              <List>
-                {groups.known.map((l) => (
-                  <Row
-                    key={l.id}
-                    l={l}
-                    on={l.decision === 'MERGE'}
-                    onToggle={() => decide.mutate({ line: l.id, decision: l.decision === 'MERGE' ? 'ADD' : 'MERGE' })}
-                    known
-                  />
-                ))}
-              </List>
-              <p className="ink-3 mt-2 px-1 text-small">Untick one if it isn't really the same transaction; it'll be added separately instead.</p>
-            </Section>
-          )}
-
-          {d.notInStatement.length > 0 && (
-            <Section title="In the app, not on this statement">
-              <List>
-                {d.notInStatement.map((t) => (
-                  <div key={t.id} className="flex items-center gap-3 px-4 py-3">
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-body">{t.counterparty ?? 'Unnamed'}</span>
-                      <span className="ink-2 block text-small">
-                        {dayLabel(t.occurredAt.slice(0, 10))} · from {t.source.toLowerCase()}
-                      </span>
-                    </span>
-                    <span className="tabular text-body">{signed(t)}</span>
-                  </div>
-                ))}
-              </List>
-              <p className="ink-3 mt-2 px-1 text-small">Nothing is changed for these. A card transaction can show up on the next statement; otherwise check for a duplicate.</p>
-            </Section>
-          )}
-
-          {d.balance && projected != null && (
-            <Section title="Balance check">
-              <Card>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <p className="ink-2 text-small">Statement on {shortDate(d.balance.at)}</p>
-                    <p className="display mt-0.5 text-subheading">{money(d.balance.statement)}</p>
-                  </div>
-                  <div>
-                    <p className="ink-2 text-small">App after import</p>
-                    <p className={cx('display mt-0.5 text-subheading', gap !== 0 && 'text-negative')}>{money(projected)}</p>
-                  </div>
+          <fieldset disabled={busy} className="min-w-0">
+            {groups.ask.length > 0 && (
+              <Section title={`Check entries (${groups.ask.length})`}>
+                <div className="space-y-3">
+                  {groups.ask.map((l) => (
+                    <AskCard key={l.id} l={l} onDecide={(decision) => decide.mutate({ lines: [l], decision })} />
+                  ))}
                 </div>
-                {gap === 0 ? (
-                  <p className="mt-3 flex items-center gap-1.5 text-label text-positive">
-                    <CheckCircle size={16} weight="fill" /> They agree.
-                  </p>
-                ) : (
-                  <div className="mt-3 border-t border-line pt-3">
-                    <p className="ink-2 text-label leading-relaxed">
-                      They differ by <b className="text-ink">{money(Math.abs(gap))}</b>. Usually the starting balance entered at setup was off, or a transaction is missing.
-                    </p>
-                    <div className="mt-2">
-                      <Toggle checked={fixStart} onChange={setFixStart} label={`Correct my starting balance so they agree`} />
+              </Section>
+            )}
+
+            {groups.fresh.length > 0 && (
+              <Section
+                title={`New (${groups.fresh.length})`}
+                action={
+                  <button
+                    className="link tap text-label text-accent"
+                    onClick={() => {
+                      const all = groups.fresh.every((l) => l.decision === 'ADD')
+                      decide.mutate({ lines: groups.fresh, decision: all ? 'SKIP' : 'ADD' })
+                    }}
+                  >
+                    {groups.fresh.every((l) => l.decision === 'ADD') ? 'Skip all' : 'Add all'}
+                  </button>
+                }
+              >
+                <List>
+                  {groups.fresh.map((l) => (
+                    <Row key={l.id} l={l} on={l.decision === 'ADD'} onToggle={() => decide.mutate({ lines: [l], decision: l.decision === 'ADD' ? 'SKIP' : 'ADD' })} />
+                  ))}
+                </List>
+              </Section>
+            )}
+
+            {groups.known.length > 0 && (
+              <Section title={`Already recorded (${groups.known.length})`}>
+                <List>
+                  {groups.known.map((l) => (
+                    <Row
+                      key={l.id}
+                      l={l}
+                      on={l.decision === 'MERGE'}
+                      onToggle={() => decide.mutate({ lines: [l], decision: l.decision === 'MERGE' ? 'ADD' : 'MERGE' })}
+                      known
+                    />
+                  ))}
+                </List>
+                <p className="ink-3 mt-2 px-1 text-small">Uncheck a match to add it as a separate transaction.</p>
+              </Section>
+            )}
+
+            {d.notInStatement.length > 0 && (
+              <Section title="Outside this statement">
+                <List>
+                  {d.notInStatement.map((t) => (
+                    <div key={t.id} className="flex items-center gap-3 px-4 py-3">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-body">{t.counterparty ?? 'Unnamed'}</span>
+                        <span className="ink-2 block text-small">
+                          {dayLabel(t.occurredAt.slice(0, 10))} · from {t.source.toLowerCase()}
+                        </span>
+                      </span>
+                      <span className="tabular text-body">{signed(t)}</span>
+                    </div>
+                  ))}
+                </List>
+                <p className="ink-3 mt-2 px-1 text-small">These entries stay unchanged. Check for duplicates.</p>
+              </Section>
+            )}
+
+            {d.balance && projected != null && (
+              <Section title="Balance check">
+                <Card>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <p className="ink-2 text-small">Statement on {shortDate(d.balance.at)}</p>
+                      <p className="display mt-0.5 text-subheading">{money(d.balance.statement)}</p>
+                    </div>
+                    <div>
+                      <p className="ink-2 text-small">Before adjustment</p>
+                      <p className={cx('display mt-0.5 text-subheading', gap !== 0 && 'text-negative')}>{money(projected)}</p>
                     </div>
                   </div>
-                )}
-              </Card>
-            </Section>
-          )}
+                  {gap === 0 ? (
+                    <p className="mt-3 flex items-center gap-1.5 text-label text-positive">
+                      <CheckCircle size={16} weight="fill" /> Balances match.
+                    </p>
+                  ) : (
+                    <div className="mt-3 border-t border-line pt-3">
+                      <p className="ink-2 text-label leading-relaxed">
+                        Difference · <b className="text-ink">{money(Math.abs(gap))}</b>. Check for missing transactions first.
+                      </p>
+                      <div className="mt-2">
+                        <Toggle checked={fixStart} onChange={setFixStart} label="Adjust starting balance" />
+                        {openingBalance != null && (
+                          <p className="ink-2 mt-2 text-label">Estimated change · {money(openingBalance)} → {money(openingBalance + gap)}</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </Card>
+              </Section>
+            )}
+          </fieldset>
         </>
       )}
 
       {/* Always-visible action */}
       <div className="glass fixed inset-x-0 bottom-[calc(4rem+max(env(safe-area-inset-bottom),0.5rem))] z-40 border-t border-line px-4 py-3 lg:static lg:mt-8 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
         <div className="mx-auto max-w-2xl">
-          <ErrorText error={commit.error ?? decide.error} />
-          <Confirm ask="Discard this import? Nothing will be saved." yes="Discard" busy={cancel.isPending} onYes={() => cancel.mutate(undefined)}>
-          {(ask) => (
-          <div className="flex gap-2">
-            <Button variant="secondary" onClick={ask} disabled={cancel.isPending}>
-              Cancel
-            </Button>
-            <Button className="flex-1" disabled={!d.account || unanswered > 0 || commit.isPending} onClick={() => commit.mutate(undefined)}>
-              {commit.isPending
-                ? 'Importing…'
-                : !d.account
-                  ? 'Choose the account first'
-                  : unanswered > 0
-                    ? `Answer ${unanswered} question${unanswered > 1 ? 's' : ''} first`
-                    : adding + filling === 0
-                      ? 'Finish'
-                      : `Import${adding ? ` ${adding} new` : ''}${adding && filling ? ' ·' : ''}${filling ? ` update ${filling}` : ''}`}
-            </Button>
-          </div>
+          <ErrorText error={commit.error ?? decide.error ?? cancel.error} />
+          {d.account && (
+            <p role="status" className="ink-2 mb-2 text-center text-small">
+              {decide.isPending ? 'Saving choices…' : unanswered ? `${unanswered} to review` : `${adding} new · ${merging} to merge`}
+              {fixStart && gap !== 0 && ' · Adjust starting balance'}
+            </p>
           )}
+          <Confirm ask="Discard this review? No transactions will be imported." yes="Discard" busy={busy} onYes={() => cancel.mutate(undefined)}>
+            {(ask) => (
+              <div className="flex gap-2">
+                <Button variant="secondary" onClick={ask} disabled={busy}>Cancel</Button>
+                {d.account && (
+                  <Button className="flex-1" disabled={unanswered > 0 || busy} onClick={() => commit.mutate(fixStart && gap !== 0)}>
+                    {commit.isPending ? 'Importing…' : 'Import'}
+                  </Button>
+                )}
+              </div>
+            )}
           </Confirm>
         </div>
       </div>
@@ -309,7 +328,7 @@ function Review({ id }: { id: number }) {
 
 function Row({ l, on, onToggle, known }: { l: ImportLine; on: boolean; onToggle: () => void; known?: boolean }) {
   return (
-    <button onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-3 text-left row">
+    <button aria-pressed={on} onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-3 text-left row">
       <Check on={on} />
       <span className={cx('min-w-0 flex-1', !on && 'opacity-50')}>
         <span className="block truncate text-body">{l.counterparty ?? l.description}</span>
@@ -355,11 +374,11 @@ function AskCard({ l, onDecide }: { l: ImportLine; onDecide: (d: LineDecision) =
       <div className="mt-3 flex flex-wrap gap-2">
         {m && (
           <Chip active={l.decision === 'MERGE'} onClick={() => onDecide('MERGE')}>
-            Same one
+            Same
           </Chip>
         )}
         <Chip active={l.decision === 'ADD'} onClick={() => onDecide('ADD')}>
-          {m ? 'Different, add it' : 'Add it'}
+          {m ? 'Add separately' : 'Add'}
         </Chip>
         <Chip active={l.decision === 'SKIP'} onClick={() => onDecide('SKIP')}>
           Skip
@@ -384,7 +403,6 @@ function Side({ title, name, when, amount }: { title: string; name?: string; whe
 function AccountPicker({ imp, onPicked }: { imp: StatementImport; onPicked: (v: StatementImport) => void }) {
   const accounts = useAccounts()
   const card = imp.accountType === 'CREDIT_CARD'
-  const [creating, setCreating] = useState(true)
   const [name, setName] = useState(imp.label.replace(/ statement$/i, ''))
   const [balance, setBalance] = useState(imp.closing != null ? String(imp.closing) : '')
   const [limit, setLimit] = useState(imp.creditLimit != null ? String(imp.creditLimit) : '')
@@ -412,39 +430,35 @@ function AccountPicker({ imp, onPicked }: { imp: StatementImport; onPicked: (v: 
         <p className="ink-2 text-label leading-relaxed">
           No {card ? 'card' : 'account'} ending <b className="text-ink">{imp.last4 ?? '????'}</b> is set up yet.
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Chip active={creating} onClick={() => setCreating(true)}>
-            Create it
-          </Chip>
+        <fieldset className="mt-3 flex min-w-0 flex-wrap gap-2" disabled={create.isPending || pick.isPending}>
           {options.map((a) => (
             <Chip key={a.id} active={false} onClick={() => pick.mutate(a.id)}>
               {a.name}
             </Chip>
           ))}
-        </div>
-        {creating && (
-          <div className="mt-4 space-y-3">
-            <Field label="Name">
-              <Input value={name} onChange={(e) => setName(e.target.value)} />
+        </fieldset>
+        <fieldset className="mt-4 min-w-0 space-y-3" disabled={create.isPending || pick.isPending}>
+          <legend className="font-medium">New {card ? 'card' : 'account'}</legend>
+          <Field label="Name">
+            <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field
+            label={card ? 'Outstanding today (₹)' : 'Balance today (₹)'}
+            hint={card ? `Check today's outstanding with your bank, including recent payments.` : undefined}
+          >
+            <Input inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value.replace(/[^\d.]/g, ''))} />
+          </Field>
+          {card && (
+            <Field label="Credit limit (optional, ₹)">
+              <Input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^\d.]/g, ''))} />
             </Field>
-            <Field
-              label={card ? 'What you owe today (₹)' : 'Balance today (₹)'}
-              hint={card ? `The statement says ${money(imp.closing ?? 0)} was due. Check your bank app for today's figure; payments since then aren't on the statement.` : undefined}
-            >
-              <Input inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value.replace(/[^\d.]/g, ''))} />
-            </Field>
-            {card && (
-              <Field label="Credit limit (₹)">
-                <Input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^\d.]/g, ''))} />
-              </Field>
-            )}
-            <ErrorText error={create.error ?? pick.error} />
-            <Button className="w-full" disabled={!name.trim() || create.isPending || pick.isPending} onClick={() => create.mutate(undefined)}>
-              Create and continue
-            </Button>
-            <p className="ink-3 text-small">The statement's transactions are older than today, so they'll be added as history and won't change this balance.</p>
-          </div>
-        )}
+          )}
+          <ErrorText error={create.error ?? pick.error} />
+          <Button className="w-full" disabled={!name.trim() || create.isPending || pick.isPending} onClick={() => create.mutate(undefined)}>
+            Create and continue
+          </Button>
+          <p className="ink-3 text-small">Earlier transactions will be added as history.</p>
+        </fieldset>
       </Card>
     </Section>
   )
@@ -453,7 +467,7 @@ function AccountPicker({ imp, onPicked }: { imp: StatementImport; onPicked: (v: 
 function Done({ result, account, accountId }: { result: ImportResult; account?: string; accountId?: number }) {
   const parts: ReactNode[] = []
   if (result.added) parts.push(`${result.added} added`)
-  if (result.updated) parts.push(`${result.updated} completed with missing details`)
+  if (result.updated) parts.push(`${result.updated} merged`)
   if (result.skipped) parts.push(`${result.skipped} skipped`)
   return (
     <Page>
@@ -468,8 +482,8 @@ function Done({ result, account, accountId }: { result: ImportResult; account?: 
         )}
         <div className="mt-6 flex w-full max-w-xs flex-col gap-2">
           {accountId && (
-            <Link to={`/transactions?accountId=${accountId}`}>
-              <Button className="w-full">See {account} activity</Button>
+            <Link aria-label={`View activity for ${account}`} to={`/transactions?accountId=${accountId}`}>
+              <Button className="w-full">View activity</Button>
             </Link>
           )}
           <Link to="/import">
