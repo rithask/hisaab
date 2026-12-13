@@ -7,6 +7,8 @@ import com.hisaab.dataapi.model.ApiToken;
 import com.hisaab.messages.model.InboxMessage;
 import com.hisaab.people.model.Person;
 import com.hisaab.transactions.model.Transaction;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -19,6 +21,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long>, JpaSpecificationExecutor<Transaction> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Transaction> findLockedById(Long id);
+
 
     @Query("""
             select t from Transaction t left join fetch t.linkedTxn

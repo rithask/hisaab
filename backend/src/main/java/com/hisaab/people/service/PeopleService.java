@@ -141,8 +141,13 @@ public class PeopleService {
 
     @Transactional
     public SettlementRecordedResponse record(SettlementRequest in) {
-        var txn = in.txnId() == null ? null : txns.findById(in.txnId()).orElseThrow(notFound("Transaction"));
-        var r = splits.record(person(in.personId()), in.direction(), in.amount(), in.settledAt(), txn, in.note());
+        // Serialize retries before checking both the displayed balance and the remaining allocation.
+        Person person = people.findLockedById(in.personId()).orElseThrow(notFound("Person"));
+        if (in.expectedBalance() != null && splits.outstanding(person).compareTo(in.expectedBalance()) != 0) {
+            throw new BadRequestException("The balance changed. Reopen this person before recording another payment.");
+        }
+        var txn = in.txnId() == null ? null : txns.findLockedById(in.txnId()).orElseThrow(notFound("Transaction"));
+        var r = splits.record(person, in.direction(), in.amount(), in.settledAt(), txn, in.note());
         return new SettlementRecordedResponse(SettlementResponse.of(r.settlement()), r.rememberedName());
     }
 

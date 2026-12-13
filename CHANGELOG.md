@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+- Choose a payment explicitly when settling, preview the balance and start a shared expense from a person.
+
 - Splits groups outstanding balances by direction and keeps settled history available separately.
 
 - Insights leads with spending, categories and trends. Open daily spending, top places or income for more detail.
