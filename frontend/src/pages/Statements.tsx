@@ -3,9 +3,9 @@ import { FileText, UploadSimple } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError, type Statement, type StatementImport } from '../api'
-import { Badge, Button, Empty, ErrorText, List, PageHeader, PageSkeleton, PillSelect, Sheet, Page, IconBadge, MORE } from '../components/ui'
+import { Badge, Button, Empty, ErrorText, List, PageHeader, QueryError, Section, PageSkeleton, PillSelect, Sheet, Page, IconBadge, MORE } from '../components/ui'
 import { StatementPassword } from '../components/StatementPassword'
-import { dateTime } from '../format'
+import { dateTime, monthKey, monthLabel } from '../format'
 import { useAccounts, useMoneyMutation } from '../hooks'
 
 export default function Statements() {
@@ -34,7 +34,15 @@ export default function Statements() {
     setCredentials({ password: '', remember: false })
     importSaved.reset()
   }
+  if (list.error) return <QueryError error={list.error} retry={() => list.refetch()} />
   if (!list.data) return <PageSkeleton />
+  const groups = new Map<number, Statement[]>()
+  for (const statement of list.data) {
+    const account = statement.account?.id ?? 0
+    const group = groups.get(account) ?? []
+    group.push(statement)
+    groups.set(account, group)
+  }
   return (
     <Page>
       <PageHeader
@@ -64,16 +72,19 @@ export default function Statements() {
           Import a PDF or forward a statement by email.
         </Empty>
       ) : (
-        <List>
-          {list.data.map((s) => (
+        <div className="grid gap-x-4 lg:grid-cols-2">
+          {Array.from(groups, ([id, statements]) => (
+            <Section key={id} title={statements[0].account?.name ?? 'Unassigned'}>
+              <List>
+          {statements.map((s) => (
             // Actions go on their own line under the text, so the name and note get the full width.
             <div key={s.id} className="flex items-start gap-3 px-4 py-3">
               <IconBadge icon={FileText} />
               <div className="min-w-0 flex-1">
                 <a href={`/api/statements/${s.id}/file`} target="_blank" rel="noreferrer" className="block">
-                  <p className="truncate text-body font-semibold">{s.fileName}</p>
+                  <p className="truncate text-body font-semibold">{s.periodLabel || 'Received ' + monthLabel(monthKey(new Date(s.receivedAt)))}</p>
                   <p className="ink-2 text-small">
-                    {s.periodLabel} · {s.fromEmail ? 'from email' : 'uploaded'} · {dateTime(s.receivedAt)}
+                    {s.fileName} · {s.fromEmail ? 'from email' : 'uploaded'} · {dateTime(s.receivedAt)}
                   </p>
                   {s.importNote && s.importStatus !== 'REVIEW' && <p className="ink-3 mt-0.5 text-small">{s.importNote}</p>}
                 </a>
@@ -91,7 +102,10 @@ export default function Statements() {
               </div>
             </div>
           ))}
-        </List>
+              </List>
+            </Section>
+          ))}
+        </div>
       )}
       <p className="ink-3 mt-4 px-1 text-caption">PDFs are stored as received.</p>
     </Page>
@@ -102,7 +116,7 @@ export default function Statements() {
 function StatusAction({ s, busy, onImport }: { s: Statement; busy: boolean; onImport: () => void }) {
   if (s.importStatus === 'IMPORTED') return <Badge tone="positive">Imported</Badge>
   if (s.importStatus === 'UNSUPPORTED') return <Badge>Not supported</Badge>
-  const label = s.importStatus === 'REVIEW' ? 'Review' : s.importStatus === 'NEEDS_PASSWORD' ? 'Unlock' : 'Import'
+  const label = s.importStatus === 'REVIEW' ? 'Review' : s.importStatus === 'NEEDS_PASSWORD' ? 'Unlock' : s.importStatus === 'ERROR' ? 'Retry' : 'Import'
   return (
     <Button size="sm" variant={s.importStatus === 'REVIEW' || s.importStatus === 'NEEDS_PASSWORD' ? 'primary' : 'secondary'} disabled={busy} onClick={onImport}>
       {label}
