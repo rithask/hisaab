@@ -1,37 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowCounterClockwise, Copy, CurrencyCircleDollar, Moon, ShieldCheck, Storefront, TrendUp } from '@phosphor-icons/react'
 import { useState } from 'react'
-import { api, type RefundWatch, type Unusual as Data, type UnusualItem, type UnusualReason } from '../api'
+import { api, type RefundWatch, type Unusual as Data, type UnusualItem } from '../api'
 import { TxnSheetById } from '../components/TxnSheet'
 import { Badge, Card, Empty, List, Page, PageHeader, PageSkeleton, QueryError, Section, IconBadge, TextButton } from '../components/ui'
-import { count, dateTime, moneyAuto, shortDate, time } from '../format'
+import { dateTime, moneyAuto, shortDate } from '../format'
 import { useMoneyMutation } from '../hooks'
 
-const reasonIcon = { ALLOCATION: ShieldCheck, TRANSFER: ShieldCheck, STATEMENT: ShieldCheck, ADJUSTMENT: Copy, DOUBLE_CHARGE: Copy, BIG_FOR_MERCHANT: TrendUp, NEW_PAYEE_BIG: Storefront, FOREIGN: CurrencyCircleDollar, LATE_NIGHT: Moon } as const
+import { reasonText } from '../reviewText'
 
-/** Why a payment was flagged, in words. */
-export function reasonText(r: UnusualReason, item: UnusualItem): string {
-  switch (r.kind) {
-    case 'ADJUSTMENT':
-      return 'A later import may explain this adjustment. Compare the two before undoing it.'
-    case 'ALLOCATION':
-      return 'Shares or repayments conflict with this payment. Check the amounts or undo the transfer.'
-    case 'TRANSFER':
-      return 'The two sides of this transfer disagree. Check both entries before correcting them.'
-    case 'STATEMENT':
-      return 'This entry differs from its imported statement. Check the account, date and amount.'
-    case 'DOUBLE_CHARGE':
-      return r.minutesApart ? `Possible duplicate · ${r.minutesApart} min apart` : 'Possible duplicate · same payee and amount'
-    case 'BIG_FOR_MERCHANT':
-      return `Higher than usual · typically ${moneyAuto(r.typical)} (${count(r.timesBefore ?? 0)} payments).`
-    case 'NEW_PAYEE_BIG':
-      return 'Large first payment to this payee.'
-    case 'FOREIGN':
-      return `Charged in ${r.currency}${r.originalAmount != null ? ` (${new Intl.NumberFormat('en-IN', { style: 'currency', currency: r.currency ?? 'USD' }).format(r.originalAmount)})` : ''}. Expect a forex markup on the bill.`
-    case 'LATE_NIGHT':
-      return `Paid at ${time(item.at)}, late at night. Was this you?`
-  }
-}
+const reasonIcon = { ALLOCATION: ShieldCheck, TRANSFER: ShieldCheck, STATEMENT: ShieldCheck, ADJUSTMENT: Copy, DOUBLE_CHARGE: Copy, BIG_FOR_MERCHANT: TrendUp, NEW_PAYEE_BIG: Storefront, FOREIGN: CurrencyCircleDollar, LATE_NIGHT: Moon } as const
 
 /** Recent payments that look wrong or risky, judged against my own history, and refunds I'm waiting for. */
 export default function Unusual() {

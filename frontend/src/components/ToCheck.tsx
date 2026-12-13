@@ -1,16 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { CheckCircle, CloudWarning, CreditCard, FileText, HandCoins, LockKey, Question, Repeat, ShieldWarning, Target, Tray, Warning, type Icon as PhIcon } from '@phosphor-icons/react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { api, qs, type Alert, type BackupStatus, type Budget, type CardPaymentSuggestion, type Dashboard, type Email, type Page as Paged, type Settlement, type Subscriptions, type Txn, type Unusual, type UnusualItem } from '../api'
 import { dateTime, money0, moneyAuto, shortDate } from '../format'
 import { useCategories, useMoneyMutation, useSettings } from '../hooks'
 import { categoryIcon } from '../icons'
-import { EmailView } from '../pages/Inbox'
-import { alertText } from '../pages/Subscriptions'
-import { reasonText } from '../pages/Unusual'
+import { alertText, reasonText } from '../reviewText'
 import { TxnSheetById } from './TxnSheet'
 import { Button, Card, ErrorText, Sheet, IconBadge, TextButton } from './ui'
+
+const EmailView = lazy(() => import('../pages/Inbox').then(module => ({ default: module.EmailView })))
 
 /** One decision the app needs from me: a question, and the one-tap answers to it. */
 type Item = {
@@ -207,7 +207,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
       )}
       <TxnSheetById id={txn} onClose={() => setTxn(null)} />
       <Sheet view open={email != null} onClose={() => setEmail(null)} title="Message">
-        {email != null && <EmailView id={email} onDone={() => setEmail(null)} />}
+        {email != null && <Suspense fallback={<p role="status">Loading…</p>}><EmailView id={email} onDone={() => setEmail(null)} /></Suspense>}
       </Sheet>
     </section>
   )
