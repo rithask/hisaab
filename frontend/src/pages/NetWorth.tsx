@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { api, type NetWorthPoint } from '../api'
-import { NetWorthChart } from '../components/charts'
+import { NetWorthChart } from '../components/NetWorthChart'
 import { DetailAction, BigMoney, Card, Delta, Page, PageHeader, PageSkeleton, QueryError, Section, Segmented } from '../components/ui'
 import { money0, shortDate } from '../format'
 
