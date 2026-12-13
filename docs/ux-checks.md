@@ -1,0 +1,39 @@
+# Hisaab interaction checks
+
+Use a disposable local database and fictional data. Follow *Run locally* in the README and
+seed with `backend/seed/seed_mock_data.py`. Keep the original backup and a record of balances,
+transaction counts, card dues and splits. Run the backend tests and frontend build in §4 of
+[the principles](principles.md) first.
+
+## First use
+
+Give someone unfamiliar with Hisaab a goal from the table without showing the expected result.
+After five seconds ask what the screen means, what to tap and what will happen. Record the first
+tap and any hesitation. Check in particular whether they can distinguish outstanding, remaining
+due and paying the bank. Hisaab only records payments.
+
+## Regression cases
+
+| Task | Check |
+|---|---|
+| Skip the name and add an account | Manual entry works with mail and SMS disconnected. Opening Settings shows setup status. |
+| Edit a ₹125 expense to ₹200 on a different account yesterday | Original account recovers ₹125. Destination decreases ₹200. Only yesterday includes the expense. |
+| Divide ₹1,200 equally between three including yourself | Your share is ₹400. Others owe ₹800. Over-allocation blocks saving. Removing the split asks first. |
+| Transfer ₹500 between accounts | Source decreases ₹500, destination increases ₹500. The entries are linked. Income and spending stay unchanged. |
+| Transfer outside Hisaab | Only one outgoing entry. The same account cannot be both source and destination. |
+| Review two similar payments | Compare shows both amounts, dates and accounts. Opening either and closing returns to the review. |
+| Adjust a card balance | Remaining due stays visible. Check the difference before saving. No payment appears. |
+| Record ₹500 against a ₹2,000 bill | Remaining due is ₹1,500. Try with neither, either or both entries already present. Each account changes once in total. |
+| Retry a payment after a lost response | The stale submission fails. Review shows the linked payment. A second genuine ₹500 payment requires an explicit separate entry. |
+| Receive alerts after manual entry | An identifiable matching debit and card credit attach once. An unrelated equal expense remains separate. A bill notice alone never adds ledger entries. |
+| Import a statement | Verify new, merged and skipped counts. Check old and proposed starting balances. Changing decisions clears adjustment consent. Password storage starts off. |
+| Cancel archive, sender trust, reset or deletion | No change to records or permissions. Errors preserve editable input. |
+
+## Layout and recovery
+
+- Check 320, 360, 390, 430, 768 and 1280px in both themes. Increase text size and try long names
+  and lakh amounts. Check text bounds separately from the extended tap area.
+- Navigate with Tab and Shift+Tab. Escape closes the top sheet. Verify the keyboard leaves the
+  submit action reachable and Back restores the list position.
+- Simulate slow requests, offline saving and a failed response. Check inline feedback and retries.
+- Compare untouched rows with the baseline. Verify changed totals against the expected differences.

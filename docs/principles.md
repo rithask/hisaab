@@ -296,6 +296,7 @@ First ask whether it needs a switch at all (principle 5). If it only reads your 
 - **Run it:** see `README.md` → *Run locally*. Backend tests: `cd backend && ./mvnw test`. Frontend check:
   `cd frontend && npm run build` (runs `tsc -b`). Both must pass, because CI runs the same.
 - **Check UI changes on a phone-sized screen (≈390px) and on desktop, in light and dark mode.**
+  Use the relevant [interaction checks](ux-checks.md) for changed flows.
 - **Test data is made up.** `backend/seed/seed_mock_data.py` fills a local database. Never put real names,
   account numbers, statements, emails, SMS or passwords in code, tests, fixtures, commits or issues.
 - **Keep changes small and in the existing style.** Match what's nearby: naming, component use, comment tone.
