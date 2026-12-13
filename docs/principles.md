@@ -20,7 +20,7 @@ counted in the time zone set with `TZ` (section 3.4).
    belongs to, a bill that isn't a bill), remember it and apply it next time. Say so in the UI ("Learned: Zomato
    → Food").
 3. **Accuracy over completeness.** Better to leave a transaction "Uncategorised", or an SMS waiting for review,
-   than to guess wrong. Unsure results become a card in Home → *To check*: one question, one-tap answers.
+   than to guess wrong. Unsure results become a card in Home → *To review*: one question, one-tap answers.
    Never silently drop data.
 4. **Nothing is deleted without asking.** Destructive actions confirm first, in place with `<Confirm>` (never the
    browser's `confirm()`, which Safari and the installed app can block without a word). Turning a feature off
@@ -56,7 +56,7 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
    helpers in `format.ts` (`money`, `firstName`, `joinNames`, `plural`, `fileSize`, `percent`, …) instead of
    formatting by hand.
 5. **Motion is short and explains.** At most 250ms, only to show where something came from or went (a window
-   opening, a row expanding), with the timings in §2.1. No decorative animation. Respect `prefers-reduced-motion`.
+   opening, a row expanding), with the timings in §2.2. No decorative animation. Respect `prefers-reduced-motion`.
 6. **Feedback on every press.** Clickable things get the `pressable`, `row` or `link` utility: a hover state with
    a mouse, a press state everywhere, and a focus ring **only** for keyboard users (`html[data-keyboard]`). A
    control drawn smaller than 44px also gets `tap`, which makes it take taps across 44 × 44 without looking bigger.
@@ -68,7 +68,29 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
 10. **Empty, loading and error states are part of the design.** Skeletons while loading (`PageSkeleton`), a
     friendly `Empty` with a next step, and errors shown where they happened (`ErrorText`).
 
-### 2.1 The design system
+### 2.1 Writing and interaction
+
+- **First glance.** In five seconds a new user should see where they are, what matters and what
+  their next action will do. Test this with someone unfamiliar with the flow. Give them a task without hints.
+- **One primary action.** Aim for one to three words on actions and destinations, one to four on titles
+  and labels. Use a verb and object when context alone is ambiguous. Keep the button stable while editing.
+  Put validation beside the field, amounts in a summary and progress on the pending action. Prevent repeat
+  submissions. Keep input on failure and return to the previous context on success.
+- **Recognition and progressive disclosure.** Offer relevant choices in place. Hide setup details,
+  calculation methods and raw messages until requested. Use at most one short sentence for everyday
+  hints. Keep consequences visible before consent, especially for trust, bulk changes and deletion.
+  Mark optional inputs and estimates. Show status on navigation rows only when it adds information.
+- **Consistent terms.** Use Spent, Received, Transfer, Split, Repayment and To review. Outstanding
+  includes unbilled activity. Remaining due belongs to the current bill. Record payment logs a payment
+  already made. Adjust balance corrects a balance. Never imply that Hisaab sends money.
+- **Clarity takes priority over word counts.** Keep exact amounts, accessible names and meaningful
+  financial actions visible. Never shrink type or clip a button to meet a target. Check small phones
+  (320, 360, 390 and 430px), tablet, desktop, larger text, keyboard, long names and large amounts.
+- **Keep code simple.** Name variables after their role. Keep copy with the screen and extract repeated
+  behaviour into existing components first. Keep financial decisions in the owning service. Cover
+  duplicates, retries and partial payments with tests whenever changing money flows.
+
+### 2.2 The design system
 
 Screens use only these values. Each is a Tailwind class defined in `@theme` at the top of `index.css`; never
 write a one-off size, corner, colour or timing (`text-[13px]`, `rounded-[18px]`, `text-amber-600`, `duration: 0.2`).
