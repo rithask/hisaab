@@ -38,6 +38,7 @@ class ActivityIT {
     @Autowired PersonRepository people;
     @Autowired PeopleService repayments;
     @Autowired ReportService reports;
+    @Autowired com.hisaab.reports.service.NetWorthService netWorth;
 
     private Account card() {
         var account = new Account();
@@ -71,6 +72,9 @@ class ActivityIT {
         var comparison = reports.totals(filter.from(), filter.to());
         assertThat(comparison.expense()).isEqualByComparingTo(report.expense());
         assertThat(comparison.income()).isEqualByComparingTo(report.income());
+        var start = LocalDate.of(2026, 1, 1);
+        var history = netWorth.series(start.minusDays(10));
+        assertThat(netWorth.series(start)).containsExactlyElementsOf(history.stream().filter(p -> !p.day().isBefore(start)).toList());
         assertThat(page.total()).isEqualTo(2);
         assertThat(page.expense()).isEqualByComparingTo("50.01").isEqualByComparingTo(report.expense());
         assertThat(page.income()).isEqualByComparingTo("10.00").isEqualByComparingTo(report.income());

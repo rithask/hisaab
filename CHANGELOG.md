@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Build only the requested net worth history while carrying earlier balances forward.
 - Cancel superseded Activity searches and load additional rows without recounting all matches.
 - Load Home balances and recent activity together, with secondary checks in a separate request.
 - Skip unused breakdowns when comparing periods in Insights and Year in review.

@@ -70,17 +70,17 @@ public class NetWorthService {
     }
 
     /** Daily changes to what each person owes. Negative balances are my liabilities. */
-    private Map<LocalDate, Map<Long, BigDecimal>> obligations() {
+    private Map<LocalDate, Map<Long, BigDecimal>> obligations(LocalDate from, LocalDate until) {
         Map<LocalDate, Map<Long, BigDecimal>> changes = new HashMap<>();
         jdbc.query("""
-                select (at_time at time zone current_setting('TimeZone'))::date d, person_id, sum(amount) amount
+                select greatest(:start, (at_time at time zone current_setting('TimeZone'))::date) d, person_id, sum(amount) amount
                 from (
                     select t.occurred_at at_time, s.person_id, s.amount from split_share s join txn t on t.id=s.txn_id
                     union all select occurred_at, paid_by_person_id, -amount from txn where paid_by_person_id is not null
                     union all select settled_at, person_id, case when direction='IN' then -amount else amount end
                         from settlement where status='CONFIRMED'
-                ) movements group by 1, 2
-                """, rs -> {
+                ) movements where at_time < :endTime group by 1, 2
+                """, new MapSqlParameterSource("start", from).addValue("endTime", until.atStartOfDay(Money.ZONE).toOffsetDateTime()), rs -> {
             changes.computeIfAbsent(rs.getDate("d").toLocalDate(), k -> new HashMap<>())
                     .put(rs.getLong("person_id"), rs.getBigDecimal("amount"));
         });
@@ -89,21 +89,40 @@ public class NetWorthService {
 
     @Transactional(readOnly = true)
     public List<NetWorthPointResponse> series(LocalDate from) {
+        return series(from, LocalDate.now(Money.ZONE).plusDays(1));
+    }
+
+    /** Include the last recorded balance before the year, even if some snapshots are missing. */
+    @Transactional(readOnly = true)
+    public List<NetWorthPointResponse> forReview(LocalDate start, LocalDate until) {
+        var previous = jdbc.queryForObject("select max(day) from networth_snapshot where not estimated and day < :start",
+                new MapSqlParameterSource("start", start), LocalDate.class);
+        return series(previous == null ? start.minusDays(1) : previous, until);
+    }
+
+    private List<NetWorthPointResponse> series(LocalDate from, LocalDate until) {
         var live = today();
         var stored = jdbc.query("""
-                select * from networth_snapshot where not estimated and day < :today order by day
-                """, new MapSqlParameterSource("today", live.day()), (rs, i) ->
+                select * from networth_snapshot where not estimated and day < :today
+                and ((day >= :start and day < :until)
+                     or day = (select min(day) from networth_snapshot where not estimated))
+                order by day
+                """, new MapSqlParameterSource("today", live.day()).addValue("start", from).addValue("until", until), (rs, i) ->
                 new NetWorthPointResponse(rs.getDate("day").toLocalDate(), rs.getBigDecimal("net_worth"),
                         rs.getBigDecimal("cash"), rs.getBigDecimal("card_dues"), rs.getBigDecimal("investments"),
                         rs.getBigDecimal("receivable"), rs.getBigDecimal("payable"), false));
         var result = new ArrayList<NetWorthPointResponse>();
         var earliest = stored.isEmpty() ? live : stored.getFirst();
-        var changes = new TreeMap<>(obligations());
         Map<Long, BigDecimal> people = new HashMap<>();
         var history = new TreeMap<LocalDate, NetWorthPointResponse>();
-        stored.forEach(point -> history.put(point.day(), point));
-        rebuildHistory(earliest, history);
-        for (var point : history.tailMap(from).values()) {
+        stored.stream().filter(p -> !p.day().isBefore(from) && p.day().isBefore(until))
+                .forEach(point -> history.put(point.day(), point));
+        if (from.isBefore(earliest.day())) rebuildHistory(earliest, history, from, until);
+        var changes = new TreeMap<LocalDate, Map<Long, BigDecimal>>();
+        if (history.values().stream().anyMatch(point -> point.payable() == null)) {
+            changes.putAll(obligations(from, until));
+        }
+        for (var point : history.values()) {
             if (point.payable() != null) {
                 result.add(point);
                 continue;
@@ -119,26 +138,28 @@ public class NetWorthService {
             result.add(NetWorthPointResponse.of(point.day(), point.cash(), point.cardDues(), point.investments(),
                     owed, payable, true));
         }
-        if (!live.day().isBefore(from)) result.add(live);
+        if (!live.day().isBefore(from) && live.day().isBefore(until)) result.add(live);
         return result;
     }
 
-    private void rebuildHistory(NetWorthPointResponse earliest, Map<LocalDate, NetWorthPointResponse> history) {
-        LocalDate until = earliest.day();
+    private void rebuildHistory(NetWorthPointResponse earliest, Map<LocalDate, NetWorthPointResponse> history,
+                                LocalDate from, LocalDate end) {
+        LocalDate until = earliest.day().isBefore(end) ? earliest.day() : end;
         List<Map<String, Object>> accts = jdbc.queryForList(
                 "select id, type, opening_balance, (opening_date at time zone current_setting('TimeZone'))::date start, opening_date from account where not archived",
                 new MapSqlParameterSource());
         if (accts.isEmpty()) return;
         LocalDate first = accts.stream().map(a -> ((Date) a.get("start")).toLocalDate()).min(Comparator.naturalOrder()).orElse(until);
 
-        // daily net movement per account since its opening date
+        // Fold all earlier movement into the first requested day to keep its opening balance.
+        if (first.isBefore(from)) first = from;
         Map<Long, Map<LocalDate, BigDecimal>> nets = new HashMap<>();
         jdbc.query("""
-                select t.account_id, (t.occurred_at at time zone current_setting('TimeZone'))::date d,
+                select t.account_id, greatest(:start, (t.occurred_at at time zone current_setting('TimeZone'))::date) d,
                        sum(case when t.direction = 'CREDIT' then t.amount else -t.amount end) net
                 from txn t join account a on a.id = t.account_id
-                where t.occurred_at >= a.opening_date group by 1, 2
-                """, rs -> {
+                where not a.archived and t.occurred_at >= a.opening_date and t.occurred_at < :endTime group by 1, 2
+                """, new MapSqlParameterSource("start", first).addValue("endTime", until.atStartOfDay(Money.ZONE).toOffsetDateTime()), rs -> {
             nets.computeIfAbsent(rs.getLong("account_id"), k -> new HashMap<>()).put(rs.getDate("d").toLocalDate(), rs.getBigDecimal("net"));
         });
 

@@ -82,7 +82,7 @@ public class ReviewService {
         List<Integer> years = new ArrayList<>();
         for (int y = today.getYear(); y >= (firstYear == null ? today.getYear() : firstYear); y--) years.add(y);
 
-        var history = networth.series(LocalDate.of(1, 1, 1));
+        var history = networth.forReview(start, until);
         var before = history.stream().filter(point -> point.day().isBefore(start)).reduce((a, b) -> b);
         var finalPoint = history.stream().filter(point -> point.day().isBefore(until)).reduce((a, b) -> b);
         return new ReviewResponse(year, years, r.income(), r.expense(), saved, rate, count,
