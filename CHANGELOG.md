@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Refresh up to four stock prices together and retain the last quote if a lookup fails.
 - Calculate long reporting periods using grouped shares and repayments.
 - Build only the requested net worth history while carrying earlier balances forward.
 - Cancel superseded Activity searches and load additional rows without recounting all matches.
