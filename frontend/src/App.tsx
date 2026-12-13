@@ -30,7 +30,9 @@ const Setup = lazy(() => import('./pages/Setup'))
 const Statements = lazy(() => import('./pages/Statements'))
 const Transactions = lazy(() => import('./pages/Transactions'))
 
-export default function App() {
+export default function App({ zoneReady }: { zoneReady: Promise<void> }) {
+  const [hasZone, setHasZone] = useState(false)
+  useEffect(() => { void zoneReady.then(() => setHasZone(true)) }, [zoneReady])
   const qc = useQueryClient()
   const online = useOnline()
   const [pending, setPending] = useState(() => {
@@ -93,7 +95,7 @@ export default function App() {
       {(!online || logout.isError) && <Button disabled={!online} onClick={() => logout.refetch()}>Retry sign-out</Button>}
     </div>
   )
-  if (me.isLoading) return <div className="px-4"><PageSkeleton /></div>
+  if (me.isLoading || !hasZone) return <div className="px-4"><PageSkeleton /></div>
   if (!me.data) return <Login />
 
   return (
