@@ -189,7 +189,7 @@ public class MessageTeaching {
         boolean byWording = false;
         if (category != null && target.isPresent()) {
             byWording = txns.update(target.get().getId(), new TransactionUpdateRequest(
-                    category.getId(), null, null, null, null, null, null, null, true, null)).learnedWording();
+                    category.getId(), null, null, null, null, null, null, null, true, null, null)).learnedWording();
         }
 
         int alsoFixed = 0;

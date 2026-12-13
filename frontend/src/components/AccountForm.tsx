@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, type Account, type AccountType, type Institution } from '../api'
 import { money, fromLocalInput, toLocalInput } from '../format'
@@ -163,19 +164,31 @@ export default function AccountForm({ account, onDone, presetType, onCorrect }: 
 
 export function BalanceForm({ account, onDone }: { account: Account; onDone: () => void }) {
   const [value, setValue] = useState(String(account.balance))
+  const [initial] = useState(() => toLocalInput())
+  const [when, setWhen] = useState(initial)
+  const at = when === initial ? undefined : fromLocalInput(when)
+  const past = useQuery({
+    queryKey: ['balance', account.id, at], enabled: !!at,
+    queryFn: () => api<number>(`/accounts/${account.id}/balance?at=${at}`),
+  })
+  const expected = at ? past.data : account.balance
   const [reason, setReason] = useState('')
   const actual = Number(value)
   const valid = /^-?\d+(\.\d{1,2})?$/.test(value) && Number.isFinite(actual)
-  const difference = actual - account.balance
+  const difference = expected == null ? 0 : actual - expected
   const save = useMoneyMutation(
-    () => api(`/accounts/${account.id}/balance`, { body: { expected: account.balance, actual, reason: reason.trim() } }),
+    () => api(`/accounts/${account.id}/balance`, { body: { expected, at, actual, reason: reason.trim() } }),
     onDone,
   )
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(undefined) }}>
       <p className="font-semibold">{account.name}</p>
       <p>Current {account.card ? 'outstanding' : 'balance'} in Hisaab · {money(account.balance)}</p>
-      {account.card && <DueSummary card={account.card} />}
+      {!at && account.card && <DueSummary card={account.card} />}
+      <Field label="Balance as of">
+        <DateTimePicker value={when} max={toLocalInput()} onChange={(v) => { setWhen(v); setValue(v === initial ? String(account.balance) : '') }} />
+      </Field>
+      {at && expected != null && <p className="ink-2 text-small">Recorded at that time · {money(expected)}</p>}
       <Field label={account.card ? 'Actual total outstanding' : 'Actual balance'} hint={account.card ? 'Include unbilled purchases. Use a negative amount for a credit balance.' : undefined}>
         <Input autoFocus required inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
       </Field>
@@ -187,7 +200,7 @@ export function BalanceForm({ account, onDone }: { account: Account; onDone: () 
           {difference > 0 ? 'Increase' : 'Decrease'} by {money(Math.abs(difference))}. This adjustment won’t count as income, spending or a payment.
         </p>
       )}
-      <ErrorText error={save.error} />
+      <ErrorText error={past.error ?? save.error} />
       <Button type="submit" className="w-full" disabled={save.isPending || !valid || !difference}>Save adjustment</Button>
     </form>
   )

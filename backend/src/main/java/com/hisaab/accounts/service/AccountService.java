@@ -4,6 +4,7 @@ import com.hisaab.accounts.dto.AccountRequest;
 import com.hisaab.accounts.dto.BalanceRequest;
 import com.hisaab.accounts.dto.AccountResponse;
 import com.hisaab.accounts.dto.CardStatementRequest;
+import com.hisaab.accounts.dto.CardInfoResponse;
 import com.hisaab.common.model.AccountType;
 import com.hisaab.common.model.Institution;
 import com.hisaab.accounts.model.Account;
@@ -19,6 +20,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import static com.hisaab.common.exception.NotFound.notFound;
 
@@ -55,13 +57,17 @@ public class AccountService {
 
     public AccountResponse view(Account account) {
         var balance = balances.current(account);
-        return view(account, balance, cards.details(List.of(account), java.util.Map.of(account.getId(), balance)).get(account.getId()));
+        return view(account, balance, cards.details(List.of(account), Map.of(account.getId(), balance)).get(account.getId()));
     }
 
-    private AccountResponse view(Account a, BigDecimal balance, com.hisaab.accounts.dto.CardInfoResponse card) {
+    private AccountResponse view(Account a, BigDecimal balance, CardInfoResponse card) {
         return new AccountResponse(a.getId(), a.getName(), a.getType(), a.getInstitution(), a.getLast4(),
                 a.getOpeningBalance(), a.getOpeningDate(), a.isArchived(), balance,
                 a.getStatementDay(), a.getDueDay(), card);
+    }
+
+    public BigDecimal at(Long id, Instant at) {
+        return balances.at(get(id), at);
     }
 
     @Transactional
@@ -71,11 +77,11 @@ public class AccountService {
             throw new BadRequestException("Choose an active account that has already opened");
         if (request.actual() == null || request.expected() == null || request.actual().scale() > 2)
             throw new BadRequestException("Enter a balance with at most two decimal places");
-        BigDecimal current = balances.current(account);
+        BigDecimal current = balances.at(account, request.at());
         if (current.compareTo(request.expected()) != 0)
             throw new BadRequestException("The balance changed. Close and reopen this form to check it");
         BigDecimal difference = request.actual().subtract(current);
-        if (difference.signum() != 0) balances.adjust(account, difference, Instant.now(), request.reason());
+        if (difference.signum() != 0) balances.adjust(account, difference, request.at() == null ? Instant.now() : request.at(), request.reason());
     }
 
     @Transactional

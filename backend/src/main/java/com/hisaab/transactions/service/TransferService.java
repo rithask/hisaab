@@ -144,6 +144,10 @@ public class TransferService {
     @Transactional
     public void unlink(Transaction a) {
         Transaction b = a.getLinkedTxn();
+        if (a.getSource() == TransactionSource.ADJUSTMENT)
+            throw new BadRequestException("Delete the adjustment to undo it");
+        if (a.getSource() == TransactionSource.TRANSFER && b != null)
+            throw new BadRequestException("Undo the transfer from its original payment");
         log.info("Transfer unlinked: transaction {}{}", a.getId(), b == null ? "" : " and " + b.getId());
         for (Transaction t : b == null ? List.of(a) : List.of(a, b)) {
             t.setLinkedTxn(null);

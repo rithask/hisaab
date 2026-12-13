@@ -124,6 +124,12 @@ public class SplitService {
             throw new BadRequestException("Shares and repayments exceed this payment. Reduce a share or repayment first");
     }
 
+    /** Only dates copied from the payment follow it. Keep independently entered settlement dates. */
+    public void moveRepayments(Transaction txn, Instant when) {
+        settlements.findByTxn(txn).stream().filter(s -> txn.getOccurredAt().equals(s.getSettledAt()))
+                .forEach(s -> s.setSettledAt(when));
+    }
+
     public boolean allocated(Transaction txn) {
         return txn.getId() != null && (shared(txn).signum() > 0 || confirmed(txn).signum() > 0);
     }

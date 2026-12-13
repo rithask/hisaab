@@ -2,6 +2,7 @@ package com.hisaab.accounts.service;
 
 import com.hisaab.accounts.model.AlertType;
 import com.hisaab.common.model.Direction;
+import com.hisaab.common.exception.BadRequestException;
 import com.hisaab.transactions.model.TransactionSource;
 import com.hisaab.accounts.model.Account;
 import com.hisaab.accounts.model.Alert;
@@ -51,6 +52,14 @@ public class BalanceService {
         return out;
     }
 
+    public BigDecimal at(Account account, Instant at) {
+        if (at == null) return current(account);
+        if (at.isBefore(account.getOpeningDate()) || at.isAfter(Instant.now()))
+            throw new BadRequestException("Pick a time between account opening and now");
+        BigDecimal net = txns.netUpTo(account, account.getOpeningDate(), at, Long.MAX_VALUE);
+        return account.isCard() ? account.getOpeningBalance().subtract(net) : account.getOpeningBalance().add(net);
+    }
+
     /** Balance the app expects right after the given transaction. */
     public BigDecimal expectedAfter(Transaction transaction) {
         Account a = transaction.getAccount();
@@ -90,9 +99,14 @@ public class BalanceService {
     @Transactional
     public Transaction adjust(Alert alert) {
         Transaction ref = alert.getTxn();
+        if (alert.isDismissed() || ref == null || !ref.getAccount().getId().equals(alert.getAccount().getId())
+                || expectedAfter(ref).compareTo(alert.getExpected()) != 0)
+            throw new BadRequestException("This balance has changed. Check the account before adjusting it");
         BigDecimal diff = alert.getActual().subtract(alert.getExpected());
         alert.setDismissed(true);
-        return adjust(alert.getAccount(), diff, ref != null ? ref.getOccurredAt().minusMillis(1) : Instant.now(),
+        Instant before = ref.getOccurredAt().minusNanos(1000);
+        if (before.isBefore(ref.getAccount().getOpeningDate())) before = ref.getOccurredAt();
+        return adjust(alert.getAccount(), diff, before,
                 "Auto adjustment to match bank-reported balance");
     }
 

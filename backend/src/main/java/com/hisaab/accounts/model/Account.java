@@ -8,6 +8,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Entity
 @Getter
@@ -38,8 +39,8 @@ public class Account {
 
     private Integer dueDay;
 
-    private java.time.LocalDate billDate;
-    private java.time.LocalDate billDue;
+    private LocalDate billDate;
+    private LocalDate billDue;
     private BigDecimal billAmount;
     private BigDecimal billMinimum;
 

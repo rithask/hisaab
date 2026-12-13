@@ -295,7 +295,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
                 </MoreRow>
               )}
               {/* Asked in place, not with a browser pop-up: those can be blocked (Safari, the installed app). */}
-              {deleting ? (
+              {t.source === 'TRANSFER' && t.linkedTxnId ? null : deleting ? (
                 <div className="anim-pop flex items-center gap-2 px-4 py-2.5">
                   <span className="min-w-0 flex-1 text-body">{t.source === 'ADJUSTMENT' ? 'Undo this adjustment?' : 'Delete this transaction?'}</span>
                   <Button size="sm" variant="secondary" onClick={() => setDeleting(false)}>

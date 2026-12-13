@@ -5,6 +5,8 @@ import com.hisaab.transactions.dto.PaidByRequest;
 import com.hisaab.transactions.dto.TransactionUpdateRequest;
 import com.hisaab.common.model.Direction;
 import com.hisaab.messages.model.Channel;
+import com.hisaab.messages.service.SmsSenders;
+import com.hisaab.messages.parser.SmsParser;
 import com.hisaab.people.model.SettlementStatus;
 import com.hisaab.transactions.model.TransactionSource;
 import com.hisaab.accounts.model.Account;
@@ -63,13 +65,15 @@ public class TransactionService {
     private final PayeeAliasService aliases;
     private final PersonRepository people;
     private final AccountRepository accounts;
+    private final SmsSenders senders;
 
     private final ApplicationEventPublisher events;
 
     public TransactionService(TransactionRepository txns, CategoryRepository categories, TagRepository tags, CategorizationService categorizer,
                               TransferService transfers, BalanceService balances, SplitService splits,
                               PriceService prices, PayeeAliasService aliases, PersonRepository people,
-                              ApplicationEventPublisher events, AccountRepository accounts) {
+                              ApplicationEventPublisher events, AccountRepository accounts, SmsSenders senders) {
+        this.senders = senders;
         this.accounts = accounts;
         this.events = events;
         this.aliases = aliases;
@@ -204,7 +208,8 @@ public class TransactionService {
         if (t.getDirection() != p.direction() && splits.allocated(t))
             throw new BadRequestException("Remove splits and repayments before changing direction");
         boolean moved = t.getDirection() != p.direction() || !t.getAccount().getId().equals(account.getId());
-        if (moved && t.getLinkedTxn() != null) transfers.unlink(t);
+        if (moved && t.getLinkedTxn() != null)
+            throw new BadRequestException("Undo the transfer before teaching a different account or direction");
         t.setAccount(account);
         t.setDirection(p.direction());
         applyAmount(t, p.amount(), p.currency());
@@ -220,7 +225,7 @@ public class TransactionService {
         if (moved) transfers.detect(t, p.cardPayment());
         if (t.getCategory() == null && !t.isTransfer()) categorizer.categorize(t);
         txns.flush();
-        balances.verifyReportedBalance(t);
+        balances.recheck(t);
         return t;
     }
 
@@ -371,6 +376,16 @@ public class TransactionService {
      */
     public record UpdateResult(Transaction txn, int similarCount, int renamedCount, boolean learnedWording) {}
 
+    private void rememberAlert(Transaction t, Account destination) {
+        String body = t.getRawEmail() == null ? null : t.getRawEmail().getBodyText();
+        String text = body == null ? "" : body.replaceAll("\\s+", " ").trim();
+        int[] match = SmsParser.findLast4(text);
+        Account original = t.getAccount();
+        if (match == null || !text.substring(match[0], match[1]).equals(original.getLast4()))
+            throw new BadRequestException("Couldn’t verify these digits. Turn off Remember and use Teach Hisaab for this alert");
+        senders.rememberAccount(original.getInstitution(), original.getLast4(), destination);
+    }
+
     private void syncLinked(Transaction t) {
         Transaction side = t.getLinkedTxn();
         if (side == null) return;
@@ -398,6 +413,7 @@ public class TransactionService {
             if (previous.compareTo(t.getAmount()) != 0) splits.resize(t, previous);
         }
         if (when != null) {
+            splits.moveRepayments(t, when);
             t.setOccurredAt(when);
             t.setTimeEstimated(false);
         }
@@ -407,7 +423,10 @@ public class TransactionService {
     @Transactional
     public UpdateResult update(Long id, TransactionUpdateRequest u) {
         Transaction t = get(id);
-        if (t.isPaidByPerson()) return new UpdateResult(updateOwn(t, u), 0, 0, false);
+        if (t.isPaidByPerson()) {
+            if (u.accountId() != null) throw new BadRequestException("Someone else paid, so there is no account to move");
+            return new UpdateResult(updateOwn(t, u), 0, 0, false);
+        }
         int similar = 0;
         int renamed = 0;
         boolean learnedWording = false;
@@ -425,6 +444,7 @@ public class TransactionService {
             if (u.accountId() != null && !u.accountId().equals(t.getAccount().getId())) {
                 Account account = accounts.findById(u.accountId()).orElseThrow(notFound("Account"));
                 if (account.isArchived()) throw new BadRequestException("Choose an active account");
+                if (Boolean.TRUE.equals(u.rememberAccount())) rememberAlert(t, account);
                 t.setAccount(account);
                 t.setReportedBalance(null);
             }
@@ -436,7 +456,10 @@ public class TransactionService {
         if (t.getSource() == TransactionSource.ADJUSTMENT && (u.transfer() != null || u.categoryId() != null))
             throw new BadRequestException("A balance adjustment cannot be categorised");
         if (u.transfer() != null) {
-            if (u.transfer()) transfers.requireEligible(t);
+            if (u.transfer()) {
+                if (u.categoryId() != null) throw new BadRequestException("A transfer cannot have a spending category");
+                transfers.requireEligible(t);
+            }
             if (!u.transfer() && t.getSource() == TransactionSource.TRANSFER) {
                 throw new BadRequestException("The app made this side for the transfer; undo it from the payment it belongs to");
             }

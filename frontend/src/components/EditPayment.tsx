@@ -4,11 +4,12 @@ import { fromLocalInput, toLocalInput } from '../format'
 import { useAccounts, useMoneyMutation } from '../hooks'
 import { DateTimePicker } from './DatePicker'
 import { accountOptions } from './options'
-import { Button, Dropdown, ErrorText, Field, Input } from './ui'
+import { Button, Dropdown, ErrorText, Field, Input, Toggle } from './ui'
 
 export default function EditPayment({ txn, onDone }: { txn: Txn; onDone: (t: Txn) => void }) {
   const accounts = useAccounts()
   const [accountId, setAccount] = useState(txn.account!.id)
+  const [remember, setRemember] = useState(false)
   const [amount, setAmount] = useState(String(txn.amount))
   const [when, setWhen] = useState(toLocalInput(txn.occurredAt))
   const selected = accounts.data?.find((a) => a.id === accountId)
@@ -19,7 +20,7 @@ export default function EditPayment({ txn, onDone }: { txn: Txn; onDone: (t: Txn
   const save = useMoneyMutation(
     () => api<{ txn: Txn }>(`/transactions/${txn.id}`, {
       method: 'PATCH',
-      body: { accountId: moved ? accountId : undefined, amount: changed ? Number(amount) : undefined, occurredAt },
+      body: { rememberAccount: moved && remember, accountId: moved ? accountId : undefined, amount: changed ? Number(amount) : undefined, occurredAt },
     }),
     (r) => onDone(r.txn),
   )
@@ -40,7 +41,9 @@ export default function EditPayment({ txn, onDone }: { txn: Txn; onDone: (t: Txn
       )}
       {changed && !!txn.sharedAmount && <p className="ink-2 text-small">Equal and percentage shares will be recalculated. Fixed shares stay the same.</p>}
       {txn.linkedTxnId && <p className="ink-2 text-small">The matching entry will update if Hisaab created it. Separately recorded amounts must agree.</p>}
-      {moved && txn.rawEmailId && <p className="ink-2 text-small">Only this payment will move. To change future alerts, use Teach Hisaab under More.</p>}
+      {moved && txn.rawEmailId && txn.account?.last4 ? (
+        <Toggle checked={remember} onChange={setRemember} label={`Remember for future ${txn.account.institution} alerts ending ${txn.account.last4}`} />
+      ) : moved && txn.rawEmailId && <p className="ink-2 text-small">Only this payment will move. To change future alerts, use Teach Hisaab under More.</p>}
       {(moved || occurredAt) && txn.source === 'STATEMENT' && <p className="text-small text-attention">Check this change against the original statement before importing it again.</p>}
       <ErrorText error={accounts.error ?? save.error} />
       <Button type="submit" className="w-full" disabled={!valid || !(moved || changed || occurredAt) || save.isPending}>Save changes</Button>

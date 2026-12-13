@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Correct a balance as of a past date or opt in to remembering a verified alert’s account digits when moving a payment.
 - To check flags conflicting transfers, excessive allocations, statement differences and imports that might explain an adjustment. Existing records remain untouched.
 - Backups stop stalled database dumps and check the archive before rotating older copies.
 - Offline edits fail immediately instead of waiting to save on reconnect. Sign-out locks the app while the server is unreachable.

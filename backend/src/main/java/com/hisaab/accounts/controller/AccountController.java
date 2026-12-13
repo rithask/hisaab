@@ -8,6 +8,8 @@ import com.hisaab.accounts.model.Account;
 import com.hisaab.accounts.service.AccountService;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 @RestController
@@ -41,6 +43,11 @@ public class AccountController {
     @PutMapping("/{id}/statement")
     public void statement(@PathVariable Long id, @RequestBody CardStatementRequest request) {
         service.statement(id, request);
+    }
+
+    @GetMapping("/{id}/balance")
+    public BigDecimal at(@PathVariable Long id, @RequestParam Instant at) {
+        return service.at(id, at);
     }
 
     @PostMapping("/{id}/balance")

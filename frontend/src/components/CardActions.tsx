@@ -70,7 +70,7 @@ function Payment({ account, done }: { account: Account; done: () => void }) {
   const sources = accounts.data?.filter((a) => !a.card) ?? []
   const [when, setWhen] = useState(toLocalInput())
   const [source, setSource] = useState(0)
-  const [amount, setAmount] = useState(String(account.card?.remainingDue || ''))
+  const [amount, setAmount] = useState('')
   const save = useMoneyMutation(() => api('/transactions', { body: {
     accountId: source, toAccountId: account.id, direction: 'DEBIT', transfer: true,
     amount: Number(amount), counterparty: account.name, occurredAt: fromLocalInput(when),
@@ -78,6 +78,7 @@ function Payment({ account, done }: { account: Account; done: () => void }) {
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(undefined) }}>
       <p>Record a payment already made to {account.name}. If the bank debit is in Activity, open it and mark it as a transfer instead.</p>
+      <DueSummary card={account.card!} />
       <Dropdown label="Paid from" value={source} onChange={setSource} options={accountOptions(sources)}>
         {sources.find((a) => a.id === source)?.name ?? 'Choose paying account'}
       </Dropdown>
