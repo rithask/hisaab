@@ -79,6 +79,11 @@ public class ReportService {
                 merchants(p, "DEBIT"), merchants(p, "CREDIT"), daily(p));
     }
 
+    List<CategoryTotalResponse> spendingCategories(Instant from, Instant to) {
+        var p = new MapSqlParameterSource().addValue("from", Timestamp.from(from)).addValue("to", Timestamp.from(to));
+        return byCategory(p, "DEBIT");
+    }
+
     private List<CategoryTotalResponse> byCategory(MapSqlParameterSource p, String dir) {
         return jdbc.query(EFFECTIVE + """
                         select c.id, coalesce(c.name, 'No category') name, coalesce(c.color, '#94a3b8') color,
