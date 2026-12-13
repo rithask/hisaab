@@ -90,6 +90,27 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
   behaviour into existing components first. Keep financial decisions in the owning service. Cover
   duplicates, retries and partial payments with tests whenever changing money flows.
 
+#### Controls, layout and navigation
+
+- Distinguish controls from the canvas in both themes. Use the control surface for segmented
+  tracks, visible boundaries for filters and search, and one highlight for the current selection.
+  Keep the segments equal, give the selector its own row and cap its width on desktop.
+- Use a 4px spacing scale. Allow 8px between related controls, 12px from search to filters,
+  16px page gutters and card padding, 20px for summary cards, 24px between sections and 8px
+  below headings. Allow 6–8px between icons and text. Leave room around empty states.
+- Aim for 44px search, segmented and icon controls, 48px inputs and primary buttons.
+  Compact buttons and filter chips can look 36px tall with 44px tap targets. Keep targets
+  distinct. Allow labels to wrap at larger text sizes. Align controls across each row.
+- Use a preview and See all for financial lists. Show important facts directly. Use a named
+  sheet for secondary actions, setup and history. Use a labelled Info button for explanations.
+  Avoid native disclosure triangles, accordion headings and rows that look like fake categories.
+  Use Phosphor carets for navigation (right), back (left) and pickers (down). Plus creates,
+  X closes or clears and ellipsis opens additional actions.
+- Let content determine columns. A single list uses the available space. Preserve the amount,
+  direction and status when space is tight. Keep fixed actions, masks and navigation clear of
+  readable rows. Check selection, clipping, keyboard focus, alignment and empty states visually
+  as well as measuring overflow. Repeat in light and dark mode at phone and desktop widths.
+
 #### Exploring money
 
 - Answer the main question before showing controls. Give opposite obligations equal weight.
