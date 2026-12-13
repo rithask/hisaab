@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Show when a refresh returns no prices.
 - Start Home data and display code together after sign-in. Opening another screen skips Home code.
 - Narrow candidate payments during statement matching while respecting earlier matches and estimated amounts.
 - Compress larger scripts, styles and JSON responses when the browser supports gzip.
