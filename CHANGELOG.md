@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+- Home prioritises recent activity over seasonal highlights and flags failed checks instead of reporting all clear.
+
 - Choose a payment explicitly when settling, preview the balance and start a shared expense from a person.
 
 - Splits groups outstanding balances by direction and keeps settled history available separately.

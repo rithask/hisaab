@@ -155,7 +155,9 @@ export default function ToCheck({ d }: { d: Dashboard }) {
   const queue = held ? [held, ...ordered.filter((i) => i !== held)] : ordered
   const shown = queue[0]
   // Nothing shows until every source has answered, for the same reason.
-  const loading = [alerts, repay, cardBills, emails, loose, unusual, subs, budgets, backup, cats].some((q) => q.isLoading) || !s.data
+  const sources = [alerts, repay, cardBills, emails, loose, unusual, subs, budgets, backup, cats, s]
+  const loading = sources.some(source => source.isLoading)
+  const failed = sources.filter(source => source.isError && source.isEnabled)
   useEffect(() => {
     if (!loading && shown && shown.key !== current) setCurrent(shown.key)
   }, [loading, shown, current])
@@ -181,9 +183,15 @@ export default function ToCheck({ d }: { d: Dashboard }) {
           </TextButton>
         )}
       </div>
+      {failed.length > 0 && (
+        <Card className="mb-2 flex flex-wrap items-center justify-between gap-2 p-4">
+          <span>Some checks failed.</span>
+          <TextButton onClick={() => failed.forEach(source => source.refetch())}>Try again</TextButton>
+        </Card>
+      )}
       {loading ? (
         <Card className="h-[148px] animate-pulse">{null}</Card>
-      ) : !shown ? (
+      ) : !shown && failed.length ? null : !shown ? (
         <Card className="flex items-center gap-3 p-4">
           <CheckCircle size={22} weight="fill" className="text-positive" />
           <p className="text-body font-medium">All caught up</p>

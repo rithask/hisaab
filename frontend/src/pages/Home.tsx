@@ -6,7 +6,7 @@ import { api, qs, type Dashboard, type Page as Paged, type Settings, type Txn } 
 import ToCheck from '../components/ToCheck'
 import TxnRow from '../components/TxnRow'
 import TxnSheet from '../components/TxnSheet'
-import { BigMoney, Button, Card, cx, List, Page, PageSkeleton, Section } from '../components/ui'
+import { BigMoney, Button, Card, cx, List, Page, PageSkeleton, QueryError, Section } from '../components/ui'
 import { money, money0, monthKey } from '../format'
 
 /**
@@ -21,6 +21,7 @@ export default function Home() {
   const [open, setOpen] = useState<Txn | null>(null)
   const nav = useNavigate()
 
+  if (dash.error && !dash.data) return <QueryError error={dash.error} retry={() => dash.refetch()} />
   if (!dash.data) return <PageSkeleton />
   const d = dash.data
   const t = d.totals
@@ -55,7 +56,7 @@ export default function Home() {
       <section className="mt-5">
         <Link to="/accounts" className="block transition-opacity duration-quick active:opacity-60">
           <p className="ink-2 flex items-center gap-1 text-body">
-            {t.cardOutstanding ? 'Accounts less card balances' : 'Account balance'} <CaretRight size={13} className="ink-3" />
+            {t.cardOutstanding ? 'Accounts minus cards' : 'Account balance'} <CaretRight size={13} className="ink-3" />
           </p>
           <BigMoney value={netCash} className={cx('mt-0.5 block text-display-sm leading-tight', netCash < 0 && 'text-negative')} />
           {t.cardOutstanding !== 0 && (
@@ -69,29 +70,22 @@ export default function Home() {
           )}
         </Link>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-label">
-          <Link to="/reports" className="link flex items-center gap-1">
+          <Link to="/reports" className="link tap flex flex-wrap items-center gap-1">
             <span className="ink-2">Spent this month</span> <span className="tabular font-semibold">{money0(d.month.expense)}</span>
             <CaretRight size={12} className="ink-3" />
           </Link>
-          <Link to="/networth" className="link flex items-center gap-1">
+          <Link to="/networth" className="link tap flex flex-wrap items-center gap-1">
             <span className="ink-2">{showInvest ? 'Net worth' : 'Excluding investments'}</span> <span className="tabular font-semibold">{money0(worth)}</span>
             <CaretRight size={12} className="ink-3" />
           </Link>
         </div>
       </section>
 
+      <QueryError error={dash.error} retry={() => dash.refetch()} />
       <ToCheck d={d} />
 
-      {/* Year in review comes to Home at the turn of the year, instead of living in the menu. */}
-      {(new Date().getMonth() === 11 || new Date().getMonth() === 0) && (
-        <Link to={`/review?year=${new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear()}`} className="pressable surface mt-4 flex items-center gap-3 rounded-card p-4">
-          <Sparkle size={22} weight="fill" className="text-accent" />
-          <span className="min-w-0 flex-1 text-body font-medium">Your {new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear()} in review</span>
-          <CaretRight size={16} className="ink-3" />
-        </Link>
-      )}
-
       <Section title="Recent" action={<More to="/transactions">See all</More>}>
+        <QueryError error={recent.error} retry={() => recent.refetch()} />
         <List>
           {(recent.data?.items ?? []).map((tx) => (
             <TxnRow key={tx.id} t={tx} onClick={() => setOpen(tx)} />
@@ -99,6 +93,15 @@ export default function Home() {
           {recent.data?.items.length === 0 && <p className="ink-2 p-6 text-center text-label">No transactions yet. They appear as bank alerts arrive.</p>}
         </List>
       </Section>
+
+      {/* Year in review comes to Home at the turn of the year, instead of living in the menu. */}
+      {(month.endsWith('-12') || month.endsWith('-01')) && (
+        <Link to={`/review?year=${month.endsWith('-01') ? Number(month.slice(0, 4)) - 1 : Number(month.slice(0, 4))}`} className="pressable surface mt-4 flex items-center gap-3 rounded-card p-4">
+          <Sparkle size={22} weight="fill" className="text-accent" />
+          <span className="min-w-0 flex-1 text-body font-medium">Your {month.endsWith('-01') ? Number(month.slice(0, 4)) - 1 : Number(month.slice(0, 4))} in review</span>
+          <CaretRight size={16} className="ink-3" />
+        </Link>
+      )}
 
       <TxnSheet txn={open} onClose={() => setOpen(null)} />
     </Page>
