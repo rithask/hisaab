@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+- Statements are grouped by account, with the statement period or receipt month and the next action visible.
+
 - Search categories and rules by name or keyword, and confirm before deleting a rule.
 
 - Year in review uses personal spending and matching dates. Net worth explains estimates on demand, and pending refunds appear separately.
