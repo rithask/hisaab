@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+- Search categories and rules by name or keyword, and confirm before deleting a rule.
+
 - Year in review uses personal spending and matching dates. Net worth explains estimates on demand, and pending refunds appear separately.
 
 - Messages prioritises review actions, includes older messages and lets you confirm a card statement without recording a payment.
