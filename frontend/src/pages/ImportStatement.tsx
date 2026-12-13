@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle, FilePdf, Question, UploadSimple, WarningCircle
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, type ImportLine, type ImportResult, type LineDecision, type StatementImport } from '../api'
-import { Badge, Button, Card, Chip, Confirm, cx, ErrorText, Field, Input, List, Page, PageHeader, PageSkeleton, Section, Toggle, IconBadge } from '../components/ui'
+import { DetailAction, Badge, Button, Card, Chip, Confirm, cx, ErrorText, Field, Input, List, Page, PageHeader, PageSkeleton, Section, Toggle, IconBadge } from '../components/ui'
 import { StatementPassword } from '../components/StatementPassword'
 import { fileSize, formatDay, money, shortDate, timeZone } from '../format'
 import { useAccounts, useMoneyMutation } from '../hooks'
@@ -60,10 +60,9 @@ function Upload() {
             {file && <span className="ink-2 block text-small">{fileSize(file.size)} · Change PDF</span>}
           </span>
         </button>
-        <details className="text-small">
-          <summary className="link cursor-pointer py-3">Supported banks</summary>
+        <DetailAction title="Supported banks" info>
           <p className="ink-2 mb-3">Canara and Axis accounts · Axis and HDFC cards</p>
-        </details>
+        </DetailAction>
         <StatementPassword required={needPassword} value={credentials} onChange={setCredentials} />
         <div className="mt-4">
           <ErrorText error={err} />

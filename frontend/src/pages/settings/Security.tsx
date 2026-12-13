@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { IdentificationCard, SignOut } from '@phosphor-icons/react'
 import { api } from '../../api'
 import { TokenList } from '../../components/ApiTokens'
-import { Button, Card, Confirm, ErrorText, Section, IconBadge } from '../../components/ui'
+import { DetailAction, Button, Card, Confirm, ErrorText, Section, IconBadge } from '../../components/ui'
 import { dateTime } from '../../format'
 import { useMoneyMutation, useSignOut } from '../../hooks'
 
@@ -14,10 +14,9 @@ export function SecuritySection() {
       <Section title="API tokens">
         <p className="ink-2 mb-2 px-1 text-small">Each token grants one permission to an app or shortcut.</p>
         <TokenList />
-        <details className="ink-2 text-small">
-          <summary className="link cursor-pointer py-3">Token security</summary>
+        <DetailAction title="Token security" info>
           Tokens appear once and are stored as hashes. Every use is logged. Repeated failures trigger a 15-minute lockout.
-        </details>
+        </DetailAction>
       </Section>
       <Section title="This device">
         <button className="pressable surface flex h-12 w-full items-center justify-center gap-2 rounded-card text-body font-semibold text-negative" onClick={signOut}>

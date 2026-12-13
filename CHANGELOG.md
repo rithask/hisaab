@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Open archived accounts, settled splits, guides and bill details in named views. See who owes whom directly in small split lists.
 - Give All, Stocks and Funds equal space. Add investments from the header and refresh prices beside the portfolio value.
 - Add transactions from Home and Activity headers. Keep filters clear of search and show amount and sorting directly.
 - Make search, filters and view selectors easier to see in both themes.

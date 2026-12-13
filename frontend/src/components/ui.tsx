@@ -1,4 +1,4 @@
-import { CaretDown, CaretLeft, CaretRight, Check, MagnifyingGlass, X, type Icon as PhIcon } from '@phosphor-icons/react'
+import { Info, CaretDown, CaretLeft, CaretRight, Check, MagnifyingGlass, X, type Icon as PhIcon } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   useEffect,
@@ -303,7 +303,32 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 
 // ---- Sheet ----------------------------------------------------------------------------------------
 
+export function DetailAction({ title, children, info = false }: { title: string; children: ReactNode; info?: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <TextButton className="flex min-h-11 items-center gap-2 text-label" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        {info && <Info size={18} />} {title}
+      </TextButton>
+      <Sheet view half title={title} open={open} onClose={() => setOpen(false)}>
+        <div className="space-y-3 text-label leading-relaxed">{children}</div>
+      </Sheet>
+    </>
+  )
+}
+
+export function HistoryButton({ label, count, onClick }: { label: string; count: number; onClick: () => void }) {
+  return (
+    <button type="button" aria-haspopup="dialog" onClick={onClick} className="surface row mt-6 flex min-h-12 w-full items-center gap-2 rounded-card px-4 text-label">
+      <span className="flex-1 text-left font-medium">{label}</span>
+      <span className="ink-2 tabular">{count}</span>
+      <CaretRight size={16} className="ink-2" />
+    </button>
+  )
+}
+
 const openSheets: object[] = []
+let originalOverflow = ''
 
 /**
  * A window over the page: a centred dialog on wide screens. On phones, as on iPhone:
@@ -343,16 +368,17 @@ export function Sheet({ open, onClose, title, children, half, view }: { open: bo
       }
     }
     document.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
+    if (openSheets.length === 1) originalOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       openSheets.splice(openSheets.indexOf(me), 1)
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
+      if (!openSheets.length) document.body.style.overflow = originalOverflow
       if (previous instanceof HTMLElement && !dialog?.contains(previous)) previous.focus({ preventScroll: true })
     }
   }, [open])
 
+  if (typeof document === 'undefined') return null
   return createPortal(
     <AnimatePresence>
       {open &&
@@ -369,7 +395,7 @@ export function Sheet({ open, onClose, title, children, half, view }: { open: bo
               <div className="sticky top-0 z-20 -mx-5 mb-3 rounded-t-dialog bg-surface px-5 pb-2 pt-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-subheading font-semibold">{title}</h3>
-                  <button onClick={onClose} className="pressable tap flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-ink-2 hover:text-ink" aria-label="Close">
+                  <button type="button" onClick={onClose} className="pressable tap flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-ink-2 hover:text-ink" aria-label="Close">
                     <X size={15} weight="bold" />
                   </button>
                 </div>
