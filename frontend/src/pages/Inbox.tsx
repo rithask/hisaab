@@ -1,12 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ChatText, GraduationCap, EnvelopeOpen, EnvelopeSimple, ShieldCheck, UploadSimple } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { StatementForm } from '../components/StatementForm'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api, qs, type Email, type EmailStatus, type TeachResult } from '../api'
-import { Badge, Button, Chip, Confirm, cx, Empty, ErrorText, List, Notice, PageHeader, Sheet, Page } from '../components/ui'
+import { Badge, Button, Chip, Dropdown, QueryError, Skeleton, Confirm, cx, Empty, ErrorText, List, Notice, PageHeader, Sheet, Page } from '../components/ui'
 import { count, dateTime } from '../format'
 import { SyncMail } from '../components/SyncMail'
-import { useMoneyMutation, useSettings } from '../hooks'
+import { useAccounts, useMoneyMutation, useSettings } from '../hooks'
 import SmsPasteSheet from '../components/SmsPasteSheet'
 import TeachForm from '../components/TeachForm'
 
@@ -22,8 +23,17 @@ const tone: Record<EmailStatus, 'positive' | 'attention' | 'negative' | 'neutral
 const label = (s: EmailStatus) => ({ PARSED: 'Recorded', NEEDS_REVIEW: 'To review', ERROR: "Couldn't read", IGNORED: 'Skipped', DUPLICATE: 'Duplicate', STATEMENT: 'Statement' })[s]
 
 export default function Inbox() {
-  const [filter, setFilter] = useState<EmailStatus | ''>('')
-  const all = useQuery({ queryKey: ['emails', filter], queryFn: () => api<Email[]>('/emails' + qs({ status: filter })) })
+  const [params, setParams] = useSearchParams()
+  const status = params.get('status') ?? ''
+  const filter = Object.hasOwn(tone, status) ? status as EmailStatus : ''
+  const setFilter = (value: EmailStatus | '') => setParams(value ? { status: value } : {}, { replace: true })
+  const all = useInfiniteQuery({
+    queryKey: ['inbox', filter],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => api<Email[]>('/emails' + qs({ status: filter, page: pageParam })),
+    getNextPageParam: (last, pages) => last.length === 50 ? pages.length : undefined,
+  })
+  const messages = all.data?.pages.flat()
   const [open, setOpen] = useState<number | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -66,26 +76,27 @@ export default function Inbox() {
           <Notice tone="neutral">{msg}</Notice>
         </div>
       )}
-      <ErrorText error={upload.error ?? all.error} />
+      <ErrorText error={upload.error} />
+      <QueryError error={all.error} retry={() => all.refetch()} />
 
       <div className="mt-4">
-        <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
-          <Chip active={filter === ''} onClick={() => setFilter('')}>
-            All
-          </Chip>
-          {(Object.keys(tone) as EmailStatus[]).map((s) => (
-            <Chip key={s} active={filter === s} onClick={() => setFilter(s)}>
-              {label(s)}
-            </Chip>
-          ))}
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <Chip active={filter === 'NEEDS_REVIEW'} onClick={() => setFilter('NEEDS_REVIEW')}>To review</Chip>
+          <Chip active={!filter} onClick={() => setFilter('')}>All</Chip>
+          <Dropdown label="Filter messages" value={filter || undefined} onChange={setFilter}
+            options={(Object.keys(tone) as EmailStatus[]).map(value => ({ value, label: label(value) }))}>
+            {filter && filter !== 'NEEDS_REVIEW' ? label(filter) : 'Filter'} ▾
+          </Dropdown>
         </div>
-        {all.data?.length === 0 ? (
+        {all.isLoading && <Skeleton className="h-48 rounded-card" />}
+        {messages?.length === 0 ? (
           <Empty icon={EnvelopeSimple} title={filter ? "No matching messages" : "No messages yet"}>
             {filter ? 'Try another filter.' : <Link className="link inline-block py-3" to="/settings/mail">Set up alerts</Link>}
           </Empty>
         ) : (
-          <EmailList items={all.data ?? []} onOpen={setOpen} />
+          <EmailList items={messages ?? []} onOpen={setOpen} />
         )}
+        {all.hasNextPage && <Button className="mt-3 w-full" variant="secondary" disabled={all.isFetchingNextPage} onClick={() => all.fetchNextPage()}>Load more</Button>}
       </div>
 
       <SmsPasteSheet open={pasting} onClose={() => setPasting(false)} initialText={shared} />
@@ -94,6 +105,13 @@ export default function Inbox() {
       </Sheet>
     </Page>
   )
+}
+
+function messageTitle(message: Email) {
+  if (message.hold) return 'Verify sender'
+  if (message.parser === 'card-bill') return message.status === 'NEEDS_REVIEW' ? 'Check card bill' : 'Card bill'
+  if (message.status === 'ERROR') return 'Check message format'
+  return message.subject || (message.channel === 'SMS' ? 'Bank SMS' : 'Bank email')
 }
 
 function EmailList({ items, onOpen }: { items: Email[]; onOpen: (id: number) => void }) {
@@ -106,13 +124,13 @@ function EmailList({ items, onOpen }: { items: Email[]; onOpen: (id: number) => 
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center justify-between gap-2">
-              <span className="truncate text-label font-semibold">{e.subject || '(no subject)'}</span>
+              <span className="truncate text-label font-semibold">{messageTitle(e)}</span>
               <Badge tone={tone[e.status]}>{label(e.status)}</Badge>
             </span>
             <span className="ink-2 block truncate text-caption">
-              {e.channel === 'SMS' && e.bodyText ? e.bodyText.replace(/\s+/g, ' ') : e.fromAddress} · {dateTime(e.receivedAt)}
+              {e.channel === 'SMS' ? 'SMS' : e.fromAddress || 'Email'} · {dateTime(e.receivedAt)}
             </span>
-            {e.note && <span className="mt-1 block text-caption text-attention">{e.note}</span>}
+            {e.note && (e.status === 'NEEDS_REVIEW' || e.status === 'ERROR') && <span className="mt-1 line-clamp-2 text-small text-attention">{e.note}</span>}
           </span>
         </button>
       ))}
@@ -128,14 +146,15 @@ export function EmailView({ id, onDone }: { id: number; onDone: () => void }) {
   const trust = useMoneyMutation(() => api<{ domain: string; recorded: number }>(`/emails/${id}/trust-sender`, { method: 'POST' }))
   const [teaching, setTeaching] = useState(false)
   const [taught, setTaught] = useState<TeachResult | null>(null)
-  if (!e.data) return <ErrorText error={e.error} />
+  if (e.error) return <QueryError error={e.error} retry={() => e.refetch()} />
+  if (!e.data) return <Skeleton className="h-48 rounded-card" />
   const bill = e.data.parser === 'card-bill'
   const teachable = !bill && e.data.status !== 'STATEMENT'
   const pending = e.data.status === 'NEEDS_REVIEW' || e.data.status === 'ERROR' || e.data.status === 'IGNORED'
   return (
     <div className="space-y-4">
       <div>
-        <p className="font-semibold">{e.data.subject}</p>
+        <p className="font-semibold">{messageTitle(e.data)}</p>
         <p className="ink-2 text-caption">
           {e.data.fromAddress} · {dateTime(e.data.receivedAt)}
         </p>
@@ -173,6 +192,7 @@ export function EmailView({ id, onDone }: { id: number; onDone: () => void }) {
           {taught.alsoFixed > 0 && ` Also recorded · ${count(taught.alsoFixed)}.`}
         </Notice>
       )}
+      {bill && !e.data.hold && pending && <BillReview onSaved={() => reprocess.mutate(undefined)} />}
       {bill && <Link className="link tap flex items-center" to="/accounts">Accounts & cards</Link>}
       <ErrorText error={dismiss.error ?? reprocess.error ?? skip.error ?? trust.error} />
       {teachable && teaching && <TeachForm id={id} onDone={(r) => (setTaught(r), setTeaching(false))} />}
@@ -235,3 +255,22 @@ export function EmailView({ id, onDone }: { id: number; onDone: () => void }) {
   )
 }
 
+
+/** Never infer the card from an ambiguous alert. Confirm the original through the usual statement editor. */
+function BillReview({ onSaved }: { onSaved: () => void }) {
+  const accounts = useAccounts()
+  const [id, setId] = useState<number>()
+  const cards = accounts.data?.filter(account => account.card && !account.archived) ?? []
+  const selected = cards.find(account => account.id === id)
+  if (!cards.length) return null
+  return (
+    <>
+      <Dropdown label="Choose card" value={id} onChange={setId} options={cards.map(card => ({
+        value: card.id, label: card.name, detail: card.last4 ? '••' + card.last4 : undefined,
+      }))}>Confirm original bill ▾</Dropdown>
+      <Sheet open={!!selected} onClose={() => setId(undefined)} title="Confirm bill">
+        {selected && <StatementForm account={selected} done={() => { setId(undefined); onSaved() }} />}
+      </Sheet>
+    </>
+  )
+}

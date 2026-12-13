@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+- Messages prioritises review actions, includes older messages and lets you confirm a card statement without recording a payment.
+
 - Investments previews CSV changes and keeps missing stocks unless you explicitly confirm removal. Reopen the import screen after upgrading.
 
 - Budgets highlights categories at risk, links to this month’s spending and confirms removal.

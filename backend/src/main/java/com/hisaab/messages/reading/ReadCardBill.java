@@ -81,6 +81,11 @@ class ReadCardBill implements ReadingStep {
         return bank == Institution.OTHER ? senders.senderInstitution(sender).orElse(named) : bank;
     }
 
+    private static String describe(CardNotice notice) {
+        String minimum = notice.noticeMinimum() == null ? "" : ", minimum ₹" + notice.noticeMinimum();
+        return "₹" + notice.noticeAmount() + " due " + notice.noticeDue() + minimum;
+    }
+
     private static void record(MessageReading r, Account card, CardNotice next) {
         var previous = card.getNotice();
         var cycle = YearMonth.from(next.noticeDate());
@@ -94,7 +99,8 @@ class ReadCardBill implements ReadingStep {
         }
         if (previous != null && cycle.equals(YearMonth.from(previous.noticeDate()))) {
             if (previous.conflictsWith(next)) {
-                r.stop(EmailStatus.NEEDS_REVIEW, "These alerts disagree. Confirm the original statement in Accounts & cards.");
+                r.stop(EmailStatus.NEEDS_REVIEW, "Card bill mismatch. " + describe(previous)
+                        + " on file. New alert " + describe(next) + ". Check the original statement.");
                 return;
             }
             if (previous.noticeMinimum() == null && next.noticeMinimum() != null) card.setNotice(next);
