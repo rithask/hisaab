@@ -28,21 +28,37 @@ const queryClient = new QueryClient({
   },
 })
 
-// Count days in the server's time zone (TZ) before anything is shown, so dates match the server's totals. Don't hold
-// the app up for long: after 1.5 s (or offline with nothing saved) it starts with the device's zone.
-const zone = Promise.race([
-  fetch('/api/health').then((r) => r.json()).then((h: { timeZone?: string }) => setTimeZone(h.timeZone)),
-  new Promise((r) => setTimeout(r, 1500)),
-]).catch(() => undefined)
+// Start the zone lookup alongside authentication. Never change the zone mid-session
+// if a late response arrives after the offline fallback.
+async function resolveZone() {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 1500)
+  try {
+    const response = await fetch('/api/health', { signal: controller.signal })
+    if (!response.ok) return
+    const { timeZone } = await response.json()
+    setTimeZone(timeZone)
+    if (timeZone) localStorage.setItem('hisaab:zone', timeZone)
+  } catch {
+    // Offline or persistent storage unavailable. Keep the last known zone.
+  } finally {
+    clearTimeout(timeout)
+  }
+}
 
-await zone
+try {
+  setTimeZone(localStorage.getItem('hisaab:zone') ?? undefined)
+} catch {
+  // Private browsing can block storage.
+}
+const zoneReady = resolveZone()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       {/* reducedMotion="user": anyone with Reduce Motion on gets fades only, no movement */}
       <MotionConfig reducedMotion="user">
         <IconContext.Provider value={{ weight: 'regular', size: 20 }}>
-          <App />
+          <App zoneReady={zoneReady} />
         </IconContext.Provider>
       </MotionConfig>
     </QueryClientProvider>

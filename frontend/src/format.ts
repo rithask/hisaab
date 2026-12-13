@@ -14,7 +14,7 @@ export const compact = (v: number) => {
 
 // ---- time zone ------------------------------------------------------------------------------------------------
 // Days are counted in the server's time zone (TZ), so a date here means the same day the server's totals use, even
-// when the phone is set to another zone. main.tsx sets it from /api/health before the first render.
+// when the phone is set to another zone. main.tsx sets it from /api/health before opening financial screens.
 let zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 export const setTimeZone = (z?: string) => {
   if (!z) return
