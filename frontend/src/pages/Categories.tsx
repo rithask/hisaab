@@ -3,7 +3,7 @@ import { Plus, Trash } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { api, type Category, type Rule } from '../api'
 import { categoryIcon, tint } from '../icons'
-import { Badge, Button, Confirm, ErrorText, Field, Input, List, PageHeader, QueryError, Section, Segmented, Select, Sheet, Page } from '../components/ui'
+import { Badge, Button, Confirm, ErrorText, Field, Input, List, PageHeader, QueryError, SearchField, Section, Segmented, Select, Sheet, Page } from '../components/ui'
 import { useCategories, useMoneyMutation } from '../hooks'
 
 export default function Categories() {
@@ -38,8 +38,7 @@ export default function Categories() {
         ]}
       />
 
-      <Input type="search" value={search} onChange={event => setSearch(event.target.value)}
-        aria-label={`Search ${tab}`} placeholder={`Search ${tab}`} />
+      <SearchField label={`Search ${tab}`} value={search} onChange={setSearch} />
       <QueryError error={cats.error} retry={() => cats.refetch()} />
       {tab === 'rules' && <QueryError error={rules.error} retry={() => rules.refetch()} />}
       {term && (tab === 'categories' ? cats.isSuccess && !categories.length : rules.isSuccess && !matchingRules.length) &&

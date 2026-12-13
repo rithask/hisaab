@@ -51,7 +51,7 @@ export function Card({ children, className, onClick }: { children: ReactNode; cl
 
 export function Section({ title, action, children, className }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cx('mt-7', className)}>
+    <section className={cx('mt-6', className)}>
       <div className="mb-2 flex min-h-6 items-center justify-between px-1">
         <h2 className="text-body font-semibold">{title}</h2>
         {action}
@@ -104,7 +104,7 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' }) {
   const v: Record<Variant, string> = {
     primary: 'accent-fill',
-    secondary: 'bg-surface-2 text-ink',
+    secondary: 'bg-control text-ink',
     ghost: 'text-ink-2 hover:bg-hover hover:text-ink',
     danger: 'bg-[color-mix(in_oklab,var(--negative)_12%,transparent)] text-negative',
     glass: 'glass text-ink',
@@ -123,7 +123,7 @@ export function Button({
 }
 
 const iconSizes = { xs: ['h-7 w-7', 14], sm: ['h-9 w-9', 17], md: ['h-10 w-10', 19] } as const
-const iconButtonStyles = { neutral: 'bg-surface-2 text-ink', raised: 'bg-surface text-ink', primary: 'accent-fill', plain: 'text-ink-2' } as const
+const iconButtonStyles = { neutral: 'bg-control text-ink', raised: 'bg-surface text-ink', primary: 'accent-fill', plain: 'text-ink-2' } as const
 
 /**
  * A round button with only an icon: plain (just the icon, for "remove" crosses), neutral (grey circle) or primary
@@ -153,7 +153,7 @@ export function IconButton({
  */
 export function IconBadge({ icon: Icon, size = 'md', tone = 'neutral', color, children, className }: { icon?: PhIcon; size?: 'sm' | 'md' | 'lg'; tone?: Tone; color?: string; children?: ReactNode; className?: string }) {
   const box = size === 'sm' ? 'h-9 w-9' : size === 'lg' ? 'h-11 w-11' : 'h-10 w-10'
-  const look = color ? undefined : tone === 'neutral' ? 'bg-surface-2 text-ink' : toneCls[tone]
+  const look = color ? undefined : tone === 'neutral' ? 'bg-control text-ink' : toneCls[tone]
   return (
     <span className={cx('flex shrink-0 items-center justify-center rounded-full', box, look, className)} style={color ? { background: `color-mix(in oklab, ${color} 14%, transparent)`, color } : undefined}>
       {Icon ? <Icon size={size === 'sm' ? 18 : size === 'lg' ? 22 : 20} /> : children}
@@ -207,6 +207,23 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 const inputCls =
   'w-full rounded-field border border-transparent bg-surface-2 px-4 py-3 text-input text-ink outline-none transition-[border-color,box-shadow] duration-quick hover:border-line-strong placeholder:text-ink-3 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] disabled:opacity-60'
 
+export function SearchField({ label, value, onChange, children }: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  children?: ReactNode
+}) {
+  return (
+    <div className="surface flex min-h-11 items-center rounded-full pl-4 focus-within:ring-2 focus-within:ring-accent">
+      <MagnifyingGlass size={18} className="ink-3 shrink-0" />
+      <input className="min-w-0 flex-1 bg-transparent px-2 text-input outline-none" placeholder={label}
+        aria-label={label} value={value} onChange={event => onChange(event.target.value)} />
+      {value && <IconButton icon={X} variant="plain" label="Clear search" onClick={() => onChange('')} />}
+      {children}
+    </div>
+  )
+}
+
 export function Input(p: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...p} className={cx(inputCls, p.className)} />
 }
@@ -223,14 +240,14 @@ export function Textarea(p: TextareaHTMLAttributes<HTMLTextAreaElement>) {
 export function Segmented<T extends string>({ value, options, onChange, className }: { value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; className?: string }) {
   const id = useId()
   return (
-    <div className={cx('relative grid rounded-full bg-surface-2 p-1', className)} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0,1fr))` }}>
+    <div className={cx('relative grid w-full max-w-lg rounded-full bg-control p-1', className)} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0,1fr))` }}>
       {options.map((o) => (
         <button
           type="button"
           key={o.value}
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={cx('tap h-9 rounded-full text-small font-semibold transition-[color,opacity] duration-quick active:opacity-60', o.value === value ? 'text-ink' : 'text-ink-2 hover:text-ink')}
+          className={cx('tap min-h-9 rounded-full text-small font-semibold transition-[color,opacity] duration-quick active:opacity-60', o.value === value ? 'text-ink' : 'text-ink-2 hover:text-ink')}
         >
           {o.value === value && <motion.span layoutId={`seg-${id}`} transition={MOVE} className="absolute inset-0 rounded-full bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.1)] dark:bg-white/12" />}
           <span className="relative">{o.label}</span>
@@ -257,16 +274,17 @@ export function PillSelect({ active, className, ...p }: SelectHTMLAttributes<HTM
   )
 }
 
+function filterStyle(active = false, className?: string) {
+  return cx(
+    'pressable tap inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 rounded-full px-2 text-small font-semibold transition-colors duration-quick sm:px-3.5',
+    active ? 'bg-ink text-surface' : 'bg-surface text-ink ring-1 ring-line-strong',
+    className,
+  )
+}
+
 export function Chip({ active, children, onClick }: { active?: boolean; children: ReactNode; onClick?: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cx(
-        'pressable tap inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-small font-semibold transition-colors duration-quick',
-        active ? 'bg-ink text-surface' : 'bg-surface text-ink ring-1 ring-line-strong',
-      )}
-    >
+    <button type="button" onClick={onClick} className={filterStyle(active)}>
       {children}
     </button>
   )
@@ -427,7 +445,7 @@ function SheetBar({ title, onClose, view }: { title: string; onClose: () => void
 export const pill = (on: boolean, className?: string) =>
   cx(
     'pressable flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-label font-medium transition-colors duration-quick',
-    on ? 'bg-ink text-bg' : 'bg-surface-2 text-ink',
+    on ? 'bg-ink text-bg' : 'bg-control text-ink',
     className,
   )
 
@@ -444,6 +462,8 @@ export function Dropdown<T extends string | number>({
   onChange,
   label,
   children,
+  compact = false,
+  selected = false,
   searchFrom = 9,
   className,
 }: {
@@ -455,6 +475,8 @@ export function Dropdown<T extends string | number>({
   /** What the pill shows. */
   children: ReactNode
   /** Show a search box from this many options. */
+  compact?: boolean
+  selected?: boolean
   searchFrom?: number
   /** Extra classes for the pill, e.g. a maximum width (the whole row's width when not given). */
   className?: string
@@ -566,7 +588,7 @@ export function Dropdown<T extends string | number>({
             setOpen(true)
           }
         }}
-        className={pill(open, className ?? 'max-w-full')}
+        className={compact ? filterStyle(open || selected, className) : pill(open, className ?? 'max-w-full')}
       >
         <span className="flex min-w-0 items-center gap-2 truncate">{children}</span>
         <CaretDown size={12} weight="bold" className={cx('shrink-0 transition-transform duration-quick', open ? 'rotate-180' : 'opacity-50')} />

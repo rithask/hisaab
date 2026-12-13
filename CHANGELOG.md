@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Make search, filters and view selectors easier to see in both themes.
 - Search Activity as you type, add a payment and filter by date or account. Split rows show your share.
 - Explore categories, merchants and income from Insights. Back restores expanded breakdowns.
 - Splits separates what you owe from what others owe you. Choose a payment and preview the resulting balance.
