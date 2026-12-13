@@ -212,6 +212,20 @@ export interface Settlement {
   txnCounterparty?: string
 }
 
+export interface HoldingPreview {
+  added: string[]
+  updated: string[]
+  removed: string[]
+  skipped: string[]
+  revision: string
+}
+
+export interface HoldingImport {
+  imported: number
+  removed: number
+  skipped: string[]
+}
+
 export interface Holding {
   id: number
   assetType: 'STOCK' | 'MF'

@@ -2,6 +2,7 @@ package com.hisaab.investments.service;
 
 import com.hisaab.common.util.Audit;
 import com.hisaab.investments.dto.HoldingResponse;
+import com.hisaab.investments.dto.HoldingPreviewResponse;
 import com.hisaab.investments.dto.PortfolioResponse;
 import com.hisaab.investments.dto.HoldingImportResponse;
 import com.hisaab.investments.dto.HoldingRequest;
@@ -13,9 +14,6 @@ import com.hisaab.investments.model.MfScheme;
 import com.hisaab.investments.repository.HoldingRepository;
 import com.hisaab.investments.repository.MfSchemeRepository;
 import jakarta.persistence.criteria.Predicate;
-import org.apache.commons.csv.CSVFormat;
-import org.apache.commons.csv.CSVParser;
-import org.apache.commons.csv.CSVRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -30,7 +28,6 @@ import com.hisaab.common.exception.BadRequestException;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.Reader;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.sql.Date;
@@ -106,73 +103,52 @@ public class HoldingService {
         return holding;
     }
 
-    /**
-     * Import holdings exported from Zerodha (Kite "Holdings → Download" CSV or Console holdings CSV).
-     * Columns are detected by name. With {@code replace}, stocks missing from the file are removed (full sync).
-     */
+    @Transactional(readOnly = true)
+    public HoldingPreviewResponse previewCsv(InputStream input) throws java.io.IOException {
+        return preview(HoldingsCsv.read(input), stocksBySymbol());
+    }
+
+    private Map<String, Holding> stocksBySymbol() {
+        Map<String, Holding> stocks = new TreeMap<>();
+        holdings.findByAssetType(AssetType.STOCK).forEach(stock -> stocks.put(stock.getSymbol(), stock));
+        return stocks;
+    }
+
+    private HoldingPreviewResponse preview(HoldingsCsv file, Map<String, Holding> stocks) {
+        var added = file.rows().keySet().stream().filter(symbol -> !stocks.containsKey(symbol)).toList();
+        var updated = file.rows().keySet().stream().filter(stocks::containsKey).toList();
+        var removed = stocks.keySet().stream().filter(symbol -> !file.rows().containsKey(symbol)).toList();
+        // Ignore price refreshes, but reject a stale preview if the file or portfolio changed.
+        var snapshot = new StringBuilder(file.toString());
+        stocks.forEach((symbol, stock) -> snapshot.append('|').append(stock.getId()).append(':').append(symbol)
+                .append(':').append(stock.getQuantity()).append(':').append(stock.getAvgPrice()));
+        String revision = UUID.nameUUIDFromBytes(snapshot.toString().getBytes(StandardCharsets.UTF_8)).toString();
+        return new HoldingPreviewResponse(added, updated, removed, file.skipped(), revision);
+    }
+
     @Transactional
-    public HoldingImportResponse importCsv(InputStream in, boolean replace) throws java.io.IOException {
-        Reader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-        CSVFormat fmt = CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true)
-                .setIgnoreEmptyLines(true).setTrim(true).setAllowMissingColumnNames(true).build();
-        int imported = 0;
-        List<String> skipped = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        try (CSVParser parser = CSVParser.parse(reader, fmt)) {
-            Map<String, Integer> header = new HashMap<>();
-            parser.getHeaderMap().forEach((k, v) -> header.put(k.toLowerCase(Locale.ROOT).replaceAll("[^a-z]", ""), v));
-            Integer sym = col(header, "instrument", "symbol", "tradingsymbol", "stock");
-            Integer qty = col(header, "qty", "quantity", "quantityavailable", "netqty");
-            Integer avg = col(header, "avgcost", "averageprice", "avgprice", "buyavg", "averagecost");
-            if (sym == null || qty == null || avg == null) {
-                throw new BadRequestException("Couldn't find symbol/quantity/average price columns. Found: "
-                        + parser.getHeaderNames());
-            }
-            for (CSVRecord r : parser) {
-                try {
-                    String symbol = r.get(sym).replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
-                    if (symbol.isEmpty() || symbol.equals("TOTAL")) continue;
-                    BigDecimal q = num(r.get(qty));
-                    BigDecimal a = num(r.get(avg));
-                    if (q.signum() <= 0) continue;
-                    Holding h = holdings.findByAssetTypeAndSymbol(AssetType.STOCK, symbol).orElseGet(Holding::new);
-                    h.setAssetType(AssetType.STOCK);
-                    h.setSymbol(symbol);
-                    if (h.getExchange() == null) h.setExchange("NSE");
-                    if (h.getName() == null) h.setName(symbol);
-                    h.setQuantity(q);
-                    h.setAvgPrice(a);
-                    holdings.save(h);
-                    seen.add(symbol);
-                    imported++;
-                } catch (RuntimeException e) {
-                    skipped.add("Row " + r.getRecordNumber() + ": " + e.getMessage());
-                }
-            }
+    public HoldingImportResponse importCsv(InputStream input, boolean replace, String revision) throws java.io.IOException {
+        var file = HoldingsCsv.read(input);
+        var stocks = stocksBySymbol();
+        var plan = preview(file, stocks);
+        if (!plan.revision().equals(revision)) {
+            throw new BadRequestException("Holdings changed. Preview the file again.");
         }
-        for (String symbol : seen) {
-            holdings.findByAssetTypeAndSymbol(AssetType.STOCK, symbol).ifPresent(this::refreshStock);
+        if (replace && !plan.skipped().isEmpty()) {
+            throw new BadRequestException("Fix skipped rows before replacing stocks.");
         }
-        int removed = 0;
-        if (replace && imported > 0) {
-            for (Holding h : holdings.findByAssetType(AssetType.STOCK)) {
-                if (!seen.contains(h.getSymbol())) {
-                    holdings.delete(h);
-                    removed++;
-                }
-            }
-        }
-        log.info("Holdings CSV imported: {} imported, {} removed, {} rows skipped", imported, removed, skipped.size());
-        return new HoldingImportResponse(imported, removed, skipped);
-    }
-
-    private static Integer col(Map<String, Integer> header, String... names) {
-        for (String n : names) if (header.containsKey(n)) return header.get(n);
-        return null;
-    }
-
-    private static BigDecimal num(String s) {
-        return new BigDecimal(s.replace(",", "").replace("₹", "").trim());
+        file.rows().forEach((symbol, row) -> {
+            var holding = stocks.getOrDefault(symbol, new Holding());
+            holding.setAssetType(AssetType.STOCK);
+            holding.setSymbol(symbol);
+            if (holding.getExchange() == null) holding.setExchange("NSE");
+            if (holding.getName() == null) holding.setName(symbol);
+            holding.setQuantity(row.quantity());
+            holding.setAvgPrice(row.average());
+            refreshStock(holdings.save(holding));
+        });
+        if (replace) plan.removed().forEach(symbol -> holdings.delete(stocks.get(symbol)));
+        return new HoldingImportResponse(file.rows().size(), replace ? plan.removed().size() : 0, plan.skipped());
     }
 
     // ---- prices ------------------------------------------------------------------------------------------
