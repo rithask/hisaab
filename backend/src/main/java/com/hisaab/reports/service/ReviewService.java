@@ -86,6 +86,9 @@ public class ReviewService {
         List<Integer> years = new ArrayList<>();
         for (int y = today.getYear(); y >= (firstYear == null ? today.getYear() : firstYear); y--) years.add(y);
 
+        var history = networth.series(LocalDate.of(1, 1, 1));
+        var before = history.stream().filter(point -> point.day().isBefore(start)).reduce((a, b) -> b);
+        var finalPoint = history.stream().filter(point -> point.day().isBefore(until)).reduce((a, b) -> b);
         return new ReviewResponse(year, years, r.income(), r.expense(), saved, rate, count,
                 Money.r2(r.expense().divide(BigDecimal.valueOf(days), 2, RoundingMode.HALF_UP)), months, best, costliest,
                 r.expenseByCategory().stream().limit(6).toList(), r.topMerchants().stream().limit(5).toList(),
@@ -94,8 +97,8 @@ public class ReviewService {
                 biggest.isEmpty() ? null : biggest.getFirst(),
                 weekday.isEmpty() ? null : DayOfWeek.of(((Number) weekday.getFirst().get("dow")).intValue()).getDisplayName(TextStyle.FULL, Locale.ENGLISH),
                 Math.max(0, days - spendDays), last.expense(), last.income(),
-                networth.on(start.minusDays(1)).or(() -> networth.series(start).stream().findFirst()).map(NetWorthPointResponse::netWorth).orElse(null),
-                networth.on(until.minusDays(1)).map(NetWorthPointResponse::netWorth).orElse(null),
+                before.or(() -> history.stream().filter(point -> point.day().isBefore(until)).findFirst()).map(NetWorthPointResponse::netWorth).orElse(null),
+                finalPoint.map(NetWorthPointResponse::netWorth).orElse(null),
                 end.isAfter(today));
     }
 }

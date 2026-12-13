@@ -352,6 +352,7 @@ export interface NetWorthPoint {
   cardDues: number
   investments: number
   receivable: number
+  payable: number
   estimated: boolean
 }
 

@@ -53,7 +53,7 @@ export default function NetWorth() {
             </Card>
             {estimated.length > 0 && (
               <p className="ink-3 mt-2 px-1 text-caption">
-                The dashed part (until {shortDate(estimated[estimated.length - 1].day)}) is rebuilt from your transactions: bank and card balances are exact, investments are shown at their earliest recorded value.
+                The dashed part uses estimates. We rebuild missing balances from recorded transactions and use the earliest available investment value for earlier days.
               </p>
             )}
             <Section title="Made up of">
@@ -61,6 +61,7 @@ export default function NetWorth() {
                 <Part label="Cash & bank" value={last.cash} />
                 <Part label="Investments" value={last.investments} />
                 <Part label="Owed to you" value={last.receivable} />
+                <Part label="You owe people" value={-last.payable} />
                 <Part label="Card dues" value={-last.cardDues} />
               </Card>
             </Section>

@@ -18,9 +18,8 @@ import java.time.LocalDate;
 import java.util.*;
 
 /**
- * Net worth over time. Every night (and at startup) today's totals are stored as a snapshot. Days before the
- * first snapshot are rebuilt from transactions: bank, cash and card balances are exact, but investments (and money
- * owed to me) aren't known historically, so those days carry the earliest known values and are marked estimated.
+ * Store daily observations. Reconstruct earlier days and missing liabilities on read, so that
+ * backdated corrections update estimates without rewriting completed snapshots.
  */
 @Service
 public class NetWorthService {
@@ -53,24 +52,79 @@ public class NetWorthService {
         }
     }
 
-    /** Stores today's real figures and (re)builds the estimated history before the first real snapshot. */
-    @Transactional
     public void snapshot() {
-        LocalDate today = LocalDate.now(Money.ZONE);
-        var t = totals.now();
-        upsert(today, t.cash(), t.cardOutstanding(), t.investments(), t.receivable(), false);
-        rebuildHistory(today, t.investments(), t.receivable());
+        var point = today();
+        jdbc.update("""
+                insert into networth_snapshot (day, cash, card_dues, investments, receivable, payable, net_worth, estimated)
+                values (:day, :cash, :cardDues, :investments, :receivable, :payable, :netWorth, false)
+                on conflict (day) do update set cash = excluded.cash, card_dues = excluded.card_dues,
+                    investments = excluded.investments, receivable = excluded.receivable, payable = excluded.payable,
+                    net_worth = excluded.net_worth, estimated = false
+                """, new org.springframework.jdbc.core.namedparam.BeanPropertySqlParameterSource(point));
     }
 
-    private void rebuildHistory(LocalDate today, BigDecimal investmentsNow, BigDecimal receivableNow) {
-        LocalDate firstReal = jdbc.queryForObject("select min(day) from networth_snapshot where not estimated", new MapSqlParameterSource(), LocalDate.class);
-        BigDecimal inv = investmentsNow, rec = receivableNow;
-        if (firstReal != null && firstReal.isBefore(today)) {
-            var r = jdbc.queryForMap("select investments, receivable from networth_snapshot where day = :d", new MapSqlParameterSource("d", Date.valueOf(firstReal)));
-            inv = (BigDecimal) r.get("investments");
-            rec = (BigDecimal) r.get("receivable");
+    private NetWorthPointResponse today() {
+        var t = totals.now();
+        return NetWorthPointResponse.of(LocalDate.now(Money.ZONE), t.cash(), t.cardOutstanding(),
+                t.investments(), t.receivable(), t.payable(), false);
+    }
+
+    /** Daily changes to what each person owes. Negative balances are my liabilities. */
+    private Map<LocalDate, Map<Long, BigDecimal>> obligations() {
+        Map<LocalDate, Map<Long, BigDecimal>> changes = new HashMap<>();
+        jdbc.query("""
+                select (at_time at time zone current_setting('TimeZone'))::date d, person_id, sum(amount) amount
+                from (
+                    select t.occurred_at at_time, s.person_id, s.amount from split_share s join txn t on t.id=s.txn_id
+                    union all select occurred_at, paid_by_person_id, -amount from txn where paid_by_person_id is not null
+                    union all select settled_at, person_id, case when direction='IN' then -amount else amount end
+                        from settlement where status='CONFIRMED'
+                ) movements group by 1, 2
+                """, rs -> {
+            changes.computeIfAbsent(rs.getDate("d").toLocalDate(), k -> new HashMap<>())
+                    .put(rs.getLong("person_id"), rs.getBigDecimal("amount"));
+        });
+        return changes;
+    }
+
+    @Transactional(readOnly = true)
+    public List<NetWorthPointResponse> series(LocalDate from) {
+        var live = today();
+        var stored = jdbc.query("""
+                select * from networth_snapshot where not estimated and day < :today order by day
+                """, new MapSqlParameterSource("today", live.day()), (rs, i) ->
+                new NetWorthPointResponse(rs.getDate("day").toLocalDate(), rs.getBigDecimal("net_worth"),
+                        rs.getBigDecimal("cash"), rs.getBigDecimal("card_dues"), rs.getBigDecimal("investments"),
+                        rs.getBigDecimal("receivable"), rs.getBigDecimal("payable"), false));
+        var result = new ArrayList<NetWorthPointResponse>();
+        var earliest = stored.isEmpty() ? live : stored.getFirst();
+        var changes = new TreeMap<>(obligations());
+        Map<Long, BigDecimal> people = new HashMap<>();
+        var history = new TreeMap<LocalDate, NetWorthPointResponse>();
+        stored.forEach(point -> history.put(point.day(), point));
+        rebuildHistory(earliest, history);
+        for (var point : history.tailMap(from).values()) {
+            if (point.payable() != null) {
+                result.add(point);
+                continue;
+            }
+            while (!changes.isEmpty() && !changes.firstKey().isAfter(point.day())) {
+                changes.pollFirstEntry().getValue().forEach((id, amount) -> people.merge(id, amount, BigDecimal::add));
+            }
+            BigDecimal owed = BigDecimal.ZERO, payable = BigDecimal.ZERO;
+            for (BigDecimal amount : people.values()) {
+                if (amount.signum() > 0) owed = owed.add(amount);
+                else payable = payable.subtract(amount);
+            }
+            result.add(NetWorthPointResponse.of(point.day(), point.cash(), point.cardDues(), point.investments(),
+                    owed, payable, true));
         }
-        LocalDate until = firstReal == null ? today : firstReal; // exclusive
+        if (!live.day().isBefore(from)) result.add(live);
+        return result;
+    }
+
+    private void rebuildHistory(NetWorthPointResponse earliest, Map<LocalDate, NetWorthPointResponse> history) {
+        LocalDate until = earliest.day();
         List<Map<String, Object>> accts = jdbc.queryForList(
                 "select id, type, opening_balance, (opening_date at time zone current_setting('TimeZone'))::date start, opening_date from account where not archived",
                 new MapSqlParameterSource());
@@ -102,32 +156,7 @@ public class NetWorthService {
                 if ("CREDIT_CARD".equals(a.get("type"))) dues = dues.add(opening.subtract(bal));
                 else cash = cash.add(opening.add(bal));
             }
-            upsert(date, cash, dues, inv, rec, true);
+            history.put(date, new NetWorthPointResponse(date, null, cash, dues, earliest.investments(), null, null, true));
         }
-    }
-
-    private void upsert(LocalDate day, BigDecimal cash, BigDecimal dues, BigDecimal inv, BigDecimal rec, boolean estimated) {
-        BigDecimal net = cash.add(inv).add(rec).subtract(dues);
-        jdbc.update("""
-                insert into networth_snapshot (day, cash, card_dues, investments, receivable, net_worth, estimated)
-                values (:d, :c, :dues, :i, :r, :n, :e)
-                on conflict (day) do update set cash = excluded.cash, card_dues = excluded.card_dues, investments = excluded.investments,
-                    receivable = excluded.receivable, net_worth = excluded.net_worth, estimated = excluded.estimated
-                where networth_snapshot.estimated or not excluded.estimated
-                """, new MapSqlParameterSource("d", Date.valueOf(day)).addValue("c", Money.r2(cash)).addValue("dues", Money.r2(dues))
-                .addValue("i", Money.r2(inv)).addValue("r", Money.r2(rec)).addValue("n", Money.r2(net)).addValue("e", estimated));
-    }
-
-    public List<NetWorthPointResponse> series(LocalDate from) {
-        return jdbc.query("select * from networth_snapshot where day >= :f order by day", new MapSqlParameterSource("f", Date.valueOf(from)),
-                (rs, i) -> new NetWorthPointResponse(rs.getDate("day").toLocalDate(), rs.getBigDecimal("net_worth"), rs.getBigDecimal("cash"),
-                        rs.getBigDecimal("card_dues"), rs.getBigDecimal("investments"), rs.getBigDecimal("receivable"), rs.getBoolean("estimated")));
-    }
-
-    public Optional<NetWorthPointResponse> on(LocalDate day) {
-        var l = jdbc.query("select * from networth_snapshot where day <= :d order by day desc limit 1", new MapSqlParameterSource("d", Date.valueOf(day)),
-                (rs, i) -> new NetWorthPointResponse(rs.getDate("day").toLocalDate(), rs.getBigDecimal("net_worth"), rs.getBigDecimal("cash"),
-                        rs.getBigDecimal("card_dues"), rs.getBigDecimal("investments"), rs.getBigDecimal("receivable"), rs.getBoolean("estimated")));
-        return l.stream().findFirst();
     }
 }

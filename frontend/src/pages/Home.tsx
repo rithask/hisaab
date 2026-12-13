@@ -69,7 +69,7 @@ export default function Home() {
             {prev && <Delta now={d.month.expense} before={prev.expense} goodWhenUp={false} />}
           </Link>
           <Link to="/networth" className="link flex items-center gap-1">
-            <span className="ink-2">Net worth</span> <span className="tabular font-semibold">{money0(worth)}</span>
+            <span className="ink-2">{showInvest ? 'Net worth' : 'Excluding investments'}</span> <span className="tabular font-semibold">{money0(worth)}</span>
             <CaretRight size={12} className="ink-3" />
           </Link>
         </div>

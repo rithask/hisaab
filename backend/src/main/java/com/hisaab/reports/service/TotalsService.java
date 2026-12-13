@@ -51,7 +51,6 @@ public class TotalsService {
         List<BigDecimal> balances = splits.balances(people.findAll()).values().stream().map(PersonBalanceResponse::outstanding).toList();
         BigDecimal receivable = balances.stream().filter(v -> v.signum() > 0).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal payable = balances.stream().filter(v -> v.signum() < 0).reduce(BigDecimal.ZERO, BigDecimal::add); // negative
-        BigDecimal net = cash.add(pf.currentValue()).add(receivable).add(payable).subtract(owed);
-        return new TotalsResponse(cash, owed, limit, pf.currentValue(), pf.invested(), receivable, net);
+        return new TotalsResponse(cash, owed, limit, pf.currentValue(), pf.invested(), receivable, payable.negate());
     }
 }
