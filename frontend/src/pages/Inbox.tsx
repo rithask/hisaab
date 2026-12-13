@@ -85,7 +85,7 @@ export default function Inbox() {
           <Chip active={!filter} onClick={() => setFilter('')}>All</Chip>
           <Dropdown label="Filter messages" value={filter || undefined} onChange={setFilter}
             options={(Object.keys(tone) as EmailStatus[]).map(value => ({ value, label: label(value) }))}>
-            {filter && filter !== 'NEEDS_REVIEW' ? label(filter) : 'Filter'} ▾
+            {filter && filter !== 'NEEDS_REVIEW' ? label(filter) : 'Filter'}
           </Dropdown>
         </div>
         {all.isLoading && <Skeleton className="h-48 rounded-card" />}
@@ -156,7 +156,7 @@ export function EmailView({ id, onDone }: { id: number; onDone: () => void }) {
       <div>
         <p className="font-semibold">{messageTitle(e.data)}</p>
         <p className="ink-2 text-caption">
-          {e.data.fromAddress} · {dateTime(e.data.receivedAt)}
+          {e.data.fromAddress || (e.data.channel === 'SMS' ? 'SMS' : 'Email')} · {dateTime(e.data.receivedAt)}
         </p>
         <div className="mt-2">
           <Badge tone={tone[e.data.status]}>{label(e.data.status)}</Badge>
@@ -267,7 +267,7 @@ function BillReview({ onSaved }: { onSaved: () => void }) {
     <>
       <Dropdown label="Choose card" value={id} onChange={setId} options={cards.map(card => ({
         value: card.id, label: card.name, detail: card.last4 ? '••' + card.last4 : undefined,
-      }))}>Confirm original bill ▾</Dropdown>
+      }))}>Confirm original bill</Dropdown>
       <Sheet open={!!selected} onClose={() => setId(undefined)} title="Confirm bill">
         {selected && <StatementForm account={selected} done={() => { setId(undefined); onSaved() }} />}
       </Sheet>

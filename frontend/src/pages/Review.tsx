@@ -29,7 +29,9 @@ export default function Review() {
             ))}
           </div>
         )}
-        {q.error ? <QueryError error={q.error} retry={() => q.refetch()} /> : !r ? (
+        {q.error ? (
+          <QueryError error={q.error} retry={() => q.refetch()} />
+        ) : !r ? (
           <PageSkeleton />
         ) : (
           <>
@@ -44,13 +46,12 @@ export default function Review() {
 
             <details className="mt-3">
               <summary className="row cursor-pointer py-3 font-semibold">Daily averages and activity</summary>
-            <div className="grid grid-cols-2 gap-2">
-              <Fact label="Transactions" value={String(r.transactions)} />
-              <Fact label="Spent per day" value={money0(r.perDay)} />
-              <Fact label="No-spend days" value={String(r.noSpendDays)} />
-              <Fact label="Busiest day" value={r.busiestWeekday ?? '—'} />
-            </div>
-
+              <div className="grid grid-cols-2 gap-2">
+                <Fact label="Transactions" value={String(r.transactions)} />
+                <Fact label="Spent per day" value={money0(r.perDay)} />
+                <Fact label="No-spend days" value={String(r.noSpendDays)} />
+                <Fact label="Busiest day" value={r.busiestWeekday ?? '—'} />
+              </div>
             </details>
             {r.months.length > 0 && (
               <Section title="Month by month">
@@ -61,8 +62,16 @@ export default function Review() {
                     items={r.months.map((m) => ({ key: m.month, label: monthName(m.month).slice(0, 3), value: m.expense }))}
                   />
                   <p className="ink-2 mt-3 text-small">
-                    {r.bestMonth && <>Best month: <b>{monthName(r.bestMonth)}</b>. </>}
-                    {r.costliestMonth && <>Costliest: <b>{monthName(r.costliestMonth)}</b>. </>}
+                    {r.bestMonth && (
+                      <>
+                        Best month: <b>{monthName(r.bestMonth)}</b>.{' '}
+                      </>
+                    )}
+                    {r.costliestMonth && (
+                      <>
+                        Costliest: <b>{monthName(r.costliestMonth)}</b>.{' '}
+                      </>
+                    )}
                   </p>
                 </Card>
               </Section>
@@ -71,7 +80,12 @@ export default function Review() {
             {r.categories.length > 0 && (
               <Section title="Spending by category">
                 <Card className="p-3">
-                  <CategoryList items={r.categories} kind="expense" limit={6} onSelect={(c) => nav(activityLink(`${year}-01-01`, r.partial ? addDays(ymd(), 1) : `${year + 1}-01-01`, 'DEBIT', c.categoryId ?? null))} />
+                  <CategoryList
+                    items={r.categories}
+                    kind="expense"
+                    limit={6}
+                    onSelect={(c) => nav(activityLink(`${year}-01-01`, r.partial ? addDays(ymd(), 1) : `${year + 1}-01-01`, 'DEBIT', c.categoryId ?? null))}
+                  />
                 </Card>
               </Section>
             )}
@@ -83,7 +97,11 @@ export default function Review() {
                 {r.mostVisited && <Line label="Most frequent" value={r.mostVisited} sub={`${r.mostVisitedCount} times`} />}
                 {r.merchants[0] && <Line label="Spent most at" value={r.merchants[0].name} sub={money0(r.merchants[0].total)} />}
                 {r.networthStart != null && r.networthEnd != null && (
-                  <Line label="Net worth" value={`${money0(r.networthStart)} → ${money0(r.networthEnd)}`} sub={<Delta now={r.networthEnd} before={r.networthStart} />} />
+                  <Line
+                    label="Net worth"
+                    value={`${money0(r.networthStart)} → ${money0(r.networthEnd)}`}
+                    sub={<Delta now={r.networthEnd} before={r.networthStart} />}
+                  />
                 )}
               </List>
             </details>

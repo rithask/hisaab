@@ -1,13 +1,32 @@
+import { DetailPanel } from '../components/DetailPanel'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { MagnifyingGlass, Receipt, Sliders, X } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, qs, type ActivityPage, type Txn } from '../api'
 import TxnRow from '../components/TxnRow'
-import TxnSheet from '../components/TxnSheet'
+import { TxnDetail } from '../components/TxnDetail'
 import { DatePicker } from '../components/DatePicker'
 import { accountOptions, categoryOptions } from '../components/options'
-import { Button, QueryError, Chip, cx, Dropdown, Empty, Field, Input, List, Segmented, Sheet, Skeleton, Page, Rise, Toggle, FieldLabel, type DropdownOption } from '../components/ui'
+import {
+  Button,
+  QueryError,
+  Chip,
+  cx,
+  Dropdown,
+  Empty,
+  Field,
+  Input,
+  List,
+  Segmented,
+  Sheet,
+  Skeleton,
+  Page,
+  Rise,
+  Toggle,
+  FieldLabel,
+  type DropdownOption,
+} from '../components/ui'
 import { dateLabel, dayKey, money, ymd, zonedInstant } from '../format'
 import { useAccounts, useCategories } from '../hooks'
 import { categoryIcon } from '../icons'
@@ -39,7 +58,7 @@ export default function Transactions() {
   const [filtering, setFiltering] = useState(false)
   const setMany = (kv: Record<string, string | undefined>) => {
     const n = new URLSearchParams(params)
-    for (const [k, v] of Object.entries(kv)) (v ? n.set(k, v) : n.delete(k))
+    for (const [k, v] of Object.entries(kv)) v ? n.set(k, v) : n.delete(k)
     setParams(n, { replace: true })
   }
   const active = describe(params, accounts.data ?? [], cats.data ?? [])
@@ -77,7 +96,15 @@ export default function Transactions() {
     for (const t of items) {
       const k = byAmount ? 'all' : dayKey(t.occurredAt)
       let g = groups[groups.length - 1]
-      if (!g || g.key !== k) groups.push((g = { key: k, label: byAmount ? (filters.sort === 'largest' ? 'Largest first' : 'Smallest first') : dateLabel(t.occurredAt), items: [], out: summary?.dailyExpense?.[k] ?? 0 }))
+      if (!g || g.key !== k)
+        groups.push(
+          (g = {
+            key: k,
+            label: byAmount ? (filters.sort === 'largest' ? 'Largest first' : 'Smallest first') : dateLabel(t.occurredAt),
+            items: [],
+            out: summary?.dailyExpense?.[k] ?? 0,
+          }),
+        )
       g.items.push(t)
     }
     return groups
@@ -88,124 +115,152 @@ export default function Transactions() {
 
   return (
     <Page>
-      <Rise className="mb-3 pt-2">
-        <h1 className="text-heading font-bold leading-tight tracking-[-0.02em]">{account ? account.name : 'Activity'}</h1>
-        {total != null && (
-          <p className="ink-2 mt-1.5 text-label">
-            {total} transaction{total === 1 ? '' : 's'}
-          </p>
-        )}
-        {summary?.expense != null && summary.income != null && total !== 0 && (
-          <div className="mt-3 flex flex-wrap gap-x-8 gap-y-1 tabular">
-            <div><p className="ink-2 text-small">Spent</p><strong>{money(summary.expense)}</strong></div>
-            <div><p className="ink-2 text-small">Received</p><strong className="text-positive">{money(summary.income)}</strong></div>
-          </div>
-        )}
-      </Rise>
-
-      {/* Sticky search + filters */}
-      <div className="sticky top-0 z-30 -mx-4 px-4 pb-3 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10 pt-[max(env(safe-area-inset-top),0.5rem)] backdrop-blur-xl [mask-image:linear-gradient(to_bottom,black_85%,transparent)]">
-        <div className="flex gap-2">
-          <form
-            className="relative min-w-0 flex-1"
-            onSubmit={(e) => {
-              e.preventDefault()
-              set('q', q.trim() || undefined)
-            }}
-          >
-            <MagnifyingGlass size={17} className="ink-3 absolute left-4 top-1/2 -translate-y-1/2" />
-            <input
-              className="surface h-11 w-full rounded-full pl-11 pr-10 text-body outline-none transition-[border-color,box-shadow] duration-quick placeholder:text-ink-3 hover:border-line-strong focus:shadow-[0_0_0_4px_var(--accent-soft)]"
-              placeholder="Search transactions" aria-label="Search transactions"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-            {q && (
-              <button type="button" className="ink-3 absolute inset-y-0 right-0 flex w-11 items-center justify-center" onClick={() => (setQ(''), set('q', undefined))} aria-label="Clear search">
-                <X size={16} />
-              </button>
+      <div className="group grid grid-cols-1 gap-x-6 xl:has-[[data-detail]]:grid-cols-2">
+        <div className="min-w-0">
+          <Rise className="mb-3 pt-2">
+            <h1 className="text-heading font-bold leading-tight tracking-[-0.02em]">{account ? account.name : 'Activity'}</h1>
+            {total != null && (
+              <p className="ink-2 mt-1.5 text-label">
+                {total} transaction{total === 1 ? '' : 's'}
+              </p>
             )}
-          </form>
-          <button
-            type="button"
-            onClick={() => setFiltering(true)}
-            className={cx('pressable flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-label font-semibold', active.length ? 'bg-ink text-bg' : 'surface')}
-          >
-            <Sliders size={16} /> Filter{active.length ? ` · ${active.length}` : ''}
-          </button>
-        </div>
-        <div className="mt-1 flex items-center gap-3 text-label">
-          <Dropdown label="Date" value="" options={[
-            ...presets().map(range => ({ label: range.label, value: range.from + range.to })),
-            { label: 'Custom dates', value: 'custom' },
-          ]} onChange={(value: string) => {
-            const range = presets().find(item => item.from + item.to === value)
-            if (range) setMany({ from: range.from, to: range.to })
-            else setFiltering(true)
-          }}>Date ▾</Dropdown>
-          <Dropdown label="Account" value={filters.accountId ?? ''} options={[
-            { label: 'Any account', value: '' }, ...accountOptions(accounts.data ?? []).map(byText),
-          ]} onChange={(value: string) => set('accountId', value)}>Account ▾</Dropdown>
-          {!filters.includeTransfers && !filters.uncategorized && (
-            <Chip onClick={() => setMany({ includeTransfers: 'true', personal: undefined })}>Transfers +</Chip>
-          )}
-        </div>
-        {/* Only what's set, each one tap to remove. */}
-        {active.length > 0 && (
-          <div className="no-scrollbar -mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-            {active.map((f) => (
-              <Chip key={f.keys.join('-')} active onClick={() => setMany(Object.fromEntries(f.keys.map((k) => [k, undefined])))}>
-                {f.label} <X size={13} />
-              </Chip>
-            ))}
-            {active.length > 1 && <Chip onClick={() => setMany(Object.fromEntries(FILTER_KEYS.map((k) => [k, undefined])))}>Clear all</Chip>}
-          </div>
-        )}
-      </div>
+            {summary?.expense != null && summary.income != null && total !== 0 && (
+              <div className="mt-3 flex flex-wrap gap-x-8 gap-y-1 tabular">
+                <div>
+                  <p className="ink-2 text-small">Spent</p>
+                  <strong>{money(summary.expense)}</strong>
+                </div>
+                <div>
+                  <p className="ink-2 text-small">Received</p>
+                  <strong className="text-positive">{money(summary.income)}</strong>
+                </div>
+              </div>
+            )}
+          </Rise>
 
-      {filters.uncategorized === 'true' && total != null && total > 0 && (
-        <p className="ink-2 mt-1 rounded-box bg-surface-2 px-4 py-3 text-label leading-relaxed">
-          Choose a category to sort future payments too.
-        </p>
-      )}
-
-      <div className="mt-2 space-y-5">
-        {list.isLoading && (
-          <div className="space-y-3">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-64 rounded-card" />
-          </div>
-        )}
-        <QueryError error={list.error} retry={() => list.isFetchNextPageError ? list.fetchNextPage() : list.refetch()} />
-        {list.isSuccess && groups.length === 0 && (
-          <Empty icon={Receipt} title="No transactions">
-            {active.length > 0 || filters.q ? 'Nothing matches. Try another search, or clear a filter.' : 'Add a transaction or wait for a bank alert.'}
-          </Empty>
-        )}
-        {groups.map((g) => (
-          <section key={g.key}>
-            <div className="mb-2 flex items-baseline justify-between px-1">
-              <span className="text-small font-semibold ink-2">{g.label}</span>
-              {g.out > 0 && <span className="tabular ink-3 text-caption font-medium">Spent {money(g.out)}</span>}
+          {/* Sticky search + filters */}
+          <div className="sticky top-0 z-30 -mx-4 px-4 pb-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 pt-[max(env(safe-area-inset-top),0.5rem)] backdrop-blur-xl [mask-image:linear-gradient(to_bottom,black_85%,transparent)]">
+            <div className="flex gap-2">
+              <form
+                className="relative min-w-0 flex-1"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  set('q', q.trim() || undefined)
+                }}
+              >
+                <MagnifyingGlass size={17} className="ink-3 absolute left-4 top-1/2 -translate-y-1/2" />
+                <input
+                  className="surface h-11 w-full rounded-full pl-11 pr-10 text-body outline-none transition-[border-color,box-shadow] duration-quick placeholder:text-ink-3 hover:border-line-strong focus:shadow-[0_0_0_4px_var(--accent-soft)]"
+                  placeholder="Search"
+                  aria-label="Search transactions"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+                {q && (
+                  <button
+                    type="button"
+                    className="ink-3 absolute inset-y-0 right-0 flex w-11 items-center justify-center"
+                    onClick={() => (setQ(''), set('q', undefined))}
+                    aria-label="Clear search"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </form>
+              <button
+                type="button"
+                onClick={() => setFiltering(true)}
+                className={cx(
+                  'pressable flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-label font-semibold',
+                  active.length ? 'bg-ink text-bg' : 'surface',
+                )}
+              >
+                <Sliders size={16} /> Filter{active.length ? ` · ${active.length}` : ''}
+              </button>
             </div>
-            <List>
-              {g.items.map((t) => (
-                <TxnRow key={t.id} t={t} onClick={() => setOpen(t)} showDate={g.key === 'all'} />
-              ))}
-            </List>
-          </section>
-        ))}
-        {list.hasNextPage && (
-          <Button variant="secondary" className="w-full" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-            {list.isFetchingNextPage ? 'Loading…' : 'Load more'}
-          </Button>
-        )}
-      </div>
+            <div className="mt-1 flex flex-wrap items-center gap-1 text-label">
+              <Dropdown
+                label="Date"
+                value=""
+                options={[...presets().map((range) => ({ label: range.label, value: range.from + range.to })), { label: 'Custom dates', value: 'custom' }]}
+                onChange={(value: string) => {
+                  const range = presets().find((item) => item.from + item.to === value)
+                  if (range) setMany({ from: range.from, to: range.to })
+                  else setFiltering(true)
+                }}
+              >
+                Date
+              </Dropdown>
+              <Dropdown
+                label="Account"
+                value={filters.accountId ?? ''}
+                options={[{ label: 'Any account', value: '' }, ...accountOptions(accounts.data ?? []).map(byText)]}
+                onChange={(value: string) => set('accountId', value)}
+              >
+                Account
+              </Dropdown>
+              {!filters.includeTransfers && !filters.uncategorized && (
+                <Chip onClick={() => setMany({ includeTransfers: 'true', personal: undefined })}>+ Transfers</Chip>
+              )}
+            </div>
+            {/* Only what's set, each one tap to remove. */}
+            {active.length > 0 && (
+              <div className="no-scrollbar -mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+                {active.map((f) => (
+                  <Chip key={f.keys.join('-')} active onClick={() => setMany(Object.fromEntries(f.keys.map((k) => [k, undefined])))}>
+                    {f.label} <X size={13} />
+                  </Chip>
+                ))}
+                {active.length > 1 && <Chip onClick={() => setMany(Object.fromEntries(FILTER_KEYS.map((k) => [k, undefined])))}>Clear all</Chip>}
+              </div>
+            )}
+          </div>
 
-      <TxnSheet txn={open} onClose={() => setOpen(null)} />
-      <Sheet open={filtering} onClose={() => setFiltering(false)} title="Filters">
-        {filtering && <FilterForm params={params} onApply={(kv) => (setMany(kv), setFiltering(false))} />}
-      </Sheet>
+          {filters.uncategorized === 'true' && total != null && total > 0 && (
+            <p className="ink-2 mt-1 rounded-box bg-surface-2 px-4 py-3 text-label leading-relaxed">Choose a category to sort future payments too.</p>
+          )}
+
+          <div className="mt-2 space-y-5">
+            {list.isLoading && (
+              <div className="space-y-3">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-64 rounded-card" />
+              </div>
+            )}
+            <QueryError error={list.error} retry={() => (list.isFetchNextPageError ? list.fetchNextPage() : list.refetch())} />
+            {list.isSuccess && groups.length === 0 && (
+              <Empty icon={Receipt} title="No transactions">
+                {active.length > 0 || filters.q ? 'Nothing matches. Try another search, or clear a filter.' : 'Add a transaction or wait for a bank alert.'}
+              </Empty>
+            )}
+            {groups.map((g) => (
+              <section key={g.key}>
+                <div className="mb-2 flex items-baseline justify-between px-1">
+                  <span className="text-small font-semibold ink-2">{g.label}</span>
+                  {g.out > 0 && <span className="tabular ink-3 text-caption font-medium">Spent {money(g.out)}</span>}
+                </div>
+                <List>
+                  {g.items.map((t) => (
+                    <TxnRow key={t.id} t={t} onClick={() => setOpen(t)} showDate={g.key === 'all'} />
+                  ))}
+                </List>
+              </section>
+            ))}
+            {list.hasNextPage && (
+              <Button variant="secondary" className="w-full" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+                {list.isFetchingNextPage ? 'Loading…' : 'Load more'}
+              </Button>
+            )}
+          </div>
+
+          <Sheet open={filtering} onClose={() => setFiltering(false)} title="Filters">
+            {filtering && <FilterForm params={params} onApply={(kv) => (setMany(kv), setFiltering(false))} />}
+          </Sheet>
+        </div>
+        <DetailPanel title="Transaction" open={!!open} onClose={() => setOpen(null)}>
+          {open && <TxnDetail key={open.id} txn={open} onClose={() => setOpen(null)} />}
+        </DetailPanel>
+      </div>
     </Page>
   )
 }
@@ -233,7 +288,21 @@ function presets() {
 }
 
 /** Every filter the sheet sets, so "Clear all" clears them all. */
-const FILTER_KEYS = ['merchant', 'personal', 'accountId', 'categoryId', 'uncategorized', 'direction', 'includeTransfers', 'tag', 'from', 'to', 'min', 'max', 'sort']
+const FILTER_KEYS = [
+  'merchant',
+  'personal',
+  'accountId',
+  'categoryId',
+  'uncategorized',
+  'direction',
+  'includeTransfers',
+  'tag',
+  'from',
+  'to',
+  'min',
+  'max',
+  'sort',
+]
 
 /** What's filtered, in words: one chip each, with the params it removes. */
 function describe(p: URLSearchParams, accounts: { id: number; name: string }[], cats: { id: number; name: string }[]) {
@@ -252,7 +321,10 @@ function describe(p: URLSearchParams, accounts: { id: number; name: string }[], 
   if (pre) out.push({ label: pre.label, keys: ['from', 'to'] })
   else if (p.get('from') || p.get('to')) out.push({ label: [p.get('from') ?? '…', p.get('to') ?? '…'].join(' – '), keys: ['from', 'to'] })
   if (p.get('min') || p.get('max'))
-    out.push({ label: p.get('min') && p.get('max') ? `₹${p.get('min')}–${p.get('max')}` : p.get('min') ? `₹${p.get('min')} or more` : `Up to ₹${p.get('max')}`, keys: ['min', 'max'] })
+    out.push({
+      label: p.get('min') && p.get('max') ? `₹${p.get('min')}–${p.get('max')}` : p.get('min') ? `₹${p.get('min')} or more` : `Up to ₹${p.get('max')}`,
+      keys: ['min', 'max'],
+    })
   if (p.get('sort') && p.get('sort') !== 'newest') out.push({ label: `${p.get('sort')![0].toUpperCase()}${p.get('sort')!.slice(1)} first`, keys: ['sort'] })
   return out
 }
@@ -320,25 +392,25 @@ function FilterForm({ params, onApply }: { params: URLSearchParams; onApply: (kv
       </Group>
       <details open={!!(min || max || sort !== 'newest')} className="space-y-3">
         <summary className="link cursor-pointer py-3 text-label">Amount and sorting</summary>
-      <Group label="Amount (₹)">
-        <div className="flex w-full gap-2">
-          <Input inputMode="decimal" placeholder="At least" value={min} onChange={(e) => setMin(num(e.target.value))} aria-label="Minimum amount" />
-          <Input inputMode="decimal" placeholder="At most" value={max} onChange={(e) => setMax(num(e.target.value))} aria-label="Maximum amount" />
-        </div>
-      </Group>
-      <Group label="Sort by">
-        <Segmented<Sort>
-          value={sort}
-          onChange={setSort}
-          className="w-full"
-          options={[
-            { value: 'newest', label: 'Newest' },
-            { value: 'oldest', label: 'Oldest' },
-            { value: 'largest', label: 'Largest' },
-            { value: 'smallest', label: 'Smallest' },
-          ]}
-        />
-      </Group>
+        <Group label="Amount (₹)">
+          <div className="flex w-full gap-2">
+            <Input inputMode="decimal" placeholder="At least" value={min} onChange={(e) => setMin(num(e.target.value))} aria-label="Minimum amount" />
+            <Input inputMode="decimal" placeholder="At most" value={max} onChange={(e) => setMax(num(e.target.value))} aria-label="Maximum amount" />
+          </div>
+        </Group>
+        <Group label="Sort by">
+          <Segmented<Sort>
+            value={sort}
+            onChange={setSort}
+            className="w-full"
+            options={[
+              { value: 'newest', label: 'Newest' },
+              { value: 'oldest', label: 'Oldest' },
+              { value: 'largest', label: 'Largest' },
+              { value: 'smallest', label: 'Smallest' },
+            ]}
+          />
+        </Group>
       </details>
       <div className="rounded-box bg-surface-2 px-4 py-2.5">
         <Toggle checked={moves} onChange={setMoves} label="Include transfers" />
@@ -351,7 +423,7 @@ function FilterForm({ params, onApply }: { params: URLSearchParams; onApply: (kv
             categoryId: category && category !== 'none' ? category : undefined,
             uncategorized: category === 'none' ? 'true' : undefined,
             direction: direction || undefined,
-            personal: moves ? undefined : params.get('personal') ?? undefined,
+            personal: moves ? undefined : (params.get('personal') ?? undefined),
             includeTransfers: moves ? 'true' : undefined,
             from: from || undefined,
             to: to || undefined,
