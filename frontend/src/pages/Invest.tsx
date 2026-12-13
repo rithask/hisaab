@@ -41,8 +41,10 @@ export default function Invest() {
   const [params, setParams] = useSearchParams()
   const view = params.get('type') ?? 'all'
   const refresh = useMoneyMutation('prices',
-    () => api<{ stocksUpdated: number }>('/prices/refresh', { method: 'POST' }),
-    (r) => setMsg(`Updated ${r.stocksUpdated} stock prices and mutual fund NAVs.`),
+    () => api<{ stocksUpdated: number; navsLoaded: number }>('/prices/refresh', { method: 'POST' }),
+    ({ stocksUpdated, navsLoaded }) => setMsg(
+      stocksUpdated || navsLoaded ? `Updated ${stocksUpdated} stock prices · Loaded ${navsLoaded} fund NAVs` : 'No prices updated.',
+    ),
   )
   if (portfolio.error && !portfolio.data) return <QueryError error={portfolio.error} retry={() => portfolio.refetch()} />
   if (!portfolio.data) return <PageSkeleton />
