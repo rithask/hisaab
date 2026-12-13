@@ -31,7 +31,8 @@ import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.sql.Date;
-import java.time.Instant;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.springframework.transaction.support.TransactionTemplate;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -47,9 +48,15 @@ public class HoldingService {
     private final PriceService prices;
     private final JdbcTemplate jdbc;
     private final boolean enabled;
+    private final StockQuotes quotes;
+    private final TransactionTemplate transaction;
+    private final AtomicBoolean refreshing = new AtomicBoolean();
+    private final AtomicBoolean loadingNavs = new AtomicBoolean();
 
     public HoldingService(HoldingRepository holdings, MfSchemeRepository schemes, PriceService prices, JdbcTemplate jdbc,
-                          AppProperties props) {
+                          AppProperties props, StockQuotes quotes, TransactionTemplate transaction) {
+        this.quotes = quotes;
+        this.transaction = transaction;
         this.holdings = holdings;
         this.schemes = schemes;
         this.prices = prices;
@@ -77,8 +84,7 @@ public class HoldingService {
         holdings.deleteById(id);
     }
 
-    @Transactional
-    public Holding save(Holding holding, HoldingRequest in) {
+    private Holding save(Holding holding, HoldingRequest in) {
         if (in.assetType() == null) throw new BadRequestException("Asset type is required");
         if (in.symbol() == null || in.symbol().isBlank()) throw new BadRequestException("Symbol is required");
         if (in.quantity() == null || in.quantity().signum() <= 0) throw new BadRequestException("Quantity must be positive");
@@ -98,9 +104,10 @@ public class HoldingService {
             });
         }
         if (holding.getName() == null) holding.setName(holding.getSymbol());
-        holdings.save(holding);
-        if (in.assetType() == AssetType.STOCK) refreshStock(holding);
-        return holding;
+        if (enabled && in.assetType() == AssetType.STOCK) {
+            quotes.request(symbolFor(holding)).join().ifPresent(quote -> applyQuote(holding, quote));
+        }
+        return holdings.save(holding);
     }
 
     @Transactional(readOnly = true)
@@ -126,17 +133,26 @@ public class HoldingService {
         return new HoldingPreviewResponse(added, updated, removed, file.skipped(), revision);
     }
 
-    @Transactional
     public HoldingImportResponse importCsv(InputStream input, boolean replace, String revision) throws java.io.IOException {
         var file = HoldingsCsv.read(input);
+        var original = stocksBySymbol();
+        validatePreview(preview(file, original), revision, replace);
+        var symbols = file.rows().keySet().stream()
+                .map(symbol -> original.containsKey(symbol) ? symbolFor(original.get(symbol)) : symbol + ".NS").toList();
+        Map<String, Optional<PriceService.Quote>> pricesBySymbol = enabled ? quotes.fetch(symbols) : Map.of();
+        return transaction.execute(status -> applyImport(file, replace, revision, pricesBySymbol));
+    }
+
+    private void validatePreview(HoldingPreviewResponse plan, String revision, boolean replace) {
+        if (!plan.revision().equals(revision)) throw new BadRequestException("Holdings changed. Preview the file again.");
+        if (replace && !plan.skipped().isEmpty()) throw new BadRequestException("Fix skipped rows before replacing stocks.");
+    }
+
+    private HoldingImportResponse applyImport(HoldingsCsv file, boolean replace, String revision,
+                                               Map<String, Optional<PriceService.Quote>> pricesBySymbol) {
         var stocks = stocksBySymbol();
         var plan = preview(file, stocks);
-        if (!plan.revision().equals(revision)) {
-            throw new BadRequestException("Holdings changed. Preview the file again.");
-        }
-        if (replace && !plan.skipped().isEmpty()) {
-            throw new BadRequestException("Fix skipped rows before replacing stocks.");
-        }
+        validatePreview(plan, revision, replace);
         file.rows().forEach((symbol, row) -> {
             var holding = stocks.getOrDefault(symbol, new Holding());
             holding.setAssetType(AssetType.STOCK);
@@ -145,7 +161,8 @@ public class HoldingService {
             if (holding.getName() == null) holding.setName(symbol);
             holding.setQuantity(row.quantity());
             holding.setAvgPrice(row.average());
-            refreshStock(holdings.save(holding));
+            pricesBySymbol.getOrDefault(symbolFor(holding), Optional.empty()).ifPresent(quote -> applyQuote(holding, quote));
+            holdings.save(holding);
         });
         if (replace) plan.removed().forEach(symbol -> holdings.delete(stocks.get(symbol)));
         return new HoldingImportResponse(file.rows().size(), replace ? plan.removed().size() : 0, plan.skipped());
@@ -153,16 +170,18 @@ public class HoldingService {
 
     // ---- prices ------------------------------------------------------------------------------------------
 
-    @Transactional
-    public void refreshStock(Holding h) {
-        String suffix = "BSE".equals(h.getExchange()) ? ".BO" : ".NS";
-        prices.quote(h.getSymbol() + suffix).ifPresent(q -> {
-            h.setLastPrice(q.price());
-            h.setPrevClose(q.previousClose());
-            h.setPriceAsOf(q.asOf());
-            if (q.name() != null && (h.getName() == null || h.getName().equals(h.getSymbol()))) h.setName(q.name());
-            holdings.save(h); // may be called outside a transaction (scheduler / self-invocation)
-        });
+    private static String symbolFor(Holding holding) {
+        return holding.getSymbol() + ("BSE".equals(holding.getExchange()) ? ".BO" : ".NS");
+    }
+
+    private void applyQuote(Holding holding, PriceService.Quote quote) {
+        if (holding.getPriceAsOf() != null && holding.getPriceAsOf().isAfter(quote.asOf())) return;
+        holding.setLastPrice(quote.price());
+        holding.setPrevClose(quote.previousClose());
+        holding.setPriceAsOf(quote.asOf());
+        if (quote.name() != null && (holding.getName() == null || holding.getName().equals(holding.getSymbol()))) {
+            holding.setName(quote.name());
+        }
     }
 
     /** Every 15 minutes during NSE hours, plus once after close. */
@@ -179,15 +198,18 @@ public class HoldingService {
         }
     }
 
-    @Transactional
     public int refreshAllStocks() {
-        int n = 0;
-        for (Holding h : holdings.findByAssetType(AssetType.STOCK)) {
-            Instant before = h.getPriceAsOf();
-            refreshStock(h);
-            if (!Objects.equals(before, h.getPriceAsOf())) n++;
+        if (!enabled || !refreshing.compareAndSet(false, true)) return 0;
+        try {
+            var stocks = holdings.findByAssetType(AssetType.STOCK);
+            var fetched = quotes.fetch(stocks.stream().map(HoldingService::symbolFor).toList());
+            return transaction.execute(status -> stocks.stream().mapToInt(stock ->
+                    fetched.get(symbolFor(stock)).map(quote -> holdings.updateQuote(stock.getId(), stock.getSymbol(),
+                            AssetType.STOCK, Objects.requireNonNullElse(stock.getExchange(), "NSE"), quote.price(),
+                            quote.previousClose(), quote.asOf(), quote.name())).orElse(0)).sum());
+        } finally {
+            refreshing.set(false);
         }
-        return n;
     }
 
     @Async
@@ -221,6 +243,15 @@ public class HoldingService {
      * (currently "Scheme Code;ISIN…;ISIN…;Scheme Name;Plan;Option;Net Asset Value;Date").
      */
     public int refreshMfNavs() throws Exception {
+        if (!enabled || !loadingNavs.compareAndSet(false, true)) return 0;
+        try {
+            return loadNavs();
+        } finally {
+            loadingNavs.set(false);
+        }
+    }
+
+    private int loadNavs() throws Exception {
         List<Object[]> rows = new ArrayList<>();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(prices.amfiNavFile(), StandardCharsets.UTF_8))) {
             int iCode = 0, iName = 3, iPlan = -1, iOption = -1, iNav = 4, iDate = 5;

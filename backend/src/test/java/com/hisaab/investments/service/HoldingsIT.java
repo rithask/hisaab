@@ -35,6 +35,12 @@ class HoldingsIT {
         assertThat(preview.removed()).containsExactly("EXAMPLE");
         assertThat(preview.added()).containsExactly("SECOND");
         assertThat(holdings.count()).isOne();
+        var stock = holdings.findAll().getFirst();
+        var asOf = java.time.Instant.parse("2025-01-02T00:00:00Z");
+        assertThat(holdings.updateQuote(stock.getId(), stock.getSymbol(), stock.getAssetType(), "NSE",
+                java.math.BigDecimal.TEN, null, asOf, null)).isOne();
+        assertThat(holdings.updateQuote(stock.getId(), stock.getSymbol(), stock.getAssetType(), "NSE",
+                java.math.BigDecimal.ONE, null, asOf.minusSeconds(1), null)).isZero();
         service.importCsv(csv(next), true, preview.revision());
         assertThat(holdings.findAll()).extracting("symbol").containsExactly("SECOND");
         assertThatThrownBy(() -> service.importCsv(csv(next), true, preview.revision()))
