@@ -1,6 +1,10 @@
 package com.hisaab.reports.controller;
 
 import com.hisaab.reports.service.DashboardService;
+import com.hisaab.reports.service.HomeReviewService;
+import com.hisaab.reports.dto.HomeResponse;
+import com.hisaab.reports.dto.HomeReviewResponse;
+import java.time.YearMonth;
 import com.hisaab.reports.dto.DashboardResponse;
 import com.hisaab.reports.dto.MonthTotalResponse;
 import com.hisaab.reports.dto.NetWorthPointResponse;
@@ -20,8 +24,21 @@ import java.util.List;
 public class DashboardController {
     private final DashboardService reports;
 
-    public DashboardController(DashboardService reports) {
+    private final HomeReviewService reviewQueue;
+
+    public DashboardController(DashboardService reports, HomeReviewService reviewQueue) {
         this.reports = reports;
+        this.reviewQueue = reviewQueue;
+    }
+
+    @GetMapping("/home")
+    public HomeResponse home(@RequestParam String month) {
+        return reports.home(YearMonth.parse(month));
+    }
+
+    @GetMapping("/home/review")
+    public HomeReviewResponse reviewQueue() {
+        return reviewQueue.review();
     }
 
     @GetMapping("/dashboard")

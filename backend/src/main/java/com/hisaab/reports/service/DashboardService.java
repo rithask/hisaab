@@ -10,6 +10,9 @@ import com.hisaab.people.model.SettlementStatus;
 import com.hisaab.people.repository.SettlementRepository;
 import com.hisaab.reports.dto.DashboardCountsResponse;
 import com.hisaab.reports.dto.DashboardResponse;
+import com.hisaab.reports.dto.HomeResponse;
+import com.hisaab.transactions.dto.ActivityFilter;
+import com.hisaab.transactions.service.TransactionFacade;
 import com.hisaab.reports.dto.DashboardTotalsResponse;
 import com.hisaab.reports.dto.MonthTotalResponse;
 import com.hisaab.reports.dto.NetWorthPointResponse;
@@ -39,11 +42,13 @@ public class DashboardService {
     private final TotalsService totals;
     private final NetWorthService networth;
     private final ReviewService review;
+    private final TransactionFacade transactions;
 
     public DashboardService(AccountService accounts, ReportService reports, AlertRepository alerts, InboxMessageRepository emails,
                             SettlementRepository settlements, StatementImportRepository statementImports,
                             StatementFileRepository statementFiles, TotalsService totals, NetWorthService networth,
-                            ReviewService review) {
+                            ReviewService review, TransactionFacade transactions) {
+        this.transactions = transactions;
         this.networth = networth;
         this.review = review;
         this.totals = totals;
@@ -58,15 +63,29 @@ public class DashboardService {
 
     public DashboardResponse dashboard(String month) {
         List<AccountResponse> list = accounts.list(false);
+        return new DashboardResponse(currentTotals(list), list, report(month), reports.monthly(6), counts());
+    }
+
+    public HomeResponse home(YearMonth month) {
+        var list = accounts.list(false);
+        var from = month.atDay(1).atStartOfDay(Money.ZONE).toInstant();
+        var until = month.plusMonths(1).atDay(1).atStartOfDay(Money.ZONE).toInstant();
+        var recent = transactions.list(ActivityFilter.recent(), "newest", 0, 6, false);
+        return new HomeResponse(currentTotals(list), list, reports.totals(from, until).expense(),
+                reports.spendingCategories(from, until), counts(), recent.items());
+    }
+
+    private DashboardTotalsResponse currentTotals(List<AccountResponse> list) {
         TotalsResponse now = totals.of(list);
-        return new DashboardResponse(new DashboardTotalsResponse(now.cash(), now.cardOutstanding(), now.cardLimit(), now.investments(),
-                now.invested(), now.receivable(), now.netWorth()),
-                list, report(month), reports.monthly(6),
-                new DashboardCountsResponse(alerts.countByDismissedFalse(),
-                        emails.countByStatus(EmailStatus.NEEDS_REVIEW) + emails.countByStatus(EmailStatus.ERROR),
-                        settlements.countByStatus(SettlementStatus.SUGGESTED),
-                        statementImports.countByStatus(ImportStatus.REVIEW),
-                        statementFiles.countByImportStatus("NEEDS_PASSWORD")));
+        return new DashboardTotalsResponse(now.cash(), now.cardOutstanding(), now.cardLimit(), now.investments(),
+                now.invested(), now.receivable(), now.netWorth());
+    }
+
+    private DashboardCountsResponse counts() {
+        return new DashboardCountsResponse(alerts.countByDismissedFalse(),
+                emails.countByStatus(EmailStatus.NEEDS_REVIEW) + emails.countByStatus(EmailStatus.ERROR),
+                settlements.countByStatus(SettlementStatus.SUGGESTED), statementImports.countByStatus(ImportStatus.REVIEW),
+                statementFiles.countByImportStatus("NEEDS_PASSWORD"));
     }
 
     /** Month-by-month income and spending, ending at {@code until} (yyyy-MM, default this month). */

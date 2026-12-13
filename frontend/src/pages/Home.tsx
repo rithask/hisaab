@@ -3,7 +3,7 @@ import { CaretRight, Sparkle } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { AddTransactionButton } from '../components/Layout'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, qs, type Dashboard, type Page as Paged, type Settings, type Txn } from '../api'
+import { api, qs, type Dashboard, type Settings, type Txn } from '../api'
 import ToCheck from '../components/ToCheck'
 import TxnRow from '../components/TxnRow'
 import TxnSheet from '../components/TxnSheet'
@@ -16,9 +16,8 @@ import { money, money0, monthKey } from '../format'
  */
 export default function Home() {
   const month = monthKey()
-  const dash = useQuery({ queryKey: ['dashboard', month], queryFn: () => api<Dashboard>('/dashboard' + qs({ month })) })
+  const dash = useQuery({ queryKey: ['dashboard', month], queryFn: () => api<Dashboard>('/home' + qs({ month })) })
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/settings') })
-  const recent = useQuery({ queryKey: ['transactions', 'recent'], queryFn: () => api<Paged<Txn>>('/transactions' + qs({ size: 6 })) })
   const [open, setOpen] = useState<Txn | null>(null)
   const nav = useNavigate()
 
@@ -82,7 +81,7 @@ export default function Home() {
         </Link>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-label">
           <Link to="/reports" className="link tap flex flex-wrap items-center gap-1">
-            <span className="ink-2">Spent this month</span> <span className="tabular font-semibold">{money0(d.month.expense)}</span>
+            <span className="ink-2">Spent this month</span> <span className="tabular font-semibold">{money0(d.expense)}</span>
             <CaretRight size={12} className="ink-3" />
           </Link>
           <Link to="/networth" className="link tap flex flex-wrap items-center gap-1">
@@ -96,12 +95,11 @@ export default function Home() {
       <ToCheck d={d} />
 
       <Section title="Recent" action={<More to="/transactions">See all</More>}>
-        <QueryError error={recent.error} retry={() => recent.refetch()} />
         <List>
-          {(recent.data?.items ?? []).map((tx) => (
+          {d.recent.map((tx) => (
             <TxnRow key={tx.id} t={tx} onClick={() => setOpen(tx)} />
           ))}
-          {recent.data?.items.length === 0 && <p className="ink-2 p-6 text-center text-label">No transactions yet. They appear as bank alerts arrive.</p>}
+          {d.recent.length === 0 && <p className="ink-2 p-6 text-center text-label">No transactions yet. They appear as bank alerts arrive.</p>}
         </List>
       </Section>
 

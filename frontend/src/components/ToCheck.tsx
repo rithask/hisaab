@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { CheckCircle, CloudWarning, CreditCard, FileText, HandCoins, LockKey, Question, Repeat, ShieldWarning, Target, Tray, Warning, type Icon as PhIcon } from '@phosphor-icons/react'
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { api, qs, type Alert, type BackupStatus, type Budget, type CardPaymentSuggestion, type Dashboard, type Email, type Page as Paged, type Settlement, type Subscriptions, type Txn, type Unusual, type UnusualItem } from '../api'
+import { api,  type Alert, type BackupStatus, type HomeReview, type Dashboard, type Email, type Settlement, type Txn, type UnusualItem } from '../api'
 import { dateTime, money0, moneyAuto, shortDate } from '../format'
-import { useCategories, useMoneyMutation, useSettings } from '../hooks'
+import { useMoneyMutation, useSettings } from '../hooks'
 import { categoryIcon } from '../icons'
 import { alertText, reasonText } from '../reviewText'
 import { TxnSheetById } from './TxnSheet'
@@ -31,7 +31,6 @@ type Item = {
 export default function ToCheck({ d }: { d: Dashboard }) {
   const s = useSettings()
   const f = s.data?.features
-  const cats = useCategories()
   const [later, setLater] = useState<string[]>([])
   const [current, setCurrent] = useState<string | null>(null)
   const [all, setAll] = useState(() => {
@@ -44,24 +43,19 @@ export default function ToCheck({ d }: { d: Dashboard }) {
   const [txn, setTxn] = useState<number | null>(null)
   const [email, setEmail] = useState<number | null>(null)
 
-  const since = new Date(Date.now() - 30 * 864e5).toISOString()
   const alerts = useQuery({ queryKey: ['alerts'], queryFn: () => api<Alert[]>('/alerts'), enabled: d.counts.alerts > 0 })
   const repay = useQuery({ queryKey: ['settlements', 'suggested'], queryFn: () => api<Settlement[]>('/settlements/suggested'), enabled: d.counts.suggestedSettlements > 0 })
   const emails = useQuery({
     queryKey: ['emails', 'review'],
-    queryFn: async () => [...(await api<Email[]>('/emails?status=NEEDS_REVIEW')), ...(await api<Email[]>('/emails?status=ERROR'))],
+    queryFn: async () => (await Promise.all([api<Email[]>('/emails?status=NEEDS_REVIEW'), api<Email[]>('/emails?status=ERROR')])).flat(),
     enabled: d.counts.emailsToReview > 0,
   })
-  const loose = useQuery({ queryKey: ['transactions', 'uncategorized', since.slice(0, 10)], queryFn: () => api<Paged<Txn>>('/transactions' + qs({ uncategorized: true, direction: 'DEBIT', from: since, size: 10 })) })
-  const unusual = useQuery({ queryKey: ['unusual'], queryFn: () => api<Unusual>('/unusual') })
-  const subs = useQuery({ queryKey: ['subscriptions'], queryFn: () => api<Subscriptions>('/subscriptions') })
-  const budgets = useQuery({ queryKey: ['budgets'], queryFn: () => api<Budget[]>('/budgets'), enabled: f?.budgets === true })
+  const review = useQuery({ queryKey: ['home-review'], queryFn: () => api<HomeReview>('/home/review') })
   const backup = useQuery({ queryKey: ['backups'], queryFn: () => api<BackupStatus>('/backups'), enabled: f?.backups === true })
-  const cardBills = useQuery({ queryKey: ['card-payments'], queryFn: () => api<CardPaymentSuggestion[]>('/card-payments') })
 
   // The categories I use most, so the right one is usually a single tap.
-  const used = d.month.expenseByCategory.map((c) => c.categoryId).filter((id): id is number => id != null)
-  const expense = (cats.data ?? []).filter((c) => c.kind === 'EXPENSE')
+  const used = d.expenseByCategory.map((c) => c.categoryId).filter((id): id is number => id != null)
+  const expense = (review.data?.categories ?? []).filter((c) => c.kind === 'EXPENSE')
   const top = [...used.map((id) => expense.find((c) => c.id === id)).filter((c) => c != null), ...expense.filter((c) => !used.includes(c.id))].slice(0, 5)
 
   const items: Item[] = []
@@ -88,7 +82,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
   if (f?.backups && backup.data && (backup.data.lastError || backup.data.stale) && (backup.data.lastError || backup.data.lastOk))
     items.push({ key: 'backup', icon: CloudWarning, urgent: true, title: backup.data.lastError ? 'Backups are failing' : 'No backup in 2 days', detail: 'Your data isn\'t being saved anywhere else.', body: <Go to="/settings/data">Fix backups</Go> })
   // A card bill paid from a bank, with no alert from the card: yes makes the card's side, so it's paid there too.
-  for (const x of cardBills.data ?? [])
+  for (const x of review.data?.cardPayments ?? [])
     items.push({
       key: `cardbill-${x.txnId}`,
       icon: CreditCard,
@@ -111,7 +105,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
       body: <YesNo yes={() => api(`/settlements/${x.id}/confirm`, { method: 'POST' })} no={() => api(`/settlements/${x.id}/reject`, { method: 'POST' })} />,
     })
   }
-  for (const i of unusual.data?.items ?? [])
+  for (const i of review.data?.unusual?.items ?? [])
     items.push({
       key: `odd-${i.key}`,
       icon: ShieldWarning,
@@ -120,7 +114,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
       detail: `${shortDate(i.at)} · ${reasonText(i.reasons[0], i)}`,
       body: <OddAnswers item={i} onOpen={setTxn} />,
     })
-  for (const r of (unusual.data?.refunds ?? []).filter((x) => x.status === 'LATE'))
+  for (const r of (review.data?.unusual?.refunds ?? []).filter((x) => x.status === 'LATE'))
     items.push({ key: `refund-${r.txnId}`, icon: ShieldWarning, urgent: true, title: `Refund from ${r.name ?? 'a payment'} is late`, detail: `Expected by ${shortDate(r.expectedBy)}. Worth chasing up.`, body: <Answers><Button size="sm" onClick={() => setTxn(r.txnId)}>Open payment</Button></Answers> })
   for (const e of emails.data ?? [])
     items.push({
@@ -130,7 +124,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
       detail: e.parser === 'card-bill' ? e.note : e.subject || e.fromAddress,
       body: e.parser === 'card-bill' ? <Button size="sm" onClick={() => setEmail(e.id)}>Review alert</Button> : <EmailAnswers id={e.id} onOpen={() => setEmail(e.id)} />,
     })
-  for (const t of loose.data?.items ?? [])
+  for (const t of review.data?.uncategorized ?? [])
     items.push({
       key: `cat-${t.id}`,
       icon: Question,
@@ -139,14 +133,14 @@ export default function ToCheck({ d }: { d: Dashboard }) {
       body: <CategoryAnswers txn={t} options={top} onOther={() => setTxn(t.id)} />,
     })
   // A subscription charged twice is already a card from Unusual activity; one card is enough.
-  const doubled = new Set((unusual.data?.items ?? []).filter((i) => i.reasons.some((r) => r.kind === 'DOUBLE_CHARGE')).map((i) => i.name?.toLowerCase()))
-  for (const a of (subs.data?.alerts ?? []).filter((x) => !(x.kind === 'DOUBLE' && doubled.has(x.name.toLowerCase())))) {
+  const doubled = new Set((review.data?.unusual?.items ?? []).filter((i) => i.reasons.some((r) => r.kind === 'DOUBLE_CHARGE')).map((i) => i.name?.toLowerCase()))
+  for (const a of (review.data?.alerts ?? []).filter((x) => !(x.kind === 'DOUBLE' && doubled.has(x.name.toLowerCase())))) {
     const text = alertText(a)
     items.push({ key: `sub-${a.key}`, icon: Repeat, urgent: a.kind === 'DOUBLE', title: text.title, detail: text.detail, body: <Dismiss k={a.key} /> })
   }
   if (d.counts.statementsToReview) items.push({ key: 'statements', icon: FileText, title: `${d.counts.statementsToReview} statement${d.counts.statementsToReview > 1 ? 's are' : ' is'} ready to import`, detail: 'Check what it found, then add it.', body: <Go to="/import">Review</Go> })
   if (d.counts.statementsLocked) items.push({ key: 'locked', icon: LockKey, title: `${d.counts.statementsLocked} statement${d.counts.statementsLocked > 1 ? 's need their' : ' needs its'} password`, body: <Go to="/statements">Add password</Go> })
-  for (const b of f?.budgets ? (budgets.data ?? []).filter((x) => x.status === 'OVER') : []) items.push({ key: `budget-${b.categoryId}`, icon: Target, title: `Over budget on ${b.name}`, detail: `${money0(b.spent)} of ${money0(b.limit)} this month.`, body: <Go to="/budgets">See budget</Go> })
+  for (const b of f?.budgets ? (review.data?.overBudget ?? []) : []) items.push({ key: `budget-${b.categoryId}`, icon: Target, title: `Over budget on ${b.name}`, detail: `${money0(b.spent)} of ${money0(b.limit)} this month.`, body: <Go to="/budgets">See budget</Go> })
 
   // Urgent first; the ones I put off go to the back, in the order I put them off. The card on screen stays put
   // until it's answered, so nothing that loads or changes meanwhile can swap it under my finger.
@@ -155,7 +149,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
   const queue = held ? [held, ...ordered.filter((i) => i !== held)] : ordered
   const shown = queue[0]
   // Nothing shows until every source has answered, for the same reason.
-  const sources = [alerts, repay, cardBills, emails, loose, unusual, subs, budgets, backup, cats, s]
+  const sources = [alerts, repay, emails, review, backup, s]
   const loading = sources.some(source => source.isLoading)
   const failed = sources.filter(source => source.isError && source.isEnabled)
   useEffect(() => {

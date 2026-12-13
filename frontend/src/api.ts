@@ -273,6 +273,15 @@ export interface Report {
   daily: { day: string; expense: number; income: number }[]
 }
 
+export interface HomeReview {
+  uncategorized: Txn[]
+  categories: Category[]
+  unusual: Unusual
+  alerts: Subscriptions['alerts']
+  overBudget: Budget[]
+  cardPayments: CardPaymentSuggestion[]
+}
+
 export interface Dashboard {
   totals: {
     cash: number
@@ -284,8 +293,9 @@ export interface Dashboard {
     netWorth: number
   }
   accounts: Account[]
-  month: Report
-  trend: { month: string; expense: number; income: number }[]
+  expense: number
+  expenseByCategory: CategoryTotal[]
+  recent: Txn[]
   counts: { alerts: number; emailsToReview: number; suggestedSettlements: number; statementsToReview: number; statementsLocked: number }
 }
 
