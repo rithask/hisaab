@@ -89,7 +89,10 @@ export default function Layout() {
         </div>
       )}
       {/* Each page mounts fresh and plays its own short fade (see <Page>). */}
-      <main key={pathname} className="mx-auto w-full max-w-2xl px-4 pb-28 pt-[max(env(safe-area-inset-top),1rem)] sm:px-6 lg:max-w-3xl lg:px-10 lg:pb-12 lg:pt-10">
+      <main key={pathname} className={cx(
+        'mx-auto min-w-0 w-full max-w-2xl px-4 pb-28 pt-[max(env(safe-area-inset-top),1rem)] sm:px-6 lg:px-10 lg:pb-12 lg:pt-10',
+        pathname === '/accounts' ? 'lg:max-w-5xl' : 'lg:max-w-3xl',
+      )}>
         <Suspense fallback={<PageSkeleton />}>
           <Outlet />
         </Suspense>

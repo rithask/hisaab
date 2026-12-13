@@ -27,6 +27,7 @@ export function AccountDetails({ account, onSelect }: {
       {card && !archived && (
         <div className="rounded-box bg-surface-2 p-4">
           <DueSummary card={card} />
+          {card.creditLimit != null && <p className="ink-2 text-small">Credit limit · {money(card.creditLimit)}</p>}
           <Button className="mt-2 w-full" variant={card.remainingDue ? 'primary' : 'ghost'} onClick={() => onSelect('payment')}>
             Record payment
           </Button>

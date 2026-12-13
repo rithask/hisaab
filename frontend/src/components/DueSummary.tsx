@@ -38,6 +38,7 @@ export function DueSummary({ card }: { card: CardInfo }) {
         <details className="ink-2">
           <summary className="pressable cursor-pointer py-3 font-medium text-accent">Bill breakdown</summary>
           <dl className="space-y-1 tabular">
+            {card.lastStatement && <div className="flex flex-wrap justify-between gap-x-2"><dt>Statement date</dt><dd>{shortDate(card.lastStatement)}</dd></div>}
             <div className="flex flex-wrap justify-between gap-x-2">
               <dt>{card.statementSource === 'Notified' ? 'Bill from alert' : `${card.statementSource} bill`}</dt>
               <dd>{money(card.statementAmount)}</dd>

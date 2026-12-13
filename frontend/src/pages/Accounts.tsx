@@ -9,7 +9,7 @@ import { TxnDetail } from '../components/TxnDetail'
 import { StatementForm } from '../components/StatementForm'
 import { AccountDetails, type AccountScreen } from '../components/AccountDetails'
 import { AccountRow } from '../components/AccountRow'
-import { Empty, ErrorText, IconButton, List, PageHeader, PageSkeleton, Sheet, Page, MORE } from '../components/ui'
+import { cx, Empty, ErrorText, IconButton, List, PageHeader, PageSkeleton, Sheet, Page, MORE } from '../components/ui'
 import { moneyAuto } from '../format'
 
 type Selection = { id: number; screen: AccountScreen } | 'new' | null
@@ -36,13 +36,14 @@ export default function Accounts() {
   const cards = active.filter((a) => a.type === 'CREDIT_CARD')
   const banks = active.filter((a) => a.type !== 'CREDIT_CARD')
   const archived = list.data.filter((a) => a.archived)
+  const hasBothGroups = banks.length > 0 && cards.length > 0
 
   return (
-    <Page>
+    <Page className={hasBothGroups ? undefined : 'mx-auto max-w-2xl'}>
       <PageHeader back={MORE} title="Accounts & cards" action={<IconButton icon={Plus} label="Add account" onClick={() => setSelection('new')} />} />
       {active.length === 0 && <Empty icon={Bank} title="No active accounts">Add your bank accounts and cards to start tracking.</Empty>}
 
-      <div className="grid gap-6">
+      <div className={cx('grid gap-6', hasBothGroups && 'lg:grid-cols-2')}>
         {banks.length > 0 && <AccountGroup accounts={banks} onOpen={showDetails} />}
         {cards.length > 0 && <AccountGroup cards accounts={cards} onOpen={showDetails} />}
       </div>
@@ -82,7 +83,7 @@ function AccountGroup({ cards = false, accounts, onOpen }: {
   const credit = cards && total < 0
   return (
     <section className="min-w-0">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 px-1">
+      <div className="mb-2 flex flex-wrap items-center lg:min-h-11 justify-between gap-x-2 px-1">
         <h2 className="text-body font-semibold">{cards ? 'Credit cards' : 'Bank & cash'}</h2>
         <span className="min-w-0 text-right tabular font-semibold wrap-anywhere">
           {moneyAuto(credit ? -total : total)}
