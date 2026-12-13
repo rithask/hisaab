@@ -39,9 +39,11 @@ public class ReviewService {
         LocalDate today = LocalDate.now(Money.ZONE);
         LocalDate start = LocalDate.of(year, 1, 1), end = LocalDate.of(year + 1, 1, 1);
         LocalDate until = end.isAfter(today) ? today.plusDays(1) : end;
-        Instant from = start.atStartOfDay(Money.ZONE).toInstant(), to = end.atStartOfDay(Money.ZONE).toInstant();
+        Instant from = start.atStartOfDay(Money.ZONE).toInstant(), to = until.atStartOfDay(Money.ZONE).toInstant();
         var r = reports.report(from, to);
-        var last = reports.report(LocalDate.of(year - 1, 1, 1).atStartOfDay(Money.ZONE).toInstant(), from);
+        LocalDate previousEnd = until.equals(end) ? start : today.minusYears(1).plusDays(1);
+        var last = reports.report(start.minusYears(1).atStartOfDay(Money.ZONE).toInstant(),
+                previousEnd.atStartOfDay(Money.ZONE).toInstant());
 
         List<ReviewMonthResponse> months = reports.monthly(YearMonth.of(year, 12), 12).stream()
                 .filter(m -> !YearMonth.parse(m.month()).isAfter(YearMonth.from(today)))
@@ -54,25 +56,19 @@ public class ReviewService {
         String costliest = months.stream().filter(m -> !YearMonth.parse(m.month()).equals(running)).filter(m -> m.expense().signum() > 0).max((a, b) -> a.expense().compareTo(b.expense())).map(ReviewMonthResponse::month).orElse(null);
 
         var p = new MapSqlParameterSource("from", Timestamp.from(from)).addValue("to", Timestamp.from(to));
-        String eff = """
-                with eff as (
-                  select t.id, t.direction, t.occurred_at, t.counterparty, t.category_id,
-                         case when t.direction = 'DEBIT' then t.amount - coalesce((select sum(s.amount) from split_share s where s.txn_id = t.id), 0)
-                              else t.amount end amt
-                  from txn t where t.transfer = false and t.occurred_at >= :from and t.occurred_at < :to)
-                """;
+        String eff = ReportService.EFFECTIVE;
         long count = jdbc.queryForObject(eff + "select count(*) from eff", p, Long.class);
         var visited = jdbc.queryForList(eff + """
-                select counterparty, count(*) n from eff where direction = 'DEBIT' and counterparty is not null
+                select counterparty, count(*) n from eff where direction = 'DEBIT' and amt > 0 and counterparty is not null
                 group by counterparty order by n desc, sum(amt) desc limit 1""", p);
         var biggest = jdbc.query(eff + """
                 select e.counterparty, c.name category, e.amt, (e.occurred_at at time zone current_setting('TimeZone'))::date d
-                from eff e left join category c on c.id = e.category_id where e.direction = 'DEBIT'
+                from eff e left join category c on c.id = e.category_id where e.direction = 'DEBIT' and e.amt > 0
                 order by e.amt desc limit 1""", p,
                 (rs, i) -> new ReviewBiggestResponse(rs.getString("counterparty"), rs.getString("category"), Money.r2(rs.getBigDecimal("amt")), rs.getDate("d").toLocalDate()));
         var weekday = jdbc.queryForList(eff + """
                 select extract(isodow from e.occurred_at at time zone current_setting('TimeZone'))::int dow, sum(e.amt) s
-                from eff e where e.direction = 'DEBIT' group by 1 order by s desc limit 1""", p);
+                from eff e where e.direction = 'DEBIT' and e.amt > 0 group by 1 order by s desc limit 1""", p);
         long spendDays = jdbc.queryForObject(eff + """
                 select count(distinct (occurred_at at time zone current_setting('TimeZone'))::date) from eff where direction = 'DEBIT' and amt > 0""", p, Long.class);
         // Count days from the first transaction of the year, not 1 January, so a partial first year isn't skewed.
