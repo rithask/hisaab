@@ -2,13 +2,13 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { MagnifyingGlass, Receipt, Sliders, X } from '@phosphor-icons/react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { api, qs, type Page as Paged, type Txn } from '../api'
+import { api, qs, type ActivityPage, type Txn } from '../api'
 import TxnRow from '../components/TxnRow'
 import TxnSheet from '../components/TxnSheet'
 import { DatePicker } from '../components/DatePicker'
 import { accountOptions, categoryOptions } from '../components/options'
 import { Button, Chip, cx, Dropdown, Empty, Field, Input, List, Segmented, Sheet, Skeleton, Page, Rise, Toggle, FieldLabel, type DropdownOption } from '../components/ui'
-import { dateLabel, dayKey, money, money0, ymd, zonedInstant } from '../format'
+import { dateLabel, dayKey, money, ymd, zonedInstant } from '../format'
 import { useAccounts, useCategories } from '../hooks'
 import { categoryIcon } from '../icons'
 
@@ -51,31 +51,24 @@ export default function Transactions() {
   const list = useInfiniteQuery({
     queryKey: ['transactions', filters],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => api<Paged<Txn>>('/transactions' + qs({ ...filters, page: pageParam, size: 50 })),
+    queryFn: ({ pageParam }) => api<ActivityPage>('/transactions' + qs({ ...filters, summarize: pageParam === 0, page: pageParam, size: 50 })),
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
   })
 
-  const { groups, totalIn, totalOut } = useMemo(() => {
+  const summary = list.data?.pages[0]
+  const groups = useMemo(() => {
     const items = list.data?.pages.flatMap((p) => p.items) ?? []
     const groups: { key: string; label: string; items: Txn[]; out: number }[] = []
-    let totalIn = 0,
-      totalOut = 0
     // Sorted by amount, days are mixed: one flat list (rows show their date) instead of a header per row.
     const byAmount = filters.sort === 'largest' || filters.sort === 'smallest'
     for (const t of items) {
       const k = byAmount ? 'all' : dayKey(t.occurredAt)
       let g = groups[groups.length - 1]
-      if (!g || g.key !== k) groups.push((g = { key: k, label: byAmount ? (filters.sort === 'largest' ? 'Largest first' : 'Smallest first') : dateLabel(t.occurredAt), items: [], out: 0 }))
+      if (!g || g.key !== k) groups.push((g = { key: k, label: byAmount ? (filters.sort === 'largest' ? 'Largest first' : 'Smallest first') : dateLabel(t.occurredAt), items: [], out: summary?.dailyExpense?.[k] ?? 0 }))
       g.items.push(t)
-      if (t.transfer) continue
-      const mine = t.myAmount ?? t.amount
-      if (t.direction === 'DEBIT') {
-        g.out += mine
-        totalOut += mine
-      } else totalIn += mine
     }
-    return { groups, totalIn, totalOut }
-  }, [list.data, filters.sort])
+    return groups
+  }, [list.data, filters.sort, summary])
 
   const account = accounts.data?.find((a) => String(a.id) === filters.accountId)
   const total = list.data?.pages[0].total
@@ -87,15 +80,13 @@ export default function Transactions() {
         {total != null && (
           <p className="ink-2 mt-1.5 text-label">
             {total} transaction{total === 1 ? '' : 's'}
-            {groups.length > 0 && (
-              <>
-                {list.hasNextPage ? ' · Loaded entries ' : ' · My share '}
-                <span className="tabular">−{money0(totalOut)}</span>
-                {' · '}
-                <span className="tabular text-positive">+{money0(totalIn)}</span>
-              </>
-            )}
           </p>
+        )}
+        {summary?.expense != null && summary.income != null && total !== 0 && (
+          <div className="mt-3 flex flex-wrap gap-x-8 gap-y-1 tabular">
+            <div><p className="ink-2 text-small">Spent</p><strong>{money(summary.expense)}</strong></div>
+            <div><p className="ink-2 text-small">Received</p><strong className="text-positive">{money(summary.income)}</strong></div>
+          </div>
         )}
       </Rise>
 
@@ -166,7 +157,7 @@ export default function Transactions() {
           <section key={g.key}>
             <div className="mb-2 flex items-baseline justify-between px-1">
               <span className="text-small font-semibold ink-2">{g.label}</span>
-              {g.out > 0 && <span className="tabular ink-3 text-caption font-medium">−{money(g.out)}</span>}
+              {g.out > 0 && <span className="tabular ink-3 text-caption font-medium">Spent {money(g.out)}</span>}
             </div>
             <List>
               {g.items.map((t) => (

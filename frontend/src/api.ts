@@ -150,6 +150,12 @@ export interface Txn {
   paidBackTo?: { id: number; name: string }[]
 }
 
+export interface ActivityPage extends Page<Txn> {
+  expense?: number
+  income?: number
+  dailyExpense?: Record<string, number>
+}
+
 export interface Page<T> {
   items: T[]
   page: number

@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+- Activity shows personal spending and income for all matches, including days split across pages.
+
 ## [0.21.0] - 2026-12-13
 
 ### Changed

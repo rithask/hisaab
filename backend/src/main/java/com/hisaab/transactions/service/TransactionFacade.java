@@ -2,9 +2,11 @@ package com.hisaab.transactions.service;
 
 import com.hisaab.accounts.service.AccountService;
 import com.hisaab.categories.service.CategorizationService;
-import com.hisaab.common.dto.PageResponse;
+import com.hisaab.transactions.dto.ActivityFilter;
+import com.hisaab.transactions.dto.ActivityPageResponse;
+import com.hisaab.transactions.repository.ActivityQuery;
+import com.hisaab.transactions.repository.TransactionRepository;
 import com.hisaab.common.exception.BadRequestException;
-import com.hisaab.common.model.Direction;
 import com.hisaab.people.dto.ShareResponse;
 import com.hisaab.people.model.SplitMethod;
 import com.hisaab.people.repository.SplitShareRepository;
@@ -19,9 +21,7 @@ import com.hisaab.transactions.dto.TransactionUpdateResponse;
 import com.hisaab.transactions.dto.TransferLinkRequest;
 import com.hisaab.transactions.dto.TransferToRequest;
 import com.hisaab.transactions.model.Transaction;
-import com.hisaab.transactions.service.TransactionService.Filter;
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.springframework.data.domain.Page;
@@ -44,9 +44,14 @@ public class TransactionFacade {
     private final SplitService splits;
     private final SplitShareRepository shares;
     private final TransactionViews views;
+    private final ActivityQuery activity;
+    private final TransactionRepository ledger;
 
     public TransactionFacade(TransactionService transactions, AccountService accounts, CategorizationService categorizer,
-                             TransferService transfers, SplitService splits, SplitShareRepository shares, TransactionViews views) {
+                             TransferService transfers, SplitService splits, SplitShareRepository shares, TransactionViews views,
+                             ActivityQuery activity, TransactionRepository ledger) {
+        this.activity = activity;
+        this.ledger = ledger;
         this.transactions = transactions;
         this.accounts = accounts;
         this.categorizer = categorizer;
@@ -61,20 +66,19 @@ public class TransactionFacade {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<TransactionResponse> list(Long accountId, Long categoryId, Boolean uncategorized, String tag,
-                                                  String q, Instant from, Instant to, Direction direction,
-                                                  boolean includeTransfers, BigDecimal minAmount, BigDecimal maxAmount,
-                                                  String sort, int page, int size) {
+    public ActivityPageResponse list(ActivityFilter filter, String sort, int page, int size, boolean summarize) {
         Sort order = switch (sort) {
             case "oldest" -> Sort.by(Sort.Direction.ASC, "occurredAt", "id");
-            case "largest" -> Sort.by(Sort.Order.desc("amount"), Sort.Order.desc("occurredAt"));
-            case "smallest" -> Sort.by(Sort.Order.asc("amount"), Sort.Order.desc("occurredAt"));
+            case "largest" -> Sort.by(Sort.Order.desc("amount"), Sort.Order.desc("occurredAt"), Sort.Order.desc("id"));
+            case "smallest" -> Sort.by(Sort.Order.asc("amount"), Sort.Order.desc("occurredAt"), Sort.Order.desc("id"));
             default -> Sort.by(Sort.Direction.DESC, "occurredAt", "id");
         };
-        Page<Transaction> p = transactions.search(new Filter(accountId, categoryId, uncategorized, tag, q, from, to,
-                        includeTransfers, direction, minAmount, maxAmount),
-                PageRequest.of(page, Math.min(size, 200), order));
-        return new PageResponse<>(views.page(p.getContent()), page, size, p.getTotalElements(), p.hasNext());
+        var selection = activity.matching(filter);
+        Page<Transaction> results = ledger.findAll(selection, PageRequest.of(page, Math.min(size, 200), order));
+        var totals = summarize ? activity.totals(selection) : null;
+        return new ActivityPageResponse(views.page(results.getContent()), page, results.getSize(),
+                results.getTotalElements(), results.hasNext(), totals == null ? null : totals.expense(),
+                totals == null ? null : totals.income(), totals == null ? null : totals.dailyExpense());
     }
 
     @Transactional(readOnly = true)

@@ -7,7 +7,6 @@ import com.hisaab.common.model.Direction;
 import com.hisaab.messages.model.Channel;
 import com.hisaab.messages.service.SmsSenders;
 import com.hisaab.messages.parser.SmsParser;
-import com.hisaab.people.model.SettlementStatus;
 import com.hisaab.transactions.model.TransactionSource;
 import com.hisaab.accounts.model.Account;
 import com.hisaab.accounts.repository.AccountRepository;
@@ -23,8 +22,6 @@ import com.hisaab.investments.service.PriceService;
 import com.hisaab.messages.model.InboxMessage;
 import com.hisaab.messages.parser.ParsedTransaction;
 import com.hisaab.people.model.Person;
-import com.hisaab.people.model.Settlement;
-import com.hisaab.people.model.SplitShare;
 import com.hisaab.people.repository.PersonRepository;
 import com.hisaab.people.service.BalancesChangedEvent;
 import com.hisaab.people.service.SplitService;
@@ -32,12 +29,7 @@ import com.hisaab.transactions.model.Tag;
 import com.hisaab.transactions.model.Transaction;
 import com.hisaab.transactions.repository.TagRepository;
 import com.hisaab.transactions.repository.TransactionRepository;
-import jakarta.persistence.criteria.JoinType;
-import jakarta.persistence.criteria.Predicate;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -554,59 +546,5 @@ public class TransactionService {
 
     private static String blankToNull(String s) {
         return s == null || s.isBlank() ? null : s.trim();
-    }
-
-    public record Filter(Long accountId, Long categoryId, Boolean uncategorized, String tag, String q,
-                         Instant from, Instant to, boolean includeTransfers, Direction direction,
-                         BigDecimal minAmount, BigDecimal maxAmount) {
-        public Filter(Long accountId, Long categoryId, Boolean uncategorized, String tag, String q,
-                      Instant from, Instant to, boolean includeTransfers, Direction direction) {
-            this(accountId, categoryId, uncategorized, tag, q, from, to, includeTransfers, direction, null, null);
-        }
-    }
-
-    public Page<Transaction> search(Filter filter, Pageable pageable) {
-        Specification<Transaction> spec = (root, query, cb) -> {
-            List<Predicate> ps = new ArrayList<>();
-            if (filter.accountId() != null) ps.add(cb.equal(root.get("account").get("id"), filter.accountId()));
-            if (Boolean.TRUE.equals(filter.uncategorized())) {
-                ps.add(cb.isNull(root.get("category")));
-                ps.add(cb.isFalse(root.get("transfer")));
-                // Nothing of it is mine (money I lent, a repayment either way): it needs no category.
-                var shared = query.subquery(BigDecimal.class);
-                var share = shared.from(SplitShare.class);
-                shared.select(cb.coalesce(cb.sum(share.<BigDecimal>get("amount")), BigDecimal.ZERO)).where(cb.equal(share.get("txn"), root));
-                var repaid = query.subquery(BigDecimal.class);
-                var st = repaid.from(Settlement.class);
-                repaid.select(cb.coalesce(cb.sum(st.<BigDecimal>get("amount")), BigDecimal.ZERO))
-                        .where(cb.equal(st.get("txn"), root), cb.equal(st.get("status"), SettlementStatus.CONFIRMED));
-                ps.add(cb.gt(cb.diff(cb.diff(root.<BigDecimal>get("amount"), shared), repaid), BigDecimal.ZERO));
-            } else if (filter.categoryId() != null) {
-                ps.add(cb.equal(root.get("category").get("id"), filter.categoryId()));
-            }
-            // Adjustments stay visible for review and undo even when account-to-account moves are hidden.
-            if (!filter.includeTransfers()) ps.add(cb.or(cb.isFalse(root.get("transfer")),
-                    cb.equal(root.get("source"), TransactionSource.ADJUSTMENT)));
-            if (filter.direction() != null) ps.add(cb.equal(root.get("direction"), filter.direction()));
-            if (filter.from() != null) ps.add(cb.greaterThanOrEqualTo(root.get("occurredAt"), filter.from()));
-            if (filter.to() != null) ps.add(cb.lessThan(root.get("occurredAt"), filter.to()));
-            if (filter.tag() != null && !filter.tag().isBlank()) {
-                var tagJoin = root.join("tags", JoinType.INNER);
-                ps.add(cb.equal(cb.lower(tagJoin.get("name")), filter.tag().toLowerCase(Locale.ROOT)));
-            }
-            if (filter.minAmount() != null) ps.add(cb.greaterThanOrEqualTo(root.get("amount"), filter.minAmount()));
-            if (filter.maxAmount() != null) ps.add(cb.lessThanOrEqualTo(root.get("amount"), filter.maxAmount()));
-            if (filter.q() != null && !filter.q().isBlank()) {
-                String like = "%" + filter.q().toLowerCase(Locale.ROOT) + "%";
-                ps.add(cb.or(
-                        cb.like(cb.lower(cb.coalesce(root.get("counterparty"), "")), like),
-                        cb.like(cb.lower(cb.coalesce(root.get("description"), "")), like),
-                        cb.like(cb.lower(cb.coalesce(root.get("notes"), "")), like),
-                        cb.like(cb.coalesce(root.get("referenceNo"), ""), like),
-                        cb.like(cb.lower(cb.coalesce(root.join("paidBy", JoinType.LEFT).get("name"), "")), like)));
-            }
-            return cb.and(ps.toArray(Predicate[]::new));
-        };
-        return txns.findAll(spec, pageable);
     }
 }
