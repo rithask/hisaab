@@ -14,6 +14,7 @@ must do when upgrading (marked **Upgrade:**).
 - Show account and card balances separately on Home and simplify review actions.
 - Make setup optional steps explicit and offer alert setup after accounts.
 - Expose transaction actions and explain payee renames before saving.
+- Keep Save stable and show split totals and errors beside the fields.
 
 ## [0.20.0] - 2026-12-13
 

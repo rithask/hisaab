@@ -47,7 +47,7 @@ export function outcomeOf(total: number, s: Shared): Outcome {
     const out = { kind: 'split' as const, method: 'EXACT' as const, includeMe: withMe, participants: others.map((personId, i) => ({ personId, value: values[i] })), myShare: cents(total - theirs) }
     if (values.some((v) => !(v > 0))) return { ...out, problem: 'Enter an amount for each person' }
     if (theirs > total) return { ...out, problem: `Their shares add up to ${money(theirs)}, more than ${money(total)}` }
-    if (!withMe && theirs !== cents(total)) return { ...out, problem: `Their shares add up to ${money(theirs)}; with you left out they need to make ${money(total)}` }
+    if (!withMe && theirs !== cents(total)) return { ...out, problem: `Allocate all ${money(total)}. Assigned ${money(theirs)}.` }
     return out
   }
   const share = s.custom ? Number(s.amounts.me || 0) : cents(total / Math.max(1, s.members.length))
@@ -96,12 +96,12 @@ export function rememberShared(s: Shared) {
 function summary(total: number, s: Shared, o: Outcome, people: Person[]) {
   const name = (id: Member) => (id === 'me' ? 'you' : firstName(people.find((p) => p.id === id)?.name ?? 'Someone'))
   if (o.problem) return o.problem
-  if (o.kind === 'none' || !(total > 0)) return s.payer === 'me' ? 'Pick who it’s split with' : ''
-  if (o.kind === 'paidBy') return `Your share ${money(o.share)} · you’ll owe ${name(s.payer)} ${money(o.share)}`
+  if (o.kind === 'none' || !(total > 0)) return s.payer === 'me' ? 'Select people' : ''
+  if (o.kind === 'paidBy') return `You owe ${name(s.payer)} ${money(o.share)}`
   const owed = cents(total - o.myShare)
   const them = joinList(o.participants.map((p) => name(p.personId)))
   if (!o.includeMe) return `${them} ${o.participants.length > 1 ? 'owe' : 'owes'} you ${money(owed)} · not your spending`
-  return `${o.method === 'EQUAL' ? `${money(o.myShare)} each · ` : `Your share ${money(o.myShare)} · `}${them} ${o.participants.length > 1 ? 'owe' : 'owes'} you ${money(owed)}`
+  return `Your share ${money(o.myShare)} · ${them} ${o.participants.length > 1 ? 'owe' : 'owes'} you ${money(owed)}`
 }
 
 /**
@@ -171,10 +171,10 @@ export function SharedPicker({ total, value, onChange, people, fixedPayer }: { t
         </div>
       )}
       <div className="flex items-start justify-between gap-3 px-1">
-        <p className={cx('text-small', outcome.problem ? 'text-negative' : 'ink-2')}>{summary(total, value, outcome, people)}</p>
+        <p aria-live="polite" className={cx('text-small', outcome.problem ? 'text-negative' : 'ink-2')}>{summary(total, value, outcome, people)}</p>
         {(value.payer !== 'me' || others.length > 0) && (
           <TextButton className="shrink-0 text-small" onClick={() => onChange({ ...value, custom: !value.custom })}>
-            {value.custom ? 'Split equally' : 'Change amounts'}
+            {value.custom ? 'Split equally' : 'Custom amounts'}
           </TextButton>
         )}
       </div>

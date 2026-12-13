@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowCounterClockwise, Bank, NotePencil, Users, UsersThree, CalendarBlank, CaretDown, ClockCounterClockwise, CreditCard, Sparkle, Storefront, Wallet } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, type Txn } from '../api'
-import { dateTime, firstName, fromLocalInput, money, toLocalInput } from '../format'
+import { dateTime, firstName, fromLocalInput, toLocalInput } from '../format'
 import { useAccounts, useCategories, useMoneyMutation, usePeople } from '../hooks'
 import { categoryIcon } from '../icons'
 import { accountOptions, categoryOptions } from './options'
@@ -152,30 +152,14 @@ function AddTxnForm({ onClose }: { onClose: () => void }) {
     ...categoryOptions(kindCats),
   ]
 
-  const sign = direction === 'DEBIT' ? '−' : '+'
   const symbol = currency === 'INR' ? '₹' : currency
-  const amountText = `${sign}${symbol === '₹' ? '₹' : symbol + ' '}${value.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })}`
-  // The button reads back what will be saved, or says what's missing.
-  const saveLabel = save.isPending
-    ? 'Saving…'
-    : !(value > 0)
-      ? 'Enter an amount'
-      : nobody
-        ? 'Pick who it’s split with'
-        : outcome.problem
-          ? 'Check the split'
-          : outcome.kind === 'paidBy'
-            ? `Save your share ${money(share)}`
-            : outcome.kind === 'split'
-              ? `Save ${amountText}, ${outcome.includeMe ? `your share ${money(outcome.myShare)}` : 'lent'}`
-              : `Save ${amountText}`
   return (
     // A column that fills the sheet, so Save sits at the bottom of the screen even when the form is short
     <form
       className="flex flex-1 flex-col"
       onSubmit={(e) => {
         e.preventDefault()
-        if (valid) save.mutate(undefined)
+        if (valid && !save.isPending) save.mutate(undefined)
       }}
     >
       {/* 1. What kind, and how much */}
@@ -229,6 +213,7 @@ function AddTxnForm({ onClose }: { onClose: () => void }) {
           />
         </span>
       </label>
+      {amount && !(value > 0) && <p role="alert" className="text-center text-small text-negative">Enter an amount above zero.</p>}
       {paidByOther && <p className="ink-2 mt-1 text-center text-small">What {payer?.name ?? 'they'} paid altogether</p>}
 
       {/* 2. Who */}
@@ -288,7 +273,7 @@ function AddTxnForm({ onClose }: { onClose: () => void }) {
       <ChipRow wrap className="mt-3">
         {direction === 'DEBIT' && !transfer && (
           <Choice on={sharing} onClick={() => setSharing(!sharing)}>
-            <UsersThree size={17} weight={sharing ? 'fill' : 'regular'} /> Shared
+            <UsersThree size={17} weight={sharing ? 'fill' : 'regular'} /> Split
           </Choice>
         )}
         <Choice on={noting} onClick={() => setNoting(!noting)}>
@@ -310,11 +295,11 @@ function AddTxnForm({ onClose }: { onClose: () => void }) {
         </div>
       </Fold>
 
-      {/* Always-visible action that reads back what will be saved */}
+      {/* Keep the primary action visible while editing */}
       <div className="sticky bottom-0 z-10 -mx-5 mt-auto bg-[linear-gradient(to_top,var(--surface)_72%,transparent)] px-5 pb-1 pt-5">
         <ErrorText error={save.error} />
         <Button type="submit" className="mt-2 w-full" disabled={!valid || save.isPending}>
-          {saveLabel}
+          {save.isPending ? 'Saving…' : 'Save'}
         </Button>
       </div>
     </form>
