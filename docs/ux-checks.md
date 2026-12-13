@@ -42,3 +42,12 @@ due and paying the bank. Hisaab only records payments.
   submit action reachable and Back restores the list position.
 - Simulate slow requests, offline saving and a failed response. Check inline feedback and retries.
 - Compare untouched rows with the baseline. Verify changed totals against the expected differences.
+
+## Overview regression checks
+
+- Load another page across a day boundary. Check totals before and after against all matches.
+- Follow a category from a selected day, month and budget. Compare personal shares. Go back.
+- Compare the first days of a month, leap day and the last day of a shorter month.
+- Check both debt directions, an unrelated equal payment, partial payment and reversed balance.
+- Preview a holdings replacement and cancel. Verify every holding is unchanged.
+- Check offline errors separately from empty results. Repeat on phone and desktop in both themes.
