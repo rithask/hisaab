@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CloudArrowUp, DownloadSimple } from '@phosphor-icons/react'
+import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { api, type BackupStatus, type MailImport } from '../../api'
 import { DatePicker } from '../../components/DatePicker'
@@ -33,12 +34,12 @@ function BackupsCard() {
           <IconBadge icon={CloudArrowUp} />
           <div className="min-w-0 flex-1">
             <p className="font-medium">Every night at 3:30 am</p>
-            <p className="ink-2 truncate text-small">{b?.lastOk ? `Last backup ${dateTime(b.lastOk)}` : 'No backup yet'} · keeps {b?.keep ?? 14}</p>
+            <p className="ink-2 text-small">{b?.lastOk ? `Last backup ${dateTime(b.lastOk)}` : 'No backup yet'} · keeps {b?.keep ?? 14}</p>
           </div>
           {failing ? <Badge tone="negative">failing</Badge> : b?.lastOk ? <Badge tone="positive">ok</Badge> : null}
         </div>
         {failing && <p className="mt-3 rounded-field bg-[color-mix(in_oklab,var(--negative)_10%,transparent)] px-3 py-2 text-small text-negative">{b!.lastError}</p>}
-        <ErrorText error={run.error} />
+        <ErrorText error={q.error ?? run.error} />
         <Button variant="secondary" size="sm" className="mt-3" disabled={run.isPending} onClick={() => run.mutate(undefined)}>
           {run.isPending ? 'Backing up…' : 'Back up now'}
         </Button>
@@ -46,7 +47,7 @@ function BackupsCard() {
           <ul className="mt-3 divide-y divide-line border-t border-line">
             {b!.backups.slice(0, 5).map((x) => (
               <li key={x.file}>
-                <a href={`/api/backups/${x.file}`} className="row -mx-2 flex items-center gap-2 rounded-lg px-2 py-2 text-small">
+                <a href={`/api/backups/${x.file}`} className="row -mx-2 flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-small">
                   <DownloadSimple size={16} className="ink-2" />
                   <span className="min-w-0 flex-1 truncate">{dateTime(x.createdAt)}</span>
                   <span className="ink-3 tabular">{fileSize(x.sizeBytes)}</span>
@@ -55,7 +56,12 @@ function BackupsCard() {
             ))}
           </ul>
         )}
-        <p className="ink-3 mt-3 text-caption">Each backup is one zip with the database and saved statements, plus restore steps inside. They're kept on the server at {b?.dir ?? 'the backups folder'}; copy them elsewhere too for safety.</p>
+        <p className="ink-2 mt-3 text-small">Keep a copy outside this server for safety.</p>
+        <details className="text-small">
+          <summary className="link cursor-pointer py-3">Backup details</summary>
+          <p>Each ZIP includes your database, statements and restore steps.</p>
+          {b?.dir && <p className="ink-2 break-all">Server folder · {b.dir}</p>}
+        </details>
       </Card>
     </Section>
   )
@@ -92,11 +98,19 @@ function ImportOlderMail({ configured }: { configured: boolean }) {
     if (finishedAt) qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'me' && q.queryKey[0] !== 'mail-import' })
   }, [finishedAt, qc])
 
+  if (!configured && !running) {
+    return (
+      <Section title="Import older emails">
+        <Link className="link inline-block py-3" to="/settings/mail">Set up email</Link>
+      </Section>
+    )
+  }
+
   const pct = s?.total ? (s.done / s.total) * 100 : 0
   return (
     <Section title="Import older emails">
       <Card className="space-y-4 p-5">
-        <p className="ink-2 text-label">Only mail that arrives after setup is read automatically. Pick a start date to pull in older alerts. Balances only count transactions after each account's “as of” date.</p>
+        <p className="ink-2 text-label">Only transactions after each account's starting date affect its balance.</p>
         <div>
           <p className="ink-2 mb-1.5 px-1 text-small font-medium">Since</p>
           <DatePicker label="Import emails since" value={running ? (s?.since ?? since) : since} max={ymd()} disabled={running} onChange={setSince} />
@@ -137,7 +151,7 @@ function ImportOlderMail({ configured }: { configured: boolean }) {
               : `${s.state === 'CANCELLED' ? 'Stopped' : 'Finished'} ${dateTime(s.finishedAt)}: ${count(s.added)} new of ${count(s.done)} emails since ${shortDate(s.since!)}${s.state === 'CANCELLED' ? ` (${count((s.total ?? 0) - s.done)} not looked at)` : ''}.`}
           </p>
         )}
-        <ErrorText error={start.error ?? cancel.error} />
+        <ErrorText error={start.error ?? cancel.error ?? status.error} />
 
         <div className="flex gap-2">
           <Button variant="secondary" disabled={!since || running || start.isPending || !configured} onClick={() => start.mutate(since)}>

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { IdentificationCard, SignOut } from '@phosphor-icons/react'
 import { api } from '../../api'
 import { TokenList } from '../../components/ApiTokens'
-import { Button, Card, Confirm, Section, IconBadge } from '../../components/ui'
+import { Button, Card, Confirm, ErrorText, Section, IconBadge } from '../../components/ui'
 import { dateTime } from '../../format'
 import { useMoneyMutation, useSignOut } from '../../hooks'
 
@@ -12,9 +12,12 @@ export function SecuritySection() {
     <>
       <PocketIdCard />
       <Section title="API tokens">
-        <p className="ink-2 mb-2 px-1 text-small">Apps and shortcuts that can use Hisaab. Each token does one job, within the limits you set.</p>
+        <p className="ink-2 mb-2 px-1 text-small">Each token grants one permission to an app or shortcut.</p>
         <TokenList />
-        <p className="ink-3 mt-2 px-1 text-caption leading-relaxed">Tokens are stored hashed and shown once. Repeated wrong tokens are locked out for 15 minutes, and every use is logged.</p>
+        <details className="ink-2 text-small">
+          <summary className="link cursor-pointer py-3">Token security</summary>
+          Tokens appear once and are stored as hashes. Every use is logged. Repeated failures trigger a 15-minute lockout.
+        </details>
       </Section>
       <Section title="This device">
         <button className="pressable surface flex h-12 w-full items-center justify-center gap-2 rounded-card text-body font-semibold text-negative" onClick={signOut}>
@@ -38,7 +41,7 @@ function PocketIdCard() {
         <IconBadge icon={IdentificationCard} />
         <div className="min-w-0 flex-1">
           <p className="font-medium">{link.data?.linked ? 'Linked' : 'Not linked yet'}</p>
-          <p className="ink-2 truncate text-small">
+          <p className="ink-2 break-words text-small">
             {link.data?.linked ? `${link.data.email ?? 'account'}${link.data.linkedAt ? ` · since ${dateTime(link.data.linkedAt)}` : ''}` : `You'll be asked to link it the first time you sign in with ${name}.`}
           </p>
         </div>
@@ -52,6 +55,7 @@ function PocketIdCard() {
           </Confirm>
         )}
       </Card>
+      <ErrorText error={link.error ?? unlink.error} />
     </Section>
   )
 }

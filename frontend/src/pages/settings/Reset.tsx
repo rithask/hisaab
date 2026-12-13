@@ -23,7 +23,7 @@ const RESET_PARTS: { key: ResetPart; label: string; detail: (p: ResetPreview) =>
         p.messages > 0 && plural(p.messages, 'saved message'),
       ]) || 'Nothing saved yet',
   },
-  { key: 'LEARNED', label: 'What the app learned', detail: (p) => (p.learned > 0 ? `${plural(p.learned, 'thing')} learned from your corrections: rules, payee names, SMS formats` : 'Nothing learned yet') },
+  { key: 'LEARNED', label: 'Learned rules', detail: (p) => (p.learned > 0 ? `${plural(p.learned, 'thing')} learned from your corrections: rules, payee names, SMS formats` : 'Nothing learned yet') },
   { key: 'CATEGORIES', label: 'Categories', detail: (p) => `${plural(p.categories, 'category', 'categories')} now; the built-in ones come back` },
   { key: 'SETTINGS', label: 'Settings', detail: (p) => (p.settings > 0 ? 'Feature switches, your name and Home options go back to the defaults' : 'Already at the defaults') },
   {
@@ -53,10 +53,7 @@ export function ResetCard() {
       <Card className="p-4">
         <div className="flex items-center gap-3">
           <IconBadge icon={ArrowCounterClockwise} />
-          <div className="min-w-0 flex-1">
-            <p className="font-medium">Start again</p>
-            <p className="ink-2 text-small">Clear your data, what the app learned, or your settings. You choose which.</p>
-          </div>
+          <p className="text-label">Choose which data, rules or settings to clear.</p>
         </div>
         {/* under the text, like Back up now, so the text keeps the full width */}
         <Button
@@ -68,7 +65,7 @@ export function ResetCard() {
             setOpen(true)
           }}
         >
-          Reset
+          Review reset
         </Button>
         {done && (
           <div className="mt-3">
