@@ -11,31 +11,9 @@ import { Card, cx, Delta, Empty, List, Page, PageHeader, Section, Segmented, Ske
 import { money, money0, ymd, zonedInstant } from '../format'
 import { BASE } from '../motion'
 
-type View = 'day' | 'week' | 'month'
-
-// ---- dates (calendar dates in the app's time zone, as yyyy-MM-dd strings) ----------------------------------------------------------
+import { activityLink, addDays, asDate, endOf, periodBounds, shift, startOf, type View } from '../period'
 
 const today = () => ymd()
-const asDate = (d: string) => new Date(d + 'T00:00:00Z')
-const fmt = (d: Date) => d.toISOString().slice(0, 10)
-const addDays = (d: string, n: number) => fmt(new Date(asDate(d).getTime() + n * 864e5))
-const startOf = (v: View, d: string) => {
-  if (v === 'day') return d
-  if (v === 'week') return addDays(d, -((asDate(d).getUTCDay() + 6) % 7)) // Monday
-  return d.slice(0, 8) + '01'
-}
-const endOf = (v: View, start: string) => {
-  if (v === 'day') return addDays(start, 1)
-  if (v === 'week') return addDays(start, 7)
-  const x = asDate(start)
-  return fmt(new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 1)))
-}
-const shift = (v: View, start: string, n: number) => {
-  if (v === 'day') return addDays(start, n)
-  if (v === 'week') return addDays(start, 7 * n)
-  const x = asDate(start)
-  return fmt(new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + n, 1)))
-}
 const instant = (d: string) => zonedInstant(d).toISOString()
 const short = (d: string, o: Intl.DateTimeFormatOptions) => asDate(d).toLocaleDateString('en-IN', { timeZone: 'UTC', ...o })
 const dayTitle = (d: string) => (d === today() ? 'Today' : d === addDays(today(), -1) ? 'Yesterday' : short(d, { weekday: 'short', day: 'numeric', month: 'short' }))
@@ -46,8 +24,6 @@ function periodLabel(v: View, start: string) {
   const sameMonth = start.slice(0, 7) === end.slice(0, 7)
   return `${short(start, sameMonth ? { day: 'numeric' } : { day: 'numeric', month: 'short' })} – ${short(end, { day: 'numeric', month: 'short' })}`
 }
-const prevWord: Record<View, string> = { day: 'the day before', week: 'last week', month: 'last month' }
-
 const report = (from: string, to: string) => api<Report>('/reports' + qs({ from: instant(from), to: instant(to) }))
 
 /**
@@ -73,20 +49,26 @@ export default function Reports() {
     setParams(p, { replace: true })
   }
 
-  const period = useQuery({ queryKey: ['reports', view, start], queryFn: () => report(start, end) })
-  const prevStart = shift(view, start, -1)
-  const previous = useQuery({ queryKey: ['reports', view, prevStart], queryFn: () => report(prevStart, start) })
+  const { until, previous: prevStart, previousEnd, comparable } = periodBounds(view, start, today())
+  const period = useQuery({ queryKey: ['reports', view, start, until], queryFn: () => report(start, until) })
+  const previous = useQuery({
+    queryKey: ['reports', view, prevStart, previousEnd],
+    queryFn: () => report(prevStart, previousEnd),
+    enabled: comparable && !selected,
+  })
   const months = useQuery({ queryKey: ['reports-monthly', start.slice(0, 7)], queryFn: () => api<{ month: string; expense: number; income: number }[]>('/reports/monthly' + qs({ until: start.slice(0, 7), months: 6 })), enabled: view === 'month' })
 
   // What the details below are about: the chosen day, or the whole period.
   const focusDay = view === 'day' ? start : selected
-  const dayReport = useQuery({ queryKey: ['reports', 'day', focusDay], queryFn: () => report(focusDay!, addDays(focusDay!, 1)), enabled: !!focusDay && view !== 'day' })
+  const dayReport = useQuery({ queryKey: ['reports', 'day', focusDay, focusDay && addDays(focusDay, 1)], queryFn: () => report(focusDay!, addDays(focusDay!, 1)), enabled: !!focusDay && view !== 'day' })
   const dayTxns = useQuery({
     queryKey: ['transactions', 'day', focusDay],
     queryFn: () => api<Paged<Txn>>('/transactions' + qs({ from: instant(focusDay!), to: instant(addDays(focusDay!, 1)), size: 200 })),
     enabled: !!focusDay,
   })
   const focus = view === 'day' ? period.data : focusDay ? dayReport.data : period.data
+  const activity = (direction: 'DEBIT' | 'CREDIT', category?: number | null, merchant?: string) =>
+    activityLink(focusDay ?? start, focusDay ? addDays(focusDay, 1) : until, direction, category, merchant)
   const canNext = end <= today()
 
   return (
@@ -140,7 +122,7 @@ export default function Reports() {
       </div>
       {(!focusDay || view === 'day') && previous.data && period.data && previous.data.expense > 0 && (
         <p className="ink-3 mt-1.5 px-1 text-caption">
-          Spending vs {prevWord[view]}: {money0(previous.data.expense)}
+          Compared with {periodLabel('day', prevStart)}{previousEnd !== addDays(prevStart, 1) && ' – ' + periodLabel('day', addDays(previousEnd, -1))} · {money0(previous.data.expense)}
         </p>
       )}
 
@@ -190,20 +172,20 @@ export default function Reports() {
           {focus && focus.expenseByCategory.length > 0 && (
             <Section title="Where money went">
               <Card className="p-3">
-                <CategoryList items={focus.expenseByCategory} kind="expense" limit={focusDay ? 5 : 8} onSelect={(c) => nav(c.categoryId ? `/transactions?categoryId=${c.categoryId}` : '/transactions?uncategorized=true&direction=DEBIT')} />
+                <CategoryList items={focus.expenseByCategory} kind="expense" limit={focusDay ? 5 : 8} onSelect={(c) => nav(activity('DEBIT', c.categoryId ?? null))} />
               </Card>
             </Section>
           )}
           {focus && focus.incomeByCategory.length > 0 && (
             <Section title="Where money came from">
               <Card className="p-3">
-                <CategoryList items={focus.incomeByCategory} kind="income" limit={5} onSelect={(c) => nav(c.categoryId ? `/transactions?categoryId=${c.categoryId}` : '/transactions?uncategorized=true&direction=CREDIT')} />
+                <CategoryList items={focus.incomeByCategory} kind="income" limit={5} onSelect={(c) => nav(activity('CREDIT', c.categoryId ?? null))} />
               </Card>
             </Section>
           )}
           {!focusDay && focus && focus.topMerchants.length > 0 && (
             <Section title="Top places">
-              <TopList items={focus.topMerchants} />
+              <TopList items={focus.topMerchants} link={name => activity('DEBIT', undefined, name)} />
             </Section>
           )}
           {focus && !focusDay && focus.expense === 0 && focus.income === 0 && (
@@ -252,12 +234,12 @@ function Stat({ label, value, sub, positive, signed }: { label: string; value?: 
   )
 }
 
-function TopList({ items }: { items: { name: string; total: number; count: number }[] }) {
+function TopList({ items, link }: { link: (name: string) => string; items: { name: string; total: number; count: number }[] }) {
   const max = Math.max(1, ...items.map((i) => i.total))
   return (
     <List>
       {items.map((m) => (
-        <div key={m.name} className="px-4 py-3">
+        <Link to={link(m.name)} key={m.name} className="row block px-4 py-3">
           <div className="flex items-baseline justify-between gap-2">
             <span className="truncate text-body">{m.name}</span>
             <span className="tabular shrink-0 text-body font-semibold">{money(m.total)}</span>
@@ -268,7 +250,7 @@ function TopList({ items }: { items: { name: string; total: number; count: numbe
             </span>
             <span className="ink-3 w-8 text-right text-micro">×{m.count}</span>
           </div>
-        </div>
+        </Link>
       ))}
     </List>
   )
