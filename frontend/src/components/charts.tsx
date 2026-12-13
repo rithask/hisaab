@@ -4,7 +4,7 @@ import type { CategoryTotal } from '../api'
 import { useExpansion } from '../hooks'
 import { categoryIcon } from '../icons'
 import { compact, formatDay, money, money0, ymd } from '../format'
-import { cx, IconBadge } from './ui'
+import { cx, IconBadge, TextButton } from './ui'
 
 /**
  * SVG presentation attributes (fill/stroke) can't use CSS variables, so resolve the theme tokens to real
@@ -62,7 +62,12 @@ export function InOutBars({ data, height = 170 }: { data: { label: string; incom
   const c = useChartColors()
   return (
     <div>
-      <Legend items={[{ label: 'Income', color: 'var(--c-income)' }, { label: 'Spending', color: 'var(--c-expense)' }]} />
+      <Legend
+        items={[
+          { label: 'Income', color: 'var(--c-income)' },
+          { label: 'Spending', color: 'var(--c-expense)' },
+        ]}
+      />
       <ResponsiveContainer width="100%" height={height}>
         <BarChart data={data} barGap={2} barCategoryGap="30%" margin={{ top: 12, right: 0, left: -14, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke={c.grid} />
@@ -81,17 +86,21 @@ export function InOutBars({ data, height = 170 }: { data: { label: string; incom
  * Ranked categories. Bar length carries magnitude in one hue; the category's own colour is only used
  * for its icon tile (identity), never to encode value.
  */
-export function CategoryList({ items, kind, limit = 5, onSelect }: { items: CategoryTotal[]; kind: 'expense' | 'income'; limit?: number; onSelect?: (c: CategoryTotal) => void }) {
+export function CategoryList({
+  items,
+  kind,
+  limit = 5,
+  onSelect,
+}: {
+  items: CategoryTotal[]
+  kind: 'expense' | 'income'
+  limit?: number
+  onSelect?: (c: CategoryTotal) => void
+}) {
   const [expanded, setExpanded] = useExpansion(kind + 'Categories')
   if (items.length === 0) return <p className="ink-3 py-6 text-center text-label">Nothing here yet.</p>
-  const shown = expanded ? items : items.slice(0, limit)
-  const rest = expanded ? [] : items.slice(limit)
-  // The folded "N more" row expands the list in place; it is not a category of its own.
-  const MORE = '__more__'
-  const rows = rest.length
-    ? [...shown, { categoryId: undefined, name: `${rest.length} more`, color: '#a1a1aa', total: rest.reduce((s, x) => s + x.total, 0), count: rest.reduce((s, x) => s + x.count, 0), key: MORE }]
-    : shown
-  const max = Math.max(...rows.map((r) => r.total))
+  const rows = expanded ? items : items.slice(0, limit)
+  const max = Math.max(1, ...items.map((item) => item.total))
   const sum = items.reduce((s, x) => s + x.total, 0)
   return (
     <div className="space-y-1">
@@ -102,7 +111,7 @@ export function CategoryList({ items, kind, limit = 5, onSelect }: { items: Cate
             key={r.name}
             className="row flex w-full items-center gap-3 rounded-box p-1.5 text-left"
             title={`${r.name}: ${money(r.total)} · ${r.count} transaction${r.count === 1 ? '' : 's'}`}
-            onClick={() => ('key' in r && r.key === MORE ? setExpanded(true) : onSelect?.(r))}
+            onClick={() => onSelect?.(r)}
           >
             <IconBadge icon={Icon} color={r.color} />
             <span className="min-w-0 flex-1">
@@ -117,12 +126,17 @@ export function CategoryList({ items, kind, limit = 5, onSelect }: { items: Cate
                     style={{ width: `${(r.total / max) * 100}%`, background: kind === 'expense' ? 'var(--bar)' : 'var(--positive)' }}
                   />
                 </span>
-                <span className="tabular ink-3 w-8 text-right text-micro font-medium">{Math.round((r.total / sum) * 100)}%</span>
+                <span className="tabular ink-3 w-8 text-right text-micro font-medium">{sum ? Math.round((r.total / sum) * 100) : 0}%</span>
               </span>
             </span>
           </button>
         )
       })}
+      {rows.length < items.length && (
+        <TextButton className="min-h-11 w-full" onClick={() => setExpanded(true)}>
+          See all categories
+        </TextButton>
+      )}
     </div>
   )
 }
@@ -131,7 +145,17 @@ export function CategoryList({ items, kind, limit = 5, onSelect }: { items: Cate
  * Calendar heatmap of daily spending for one month (sequential single-hue ramp).
  * Pass `selected`/`onSelect` to let the page react to the chosen day; otherwise it just shows the day's total.
  */
-export function SpendCalendar({ month, daily, selected, onSelect }: { month: string; daily: { day: string; expense: number }[]; selected?: string | null; onSelect?: (day: string | null) => void }) {
+export function SpendCalendar({
+  month,
+  daily,
+  selected,
+  onSelect,
+}: {
+  month: string
+  daily: { day: string; expense: number }[]
+  selected?: string | null
+  onSelect?: (day: string | null) => void
+}) {
   const [own, setOwn] = useState<string | null>(null)
   const picked = onSelect ? (selected ?? null) : own
   const pick = (d: string | null) => (onSelect ? onSelect(d) : setOwn(d))
@@ -190,8 +214,7 @@ export function SpendCalendar({ month, daily, selected, onSelect }: { month: str
         <span className="ink-2 min-h-4">
           {picked ? (
             <>
-              {formatDay(picked, { weekday: 'short', day: 'numeric', month: 'short' })} ·{' '}
-              <b className="tabular text-ink">{money(pickedVal!)}</b>
+              {formatDay(picked, { weekday: 'short', day: 'numeric', month: 'short' })} · <b className="tabular text-ink">{money(pickedVal!)}</b>
             </>
           ) : onSelect ? (
             'Tap a day to see its transactions'
@@ -215,7 +238,17 @@ export function SpendCalendar({ month, daily, selected, onSelect }: { month: str
  * Tappable spending bars: one per day of a week, or one per month. A single series, so no legend; the value of
  * the chosen bar is written under the chart. Choosing a bar dims the others; choosing it again clears it.
  */
-export function PeriodBars({ items, selected, onSelect, highlightLast }: { items: { key: string; label: string; sub?: string; value: number; disabled?: boolean }[]; selected?: string | null; onSelect: (key: string | null) => void; highlightLast?: boolean }) {
+export function PeriodBars({
+  items,
+  selected,
+  onSelect,
+  highlightLast,
+}: {
+  items: { key: string; label: string; sub?: string; value: number; disabled?: boolean }[]
+  selected?: string | null
+  onSelect: (key: string | null) => void
+  highlightLast?: boolean
+}) {
   const max = Math.max(1, ...items.map((i) => i.value))
   return (
     <div className="flex h-40 items-end gap-2">
@@ -231,11 +264,19 @@ export function PeriodBars({ items, selected, onSelect, highlightLast }: { items
             onClick={() => onSelect(selected === it.key ? null : it.key)}
             className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5 rounded-lg pressable disabled:opacity-35"
           >
-            <span className={cx('tabular truncate text-micro font-medium transition-opacity duration-quick', on ? 'text-ink' : 'ink-3', dim && 'opacity-40')}>{it.value > 0 && (items.length <= 7 || on) ? compact(it.value) : ''}</span>
+            <span className={cx('tabular truncate text-micro font-medium transition-opacity duration-quick', on ? 'text-ink' : 'ink-3', dim && 'opacity-40')}>
+              {it.value > 0 && (items.length <= 7 || on) ? compact(it.value) : ''}
+            </span>
             <span className="flex w-full flex-1 items-end">
               <span
-                className={cx('block w-full rounded-t-[4px] rounded-b-[2px] transition-[height,opacity] duration-base ease-standard', dim ? 'opacity-30 group-hover:opacity-60' : on ? 'opacity-100' : 'opacity-70 group-hover:opacity-100')}
-                style={{ height: `${Math.max(it.value > 0 ? 4 : 2, (it.value / max) * 100)}%`, background: it.value > 0 ? 'var(--c-expense)' : 'var(--line-strong)' }}
+                className={cx(
+                  'block w-full rounded-t-[4px] rounded-b-[2px] transition-[height,opacity] duration-base ease-standard',
+                  dim ? 'opacity-30 group-hover:opacity-60' : on ? 'opacity-100' : 'opacity-70 group-hover:opacity-100',
+                )}
+                style={{
+                  height: `${Math.max(it.value > 0 ? 4 : 2, (it.value / max) * 100)}%`,
+                  background: it.value > 0 ? 'var(--c-expense)' : 'var(--line-strong)',
+                }}
               />
             </span>
             <span className={cx('text-micro font-medium', selected === it.key ? 'text-ink' : 'ink-2')}>{it.label}</span>
@@ -257,7 +298,12 @@ export function AllocationBar({ parts }: { parts: { label: string; value: number
         {parts
           .filter((p) => p.value > 0)
           .map((p) => (
-            <span key={p.label} title={`${p.label}: ${money0(p.value)}`} className="h-full transition-[flex-grow] duration-base" style={{ flexGrow: p.value, background: p.color }} />
+            <span
+              key={p.label}
+              title={`${p.label}: ${money0(p.value)}`}
+              className="h-full transition-[flex-grow] duration-base"
+              style={{ flexGrow: p.value, background: p.color }}
+            />
           ))}
       </div>
       <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-caption">
@@ -293,11 +339,21 @@ export function DailyBars({ data, name }: { data: { label: string; value: number
  * Net worth over time: one series, so no legend. Real snapshots are a solid line; days rebuilt from transactions
  * (investments estimated) are dashed. Hover/tap shows the day's breakdown.
  */
-export function NetWorthChart({ points, height = 200 }: { points: { day: string; netWorth: number; cash: number; cardDues: number; investments: number; estimated: boolean }[]; height?: number }) {
+export function NetWorthChart({
+  points,
+  height = 200,
+}: {
+  points: { day: string; netWorth: number; cash: number; cardDues: number; investments: number; estimated: boolean }[]
+  height?: number
+}) {
   const c = useChartColors()
   // Two overlapping series so the estimated stretch can be dashed; the boundary point belongs to both.
   const lastEstimated = points.reduce((idx, p, i) => (p.estimated ? i : idx), -1)
-  const data = points.map((p, i) => ({ ...p, real: i >= lastEstimated ? p.netWorth : null, est: i <= lastEstimated + 1 && lastEstimated >= 0 ? p.netWorth : null }))
+  const data = points.map((p, i) => ({
+    ...p,
+    real: i >= lastEstimated ? p.netWorth : null,
+    est: i <= lastEstimated + 1 && lastEstimated >= 0 ? p.netWorth : null,
+  }))
   const label = (d: string) => formatDay(d, { day: 'numeric', month: 'short' })
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -320,14 +376,38 @@ export function NetWorthChart({ points, height = 200 }: { points: { day: string;
               <div className="glass rounded-box px-3 py-2 text-caption shadow-[var(--shadow-float)]">
                 <p className="font-semibold">{formatDay(p.day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</p>
                 <p className="tabular mt-1 text-label font-semibold">{money0(p.netWorth)}</p>
-                <p className="ink-2 tabular">Cash {money0(p.cash)} · Cards −{money0(p.cardDues)} · Investments {money0(p.investments)}</p>
+                <p className="ink-2 tabular">
+                  Cash {money0(p.cash)} · Cards −{money0(p.cardDues)} · Investments {money0(p.investments)}
+                </p>
                 {p.estimated && <p className="ink-3 mt-1">Investments estimated for this day</p>}
               </div>
             )
           }}
         />
-        <Area type="monotone" dataKey="est" stroke={c.ink} strokeOpacity={0.45} strokeWidth={2} strokeDasharray="4 4" fill="url(#nwFill)" connectNulls={false} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: c.surface }} isAnimationActive={false} />
-        <Area type="monotone" dataKey="real" stroke={c.ink} strokeWidth={2} fill="url(#nwFill)" connectNulls={false} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: c.surface }} {...ANIM} />
+        <Area
+          type="monotone"
+          dataKey="est"
+          stroke={c.ink}
+          strokeOpacity={0.45}
+          strokeWidth={2}
+          strokeDasharray="4 4"
+          fill="url(#nwFill)"
+          connectNulls={false}
+          dot={false}
+          activeDot={{ r: 4, strokeWidth: 2, stroke: c.surface }}
+          isAnimationActive={false}
+        />
+        <Area
+          type="monotone"
+          dataKey="real"
+          stroke={c.ink}
+          strokeWidth={2}
+          fill="url(#nwFill)"
+          connectNulls={false}
+          dot={false}
+          activeDot={{ r: 4, strokeWidth: 2, stroke: c.surface }}
+          {...ANIM}
+        />
       </AreaChart>
     </ResponsiveContainer>
   )

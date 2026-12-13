@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- See daily spending and top places in Insights, open income from Received and read yearly highlights directly.
 - Open archived accounts, settled splits, guides and bill details in named views. See who owes whom directly in small split lists.
 - Give All, Stocks and Funds equal space. Add investments from the header and refresh prices beside the portfolio value.
 - Add transactions from Home and Activity headers. Keep filters clear of search and show amount and sorting directly.
