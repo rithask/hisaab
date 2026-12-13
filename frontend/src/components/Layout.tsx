@@ -19,17 +19,17 @@ const main: Item[] = [
 
 /**
  * The rest, in the sidebar on wide screens and under the More tab on phones. Kept short on purpose: the other
- * pages are reached from where they belong (unusual payments from To check, net worth from Home's number,
+ * pages are reached from where they belong (unusual payments from To review, net worth from Home's number,
  * categories and messages from Settings). Optional features hide when switched off.
  */
-export const secondary: (Item & { hint: string })[] = [
-  { to: '/invest', label: 'Investments', hint: 'Stocks and funds, value and returns', icon: ChartLineUp, match: (p) => p.startsWith('/invest') },
-  { to: '/accounts', label: 'Accounts & cards', hint: 'Balances, limits, due dates', icon: Bank, match: (p) => p.startsWith('/accounts') },
-  { to: '/reports', label: 'Insights', hint: 'Where money goes and comes from', icon: ChartBar, match: (p) => p.startsWith('/reports') },
-  { to: '/repeating', label: 'Repeating', hint: 'Bills and subscriptions', icon: Repeat, match: (p) => ['/repeating', '/bills', '/subscriptions'].some((x) => p.startsWith(x)) },
-  { to: '/budgets', label: 'Budgets', hint: 'Monthly limits per category', icon: Target, match: (p) => p.startsWith('/budgets'), feature: 'budgets' },
-  { to: '/statements', label: 'Statements', hint: 'Import a statement PDF, saved ones', icon: FileText, match: (p) => p.startsWith('/statements') || p.startsWith('/import') },
-  { to: '/settings', label: 'Settings', hint: 'Mail, categories, backups', icon: GearSix, match: (p) => ['/settings', '/categories', '/inbox'].some((x) => p.startsWith(x)) },
+export const secondary: (Item & { group: string })[] = [
+  { group: 'Money', to: '/accounts', label: 'Accounts & cards', icon: Bank, match: (p) => p.startsWith('/accounts') },
+  { group: 'Money', to: '/invest', label: 'Investments', icon: ChartLineUp, match: (p) => p.startsWith('/invest') },
+  { group: 'Money', to: '/budgets', label: 'Budgets', icon: Target, match: (p) => p.startsWith('/budgets'), feature: 'budgets' },
+  { group: 'Activity', to: '/reports', label: 'Insights', icon: ChartBar, match: (p) => p.startsWith('/reports') },
+  { group: 'Activity', to: '/repeating', label: 'Bills & subscriptions', icon: Repeat, match: (p) => ['/repeating', '/bills', '/subscriptions'].some((x) => p.startsWith(x)) },
+  { group: 'Activity', to: '/statements', label: 'Statements', icon: FileText, match: (p) => p.startsWith('/statements') || p.startsWith('/import') },
+  { group: 'App', to: '/settings', label: 'Settings', icon: GearSix, match: (p) => ['/settings', '/categories', '/inbox'].some((x) => p.startsWith(x)) },
 ]
 
 /** The last tab on phones: the More page, and every page listed on it. */

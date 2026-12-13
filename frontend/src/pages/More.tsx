@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import { CaretRight, SignOut } from '@phosphor-icons/react'
-import { Link } from 'react-router-dom'
+import { SignOut } from '@phosphor-icons/react'
+import { NavigationGroup } from '../components/NavigationGroup'
 import { api, type Settings as S } from '../api'
 import { secondary, shown } from '../components/Layout'
 import { useSignOut } from '../hooks'
-import { Avatar, Badge, List, PageHeader, Page, Rise, IconBadge } from '../components/ui'
+import { Avatar, Badge, PageHeader, Page } from '../components/ui'
 
 export default function More() {
   const signOut = useSignOut()
   const s = useQuery({ queryKey: ['settings'], queryFn: () => api<S>('/settings') })
+  const destinations = secondary.filter((item) => s.data && shown(item, s.data.features))
   return (
     <Page>
       <PageHeader title="More" />
@@ -19,20 +20,9 @@ export default function More() {
           <div className="mt-1">{s.data?.mail.configured ? <Badge tone="positive">Mailbox connected</Badge> : <Badge tone="attention">Mailbox not connected</Badge>}</div>
         </div>
       </div>
-      <Rise className="mt-5">
-        <List>
-          {secondary.filter((i) => shown(i, s.data?.features)).map(({ to, icon: Icon, label, hint }) => (
-            <Link key={to} to={to} className="flex items-center gap-3.5 px-4 py-3.5 row">
-              <IconBadge icon={Icon} />
-              <span className="min-w-0 flex-1">
-                <span className="block text-body font-medium">{label}</span>
-                <span className="ink-2 block truncate text-caption">{hint}</span>
-              </span>
-              <CaretRight size={16} className="ink-3" />
-            </Link>
-          ))}
-        </List>
-      </Rise>
+      {['Money', 'Activity', 'App'].map((group) => (
+        <NavigationGroup key={group} title={group} items={destinations.filter((item) => item.group === group)} />
+      ))}
       <button
         className="pressable surface mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-card text-body font-semibold text-negative"
         onClick={signOut}

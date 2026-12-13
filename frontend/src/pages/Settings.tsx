@@ -1,9 +1,10 @@
+import { NavigationGroup } from '../components/NavigationGroup'
 import { useQuery } from '@tanstack/react-query'
-import { CaretRight, Database, Envelope, GraduationCap, LockSimple, SlidersHorizontal, Tag, ToggleRight, Tray, type Icon as PhIcon } from '@phosphor-icons/react'
+import { Database, Envelope, GraduationCap, LockSimple, SlidersHorizontal, Tag, ToggleRight, Tray, type Icon as PhIcon } from '@phosphor-icons/react'
 import { type ReactNode } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 import { api, type BackupStatus } from '../api'
-import { Badge, cx, List, PageHeader, Page, IconBadge, MORE } from '../components/ui'
+import { Badge, cx, PageHeader, Page, MORE } from '../components/ui'
 import { useSettings } from '../hooks'
 import { GeneralSection } from './settings/General'
 import { FeaturesCard } from './settings/Features'
@@ -14,19 +15,19 @@ import { DataSection, backupFailing } from './settings/Data'
 
 type SectionKey = 'general' | 'features' | 'mail' | 'teaching' | 'security' | 'data'
 
-const SECTIONS: { key: SectionKey; label: string; icon: PhIcon; hint: string }[] = [
-  { key: 'general', label: 'General', icon: SlidersHorizontal, hint: 'Your name, Home, install the app' },
-  { key: 'features', label: 'Features', icon: ToggleRight, hint: 'Turn optional parts of the app on or off' },
-  { key: 'mail', label: 'Mail & SMS', icon: Envelope, hint: 'Alerts mailbox, forwarding bank SMS' },
-  { key: 'teaching', label: 'What it learned', icon: GraduationCap, hint: 'From your corrections: wordings, payee names' },
-  { key: 'security', label: 'Security', icon: LockSimple, hint: 'Sign-in, API tokens, signing out' },
-  { key: 'data', label: 'Import & backups', icon: Database, hint: 'Older emails, nightly backups, reset' },
+const SECTIONS: { key: SectionKey; group: string; label: string; icon: PhIcon }[] = [
+  { key: 'general', group: 'App', label: 'General', icon: SlidersHorizontal },
+  { key: 'features', group: 'App', label: 'Features', icon: ToggleRight },
+  { key: 'mail', group: 'Automation', label: 'Mail & SMS', icon: Envelope },
+  { key: 'teaching', group: 'Automation', label: 'Learned rules', icon: GraduationCap },
+  { key: 'security', group: 'Data & security', label: 'Security', icon: LockSimple },
+  { key: 'data', group: 'Data & security', label: 'Import & backups', icon: Database },
 ]
 
-/** Pages of their own that belong with the settings, listed after the sections. */
-const PAGES: { to: string; label: string; icon: PhIcon; hint: string }[] = [
-  { to: '/categories', label: 'Categories & rules', icon: Tag, hint: 'Your categories and auto-filing' },
-  { to: '/inbox', label: 'Messages', icon: Tray, hint: 'Bank emails and SMS, paste one' },
+/** Pages of their own that belong with the settings, listed with automation. */
+const PAGES: { to: string; label: string; icon: PhIcon }[] = [
+  { to: '/categories', label: 'Categories & rules', icon: Tag },
+  { to: '/inbox', label: 'Messages', icon: Tray },
 ]
 
 /**
@@ -70,30 +71,17 @@ function SectionMenu({ active }: { active: SectionKey }) {
     mail: s.data && !s.data.mail.configured ? <Badge tone="attention">not set up</Badge> : null,
     data: b && backupFailing(b) ? <Badge tone="negative">failing</Badge> : null,
   }
+  const sections = SECTIONS.map(({ key, label, icon, group }) => ({
+    to: `/settings/${key}`, group, label, icon, status: badge[key],
+  }))
+  const inGroup = (group: string) => sections.filter((item) => item.group === group)
+  const currentPath = `/settings/${active}`
   return (
-    <List>
-      {SECTIONS.map(({ key, icon: Icon, label, hint }) => (
-        <Link key={key} to={`/settings/${key}`} aria-current={key === active ? 'page' : undefined} className="row flex items-center gap-3.5 px-4 py-3.5 lg:aria-[current=page]:bg-surface-2">
-          <IconBadge icon={Icon} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-body font-medium">{label}</span>
-            <span className="ink-2 block truncate text-caption">{hint}</span>
-          </span>
-          {badge[key]}
-          <CaretRight size={16} className="ink-3 shrink-0" />
-        </Link>
-      ))}
-      {PAGES.map(({ to, icon: Icon, label, hint }) => (
-        <Link key={to} to={to} className="row flex items-center gap-3.5 px-4 py-3.5">
-          <IconBadge icon={Icon} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-body font-medium">{label}</span>
-            <span className="ink-2 block truncate text-caption">{hint}</span>
-          </span>
-          <CaretRight size={16} className="ink-3 shrink-0" />
-        </Link>
-      ))}
-    </List>
+    <>
+      <NavigationGroup title="App" items={inGroup('App')} active={currentPath} />
+      <NavigationGroup title="Automation" items={[...inGroup('Automation'), ...PAGES]} active={currentPath} />
+      <NavigationGroup title="Data & security" items={inGroup('Data & security')} active={currentPath} />
+    </>
   )
 }
 

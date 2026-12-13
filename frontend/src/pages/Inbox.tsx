@@ -173,7 +173,7 @@ export function EmailView({ id, onDone }: { id: number; onDone: () => void }) {
               ? ` Filed under ${taught.category}; messages worded like this will be too.`
               : ` Filed under ${taught.category}.`
             : ''}
-          {taught.pausedFormat ? ' The wording that misread it was corrected too often, so it\'s paused (Settings → What it learned).' : ''}
+          {taught.pausedFormat ? ' The wording that misread it was corrected too often, so it\'s paused (Settings → Learned rules).' : ''}
           {taught.alsoFixed > 0 ? ` ${taught.alsoFixed} other waiting message${taught.alsoFixed > 1 ? 's were' : ' was'} recorded too.` : ''}
         </Notice>
       )}

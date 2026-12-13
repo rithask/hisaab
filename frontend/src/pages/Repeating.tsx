@@ -10,7 +10,7 @@ import { SubscriptionsPart } from './Subscriptions'
 export default function Repeating() {
   return (
     <Page>
-      <PageHeader back={MORE} title="Repeating" subtitle="Bills and subscriptions, learned from payments that repeat" />
+      <PageHeader back={MORE} title="Bills &amp; subscriptions" />
       <BillsPart />
       <div className="mt-8">
         <h2 className="mb-3 px-1 text-subheading font-bold tracking-tight">Subscriptions</h2>

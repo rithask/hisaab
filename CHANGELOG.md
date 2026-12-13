@@ -9,6 +9,9 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+### Changed
+- Group More and Settings destinations and keep status badges.
+
 ## [0.20.0] - 2026-12-13
 
 **Upgrade:** Take a backup before upgrading. This release adds database columns for net worth and card bills (V16–V18). To roll back, restore the pre-upgrade backup before starting the previous image.
