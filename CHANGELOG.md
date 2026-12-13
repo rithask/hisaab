@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Backups stop stalled database dumps and check the archive before rotating older copies.
 - Offline edits fail immediately instead of waiting to save on reconnect. Sign-out locks the app while the server is unreachable.
 - Credit cards separate the statement due from total outstanding. Check the bill, confirm the amount or record a payment from another account.
 - Net worth includes money you owe people. Today’s chart uses live totals and marks earlier reconstructed figures as estimates.

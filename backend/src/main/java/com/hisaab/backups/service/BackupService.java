@@ -23,6 +23,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.zip.ZipInputStream;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -89,7 +91,9 @@ public class BackupService {
                 zip.write(restoreNote().getBytes(StandardCharsets.UTF_8));
                 zip.closeEntry();
             }
+            verify(tmp);
             Path target = dir.resolve(name);
+            if (Files.exists(target)) throw new IOException("A backup already exists for this second. Try again.");
             Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE);
             settings.set("backup.lastOk", Instant.now().toString());
             settings.set("backup.lastError", "");
@@ -121,28 +125,57 @@ public class BackupService {
         } catch (IOException e) {
             throw new IOException("Couldn't run pg_dump (" + pgDump + "): " + e.getMessage());
         }
+        copyDump(p, out, TimeUnit.MINUTES.toMillis(10));
+    }
+
+    static void copyDump(Process p, OutputStream out, long timeoutMillis) throws IOException {
+        // pg_dump can stall before closing stdout. Start the deadline before reading a single byte.
+        AtomicBoolean timedOut = new AtomicBoolean();
+        Thread watchdog = Thread.ofVirtual().start(() -> {
+            try {
+                if (!p.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)) {
+                    timedOut.set(true);
+                    p.destroyForcibly().waitFor();
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
         ByteArrayOutputStream err = new ByteArrayOutputStream();
         Thread drain = Thread.ofVirtual().start(() -> {
             try (InputStream es = p.getErrorStream()) {
                 es.transferTo(err);
-            } catch (IOException ignored) {
-                // nothing to report
+            } catch (IOException e) {
+                log.debug("Error stream closed while stopping pg_dump", e);
             }
         });
         try (InputStream in = p.getInputStream()) {
-            in.transferTo(out);
-        }
-        try {
-            if (!p.waitFor(10, TimeUnit.MINUTES)) {
-                p.destroyForcibly();
-                throw new IOException("pg_dump took longer than 10 minutes");
-            }
+            long bytes = in.transferTo(out);
+            watchdog.join();
             drain.join();
+            if (timedOut.get()) throw new IOException("pg_dump timed out");
+            if (p.exitValue() != 0) throw new IOException("pg_dump failed: " + err.toString(StandardCharsets.UTF_8).trim());
+            if (bytes == 0) throw new IOException("pg_dump returned an empty database backup");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IOException("Backup interrupted");
+            throw new IOException("Backup interrupted", e);
+        } finally {
+            if (p.isAlive()) p.destroyForcibly();
+            watchdog.interrupt();
         }
-        if (p.exitValue() != 0) throw new IOException("pg_dump failed: " + err.toString(StandardCharsets.UTF_8).trim());
+    }
+
+    /** Read every entry to verify its checksum before replacing or rotating any backups. */
+    static void verify(Path file) throws IOException {
+        boolean database = false, instructions = false;
+        try (var zip = new ZipInputStream(new BufferedInputStream(Files.newInputStream(file)))) {
+            for (ZipEntry entry; (entry = zip.getNextEntry()) != null;) {
+                long size = zip.transferTo(OutputStream.nullOutputStream());
+                if (entry.getName().equals("database.sql")) database = size > 0;
+                if (entry.getName().equals("RESTORE.txt")) instructions = size > 0;
+            }
+        }
+        if (!database || !instructions) throw new IOException("Backup is incomplete");
     }
 
     private static void addFiles(ZipOutputStream zip, Path root, String prefix) throws IOException {
