@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { Target } from '@phosphor-icons/react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { activityLink, endOf } from '../period'
 import { useState } from 'react'
 import { api, type Budget } from '../api'
-import { Button, Card, Empty, FeatureGate, Input, List, Page, PageHeader, PageSkeleton, Section, Sheet, IconBadge, MORE } from '../components/ui'
-import { money, money0 } from '../format'
+import { Button, Card, Confirm, ErrorText, QueryError, Meter, Empty, FeatureGate, Input, List, Page, PageHeader, PageSkeleton, Section, Sheet, IconBadge, MORE } from '../components/ui'
+import { money, money0, monthKey } from '../format'
 import { categoryIcon } from '../icons'
 import { useCategories, useFeature, useMoneyMutation } from '../hooks'
 
@@ -14,7 +16,12 @@ export default function Budgets() {
   const on = useFeature('budgets')
   const q = useQuery({ queryKey: ['budgets'], queryFn: () => api<Budget[]>('/budgets'), enabled: on === true })
   const [editing, setEditing] = useState<{ categoryId?: number; limit?: number } | null>(null)
-  const list = q.data ?? []
+  const [params, setParams] = useSearchParams()
+  const month = monthKey() + '-01'
+  const priority = { OVER: 0, WARN: 1, OK: 2 }
+  const list = [...(q.data ?? [])].sort((a, b) => priority[a.status] - priority[b.status] || b.pct - a.pct)
+  const selected = list.find(budget => String(budget.categoryId) === params.get('category'))
+  const close = () => setParams({}, { replace: true })
   const limit = list.reduce((s, b) => s + b.limit, 0)
   const spent = list.reduce((s, b) => s + b.spent, 0)
 
@@ -22,7 +29,7 @@ export default function Budgets() {
     <FeatureGate on={on} name="Budgets">
       <Page>
         <PageHeader back={MORE} title="Budgets" subtitle="This month" action={<Button size="sm" onClick={() => setEditing({})}>Add</Button>} />
-        {!q.data ? (
+        {q.error ? <QueryError error={q.error} retry={() => q.refetch()} /> : !q.data ? (
           <PageSkeleton />
         ) : list.length === 0 ? (
           <Empty icon={Target} title="No budgets yet" action={<Button onClick={() => setEditing({})}>Set a budget</Button>}>
@@ -31,25 +38,37 @@ export default function Budgets() {
         ) : (
           <>
             <Card>
-              <p className="ink-2 text-small">Spent of all budgets</p>
+              <p className="ink-2 text-small">Budgeted categories</p>
               <p className="display mt-0.5 text-heading">
                 {money0(spent)} <span className="ink-3 text-title font-medium">of {money0(limit)}</span>
               </p>
+              {limit > 0 && <Meter pct={100 * spent / limit} className="mt-3" />}
+              <p className="mt-2 text-label">{money(Math.abs(limit - spent))} {spent > limit ? 'over budget' : 'remaining'}</p>
             </Card>
             <Section title="Categories">
               <List>
                 {list.map((b) => (
-                  <button key={b.categoryId} onClick={() => setEditing({ categoryId: b.categoryId, limit: b.limit })} className="row block w-full px-4 py-3 text-left">
+                  <button key={b.categoryId} onClick={() => setParams({ category: String(b.categoryId) }, { replace: true })} className="row block w-full px-4 py-3 text-left">
                     <BudgetLine b={b} />
                   </button>
                 ))}
               </List>
-              <p className="ink-3 mt-2 px-1 text-small">Tap one to change or remove it. Only your share of split bills counts, and money moved between your own accounts never does.</p>
             </Section>
           </>
         )}
+        <Sheet view half open={!!selected && !editing} onClose={close} title={selected?.name ?? 'Budget'}>
+          {selected && (
+            <div className="space-y-4">
+              <BudgetLine b={selected} />
+              <Link className="link tap block text-accent" to={activityLink(month, endOf('month', month), 'DEBIT', selected.categoryId)}>
+                View transactions ›
+              </Link>
+              <Button className="w-full" onClick={() => setEditing(selected)}>Edit budget</Button>
+            </div>
+          )}
+        </Sheet>
         <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing?.categoryId ? 'Edit budget' : 'New budget'}>
-          {editing && <BudgetForm initial={editing} taken={list.map((b) => b.categoryId)} onDone={() => setEditing(null)} />}
+          {editing && <BudgetForm initial={editing} taken={list.map((b) => b.categoryId)} onDone={() => { setEditing(null); close() }} />}
         </Sheet>
       </Page>
     </FeatureGate>
@@ -103,14 +122,15 @@ function BudgetForm({ initial, taken, onDone }: { initial: { categoryId?: number
           ))}
         </div>
       )}
-      <Input inputMode="decimal" placeholder="Monthly limit (₹)" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^\d.]/g, ''))} autoFocus />
-      <Button className="w-full" disabled={!categoryId || !Number(limit) || save.isPending} onClick={() => save.mutate(undefined)}>
-        Save {Number(limit) ? money(Number(limit)) + ' a month' : ''}
+      <Input inputMode="decimal" aria-label="Monthly limit (₹)" placeholder="Monthly limit (₹)" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^\d.]/g, ''))} autoFocus />
+      <Button className="w-full" disabled={!categoryId || !(Number(limit) > 0) || remove.isPending || save.isPending} onClick={() => save.mutate(undefined)}>
+        Save budget
       </Button>
+      <ErrorText error={save.error ?? remove.error} />
       {initial.categoryId && (
-        <Button variant="danger" className="w-full" onClick={() => remove.mutate(undefined)}>
-          Remove budget
-        </Button>
+        <Confirm ask="Remove this budget? Transactions will stay." yes="Remove" busy={remove.isPending} onYes={() => remove.mutate(undefined)}>
+          {ask => <Button variant="danger" className="w-full" disabled={save.isPending} onClick={ask}>Remove budget</Button>}
+        </Confirm>
       )}
     </div>
   )
