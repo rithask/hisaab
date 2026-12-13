@@ -1,5 +1,6 @@
+import { AddTransactionButton } from '../components/Layout'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { MagnifyingGlass, Receipt, Sliders, X } from '@phosphor-icons/react'
+import { Receipt, Sliders, X } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, qs, type ActivityPage, type Txn } from '../api'
@@ -8,7 +9,7 @@ import { TxnDetail } from '../components/TxnDetail'
 import { ActivityFilters, byText } from '../components/ActivityFilters'
 import { DetailPanel } from '../components/DetailPanel'
 import { accountOptions } from '../components/options'
-import { Button, QueryError, Chip, cx, Dropdown, Empty, List, Sheet, Skeleton, Page, Rise } from '../components/ui'
+import { Button, QueryError, Chip, SearchField, Dropdown, Empty, List, Sheet, Skeleton, Page, Rise } from '../components/ui'
 import { dateLabel, dayKey, money, zonedInstant } from '../format'
 import { useAccounts, useCategories } from '../hooks'
 import { activityRanges, addDays } from '../period'
@@ -91,6 +92,8 @@ export default function Transactions() {
   }, [list.data, filters.sort, summary])
 
   const account = accounts.data?.find((a) => String(a.id) === filters.accountId)
+  const date = active.find((filter) => filter.keys.includes('from'))
+  const additional = active.filter((filter) => !['from', 'accountId', 'includeTransfers'].includes(filter.keys[0]))
   const total = list.data?.pages[0].total
 
   return (
@@ -98,7 +101,10 @@ export default function Transactions() {
       <div className="group grid grid-cols-1 gap-x-6 xl:has-[[data-detail]]:grid-cols-2">
         <div className="min-w-0">
           <Rise className="mb-3 pt-2">
-            <h1 className="text-heading font-bold leading-tight tracking-[-0.02em]">{account ? account.name : 'Activity'}</h1>
+            <div className="flex items-center justify-between gap-2">
+              <h1 className="min-w-0 break-words text-heading font-bold leading-tight tracking-[-0.02em]">{account ? account.name : 'Activity'}</h1>
+              <AddTransactionButton />
+            </div>
             {total != null && (
               <p className="ink-2 mt-1.5 text-label">
                 {total} transaction{total === 1 ? '' : 's'}
@@ -119,76 +125,63 @@ export default function Transactions() {
           </Rise>
 
           {/* Sticky search + filters */}
-          <div className="sticky top-0 z-30 -mx-4 px-4 pb-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 pt-[max(env(safe-area-inset-top),0.5rem)] backdrop-blur-xl [mask-image:linear-gradient(to_bottom,black_85%,transparent)]">
-            <div className="flex gap-2">
-              <form
-                className="relative min-w-0 flex-1"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  set('q', search.trim() || undefined)
-                }}
-              >
-                <MagnifyingGlass size={17} className="ink-3 absolute left-4 top-1/2 -translate-y-1/2" />
-                <input
-                  className="surface h-11 w-full rounded-full pl-11 pr-10 text-body outline-none transition-[border-color,box-shadow] duration-quick placeholder:text-ink-3 hover:border-line-strong focus:shadow-[0_0_0_4px_var(--accent-soft)]"
-                  placeholder="Search"
-                  aria-label="Search transactions"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-                {search && (
-                  <button
-                    type="button"
-                    className="ink-3 absolute inset-y-0 right-0 flex w-11 items-center justify-center"
-                    onClick={() => (setSearch(''), set('q', undefined))}
-                    aria-label="Clear search"
-                  >
-                    <X size={16} />
-                  </button>
-                )}
-              </form>
+          <div className="sticky top-0 z-30 -mx-4 px-4 bg-bg pb-3 pt-[max(env(safe-area-inset-top),0.5rem)] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+            <SearchField label="Search transactions" value={search} onChange={setSearch}>
               <button
                 type="button"
                 onClick={() => setFiltering(true)}
-                className={cx(
-                  'pressable flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-label font-semibold',
-                  active.length ? 'bg-ink text-bg' : 'surface',
-                )}
+                aria-label={`Filters (${active.length} active)`}
+                className="pressable flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full px-2 text-small text-accent"
               >
-                <Sliders size={16} /> Filter{active.length ? ` · ${active.length}` : ''}
+                <Sliders size={20} />
+                {active.length || null}
               </button>
-            </div>
-            <div className="mt-1 flex flex-wrap items-center gap-1 text-label">
+            </SearchField>
+            <div className="mt-3 flex flex-wrap items-stretch gap-2 [&>button]:grow">
               <Dropdown
+                compact
+                selected={!!date}
                 label="Date"
-                value=""
-                options={[...ranges.map((range) => ({ label: range.label, value: range.from + range.to })), { label: 'Custom dates', value: 'custom' }]}
+                value={date ? (params.get('from') ?? '') + (params.get('to') ?? '') : ''}
+                options={[
+                  { label: 'Any time', value: '' },
+                  ...ranges.map((range) => ({ label: range.label, value: range.from + range.to })),
+                  { label: 'Custom dates', value: 'custom' },
+                ]}
                 onChange={(value: string) => {
                   const range = ranges.find((item) => item.from + item.to === value)
-                  if (range) setMany({ from: range.from, to: range.to })
+                  if (!value) setMany({ from: undefined, to: undefined })
+                  else if (range) setMany({ from: range.from, to: range.to })
                   else setFiltering(true)
                 }}
               >
-                Date
+                {date?.label ?? 'Date'}
               </Dropdown>
               <Dropdown
+                compact
+                selected={!!account}
                 label="Account"
                 value={filters.accountId ?? ''}
                 options={[{ label: 'Any account', value: '' }, ...accountOptions(accounts.data ?? []).map(byText)]}
                 onChange={(value: string) => set('accountId', value)}
               >
-                Account
+                {account?.name ?? 'Account'}
               </Dropdown>
-              {!filters.includeTransfers && !filters.uncategorized && (
-                <Chip onClick={() => setMany({ includeTransfers: 'true', personal: undefined })}>+ Transfers</Chip>
+              {!filters.uncategorized && (
+                <Chip
+                  active={filters.includeTransfers}
+                  onClick={() => setMany({ includeTransfers: filters.includeTransfers ? undefined : 'true', personal: undefined })}
+                >
+                  Transfers
+                </Chip>
               )}
             </div>
             {/* Only what's set, each one tap to remove. */}
-            {active.length > 0 && (
-              <div className="no-scrollbar -mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-                {active.map((f) => (
+            {(additional.length > 0 || active.length > 1) && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {additional.map((f) => (
                   <Chip key={f.keys.join('-')} active onClick={() => setMany(Object.fromEntries(f.keys.map((k) => [k, undefined])))}>
-                    {f.label} <X size={13} />
+                    <span className="break-all">{f.label}</span> <X size={13} />
                   </Chip>
                 ))}
                 {active.length > 1 && <Chip onClick={() => setMany(Object.fromEntries(FILTER_KEYS.map((k) => [k, undefined])))}>Clear all</Chip>}

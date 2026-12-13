@@ -1,13 +1,13 @@
 import { ArrowsLeftRight, Bank, ChartBar, ChartLineUp, DotsThreeCircle, FileText, GearSix, House, Plus, Repeat, Target, Users, type Icon as PhIcon } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
+import { NavLink, Outlet, useOutletContext, useLocation, useNavigationType } from 'react-router-dom'
 import type { Feature } from '../api'
 import { useSettings } from '../hooks'
 import { useOnline } from '../pwa'
 import { MOVE } from '../motion'
 import { AddTxnSheet } from './TxnSheet'
-import { cx, PageSkeleton } from './ui'
+import { cx, IconButton, PageSkeleton } from './ui'
 
 type Item = { to: string; label: string; icon: PhIcon; match: (p: string) => boolean; feature?: Feature }
 
@@ -41,7 +41,7 @@ export const shown = (i: (typeof secondary)[number], f: Partial<Record<Feature, 
 
 /**
  * Phones: content on top, and floating over its bottom the tab bar (a capsule that only switches sections), as on
- * iPhone; on Home, the round Add button floats above it.
+ * iPhone; on Home, Add sits in the Home and Activity headers.
  * Wide screens: a fixed sidebar with every section and Add, and the content in a readable column.
  */
 export default function Layout() {
@@ -54,9 +54,6 @@ export default function Layout() {
   }, [])
   const online = useOnline()
   const add = () => setAdding(true)
-  // On phones Add is offered on Home only, and steps aside while the page is being scrolled down.
-  const scrollingDown = useScrollingDown(pathname)
-  const offerAdd = (pathname === '/' || pathname === '/transactions') && !scrollingDown
   const settings = useSettings()
   const rest = secondary.filter((i) => settings.data && shown(i, settings.data.features))
 
@@ -95,19 +92,13 @@ export default function Layout() {
           ? 'lg:max-w-5xl' : 'lg:max-w-3xl xl:has-[[data-detail]]:max-w-5xl',
       )}>
         <Suspense fallback={<PageSkeleton />}>
-          <Outlet />
+          <Outlet context={add} />
         </Suspense>
       </main>
 
-      {/* Phones and tablets, floating just above the home indicator: Add (on Home) over the tab bar */}
+      {/* Phones and tablets, floating just above the home indicator: tab bar */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 pb-[max(calc(env(safe-area-inset-bottom)_-_0.5rem),0.75rem)] lg:hidden">
         <div className="mx-auto max-w-2xl px-3 sm:px-5">
-          {/* the screen's main action, in solid blue so it stands out from the glass bar in either theme */}
-          <div inert={!offerAdd} className={cx('mb-3 flex justify-end transition-[opacity,transform] duration-base ease-standard', !offerAdd && 'translate-y-4 scale-90 opacity-0')}>
-            <button onClick={add} aria-label="Add transaction" className={cx('pressable accent-solid flex h-14 w-14 items-center justify-center rounded-full shadow-[var(--shadow-float)]', offerAdd && 'pointer-events-auto')}>
-              <Plus size={26} weight="bold" />
-            </button>
-          </div>
           <nav aria-label="Main" className="glass pointer-events-auto flex h-16 rounded-full border border-line p-1 shadow-[var(--shadow-float)]">
             {tabs.map((i) => (
               <TabLink key={i.to} item={i} on={i.match(pathname)} />
@@ -119,6 +110,11 @@ export default function Layout() {
       <AddTxnSheet open={adding} onClose={() => setAdding(false)} />
     </div>
   )
+}
+
+export function AddTransactionButton() {
+  const add = useOutletContext<() => void>()
+  return <IconButton className="lg:hidden" icon={Plus} variant="primary" label="Add transaction" onClick={add} />
 }
 
 /** Keep list positions within this session. Changing a filter or opening a sheet stays on the same page. */
@@ -135,27 +131,6 @@ function usePageScroll(pathname: string) {
     window.addEventListener('scroll', remember, { passive: true })
     return () => window.removeEventListener('scroll', remember)
   }, [pathname, navigation])
-}
-
-/**
- * Whether the page is being scrolled down: from a downward scroll away from the top until any scroll up.
- * Starts over on each page.
- */
-function useScrollingDown(page: string) {
-  const [down, setDown] = useState(false)
-  useEffect(() => {
-    setDown(false)
-    let last = window.scrollY
-    const onScroll = () => {
-      const y = window.scrollY
-      if (Math.abs(y - last) < 8) return // a finger's jitter isn't a direction
-      setDown(y > last && y > 80)
-      last = y
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [page])
-  return down
 }
 
 /** A section in the tab bar: a pill marks the one you're in, and glides to the next one you open. */

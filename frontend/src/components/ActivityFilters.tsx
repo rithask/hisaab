@@ -76,28 +76,25 @@ export function ActivityFilters({ params, onApply }: { params: URLSearchParams; 
           </Field>
         </div>
       </Group>
-      <details open={!!(min || max || sort !== 'newest')} className="space-y-3">
-        <summary className="link cursor-pointer py-3 text-label">Amount and sorting</summary>
-        <Group label="Amount (₹)">
-          <div className="flex w-full gap-2">
-            <Input inputMode="decimal" placeholder="At least" value={min} onChange={(e) => setMin(amountInput(e.target.value))} aria-label="Minimum amount" />
-            <Input inputMode="decimal" placeholder="At most" value={max} onChange={(e) => setMax(amountInput(e.target.value))} aria-label="Maximum amount" />
-          </div>
-        </Group>
-        <Group label="Sort by">
-          <Segmented<Sort>
-            value={sort}
-            onChange={setSort}
-            className="w-full"
-            options={[
-              { value: 'newest', label: 'Newest' },
-              { value: 'oldest', label: 'Oldest' },
-              { value: 'largest', label: 'Largest' },
-              { value: 'smallest', label: 'Smallest' },
-            ]}
-          />
-        </Group>
-      </details>
+      <Group label="Amount (₹)">
+        <div className="flex w-full gap-2">
+          <Input inputMode="decimal" placeholder="At least" value={min} onChange={(e) => setMin(amountInput(e.target.value))} aria-label="Minimum amount" />
+          <Input inputMode="decimal" placeholder="At most" value={max} onChange={(e) => setMax(amountInput(e.target.value))} aria-label="Maximum amount" />
+        </div>
+      </Group>
+      <Group label="Sort by">
+        <Segmented<Sort>
+          value={sort}
+          onChange={setSort}
+          className="w-full"
+          options={[
+            { value: 'newest', label: 'Newest' },
+            { value: 'oldest', label: 'Oldest' },
+            { value: 'largest', label: 'Largest' },
+            { value: 'smallest', label: 'Smallest' },
+          ]}
+        />
+      </Group>
       {category !== 'none' && (
         <div className="rounded-box bg-surface-2 px-4 py-2.5">
           <Toggle checked={includeTransfers} onChange={setIncludeTransfers} label="Include transfers" />

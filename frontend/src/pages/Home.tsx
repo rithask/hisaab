@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { CaretRight, Sparkle } from '@phosphor-icons/react'
 import { useState } from 'react'
+import { AddTransactionButton } from '../components/Layout'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, qs, type Dashboard, type Page as Paged, type Settings, type Txn } from '../api'
 import ToCheck from '../components/ToCheck'
@@ -27,7 +28,12 @@ export default function Home() {
   const t = d.totals
   const showInvest = settings.data?.showInvestmentsOnHome ?? true
 
-  const header = <h1 className="pt-1 text-heading font-bold tracking-[-0.02em]">Home</h1>
+  const header = (
+    <div className="flex items-center justify-between">
+      <h1 className="pt-1 text-heading font-bold tracking-[-0.02em]">Home</h1>
+      <AddTransactionButton />
+    </div>
+  )
 
   if (d.accounts.length === 0) {
     return (
@@ -35,7 +41,9 @@ export default function Home() {
         {header}
         <Card className="mt-6 p-6">
           <p className="text-subheading font-semibold">Let's set you up</p>
-          <p className="ink-2 mt-1.5 text-body leading-relaxed">Add your bank accounts and cards with today's balances. Bank alerts keep them up to date from then on.</p>
+          <p className="ink-2 mt-1.5 text-body leading-relaxed">
+            Add your bank accounts and cards with today's balances. Bank alerts keep them up to date from then on.
+          </p>
           <Button className="mt-5 w-full" onClick={() => nav('/setup')}>
             Start setup
           </Button>
@@ -61,7 +69,10 @@ export default function Home() {
           <BigMoney value={netCash} className={cx('mt-0.5 block text-display-sm leading-tight', netCash < 0 && 'text-negative')} />
           {t.cardOutstanding !== 0 && (
             <dl className="ink-2 mt-2 space-y-1 text-label tabular">
-              <div className="flex flex-wrap justify-between gap-x-2"><dt>Accounts</dt><dd>{money(t.cash)}</dd></div>
+              <div className="flex flex-wrap justify-between gap-x-2">
+                <dt>Accounts</dt>
+                <dd>{money(t.cash)}</dd>
+              </div>
               <div className="flex flex-wrap justify-between gap-x-2">
                 <dt>{t.cardOutstanding > 0 ? 'Card outstanding' : 'Card credit'}</dt>
                 <dd>{money(Math.abs(t.cardOutstanding))}</dd>
@@ -96,9 +107,14 @@ export default function Home() {
 
       {/* Year in review comes to Home at the turn of the year, instead of living in the menu. */}
       {(month.endsWith('-12') || month.endsWith('-01')) && (
-        <Link to={`/review?year=${month.endsWith('-01') ? Number(month.slice(0, 4)) - 1 : Number(month.slice(0, 4))}`} className="pressable surface mt-4 flex items-center gap-3 rounded-card p-4">
+        <Link
+          to={`/review?year=${month.endsWith('-01') ? Number(month.slice(0, 4)) - 1 : Number(month.slice(0, 4))}`}
+          className="pressable surface mt-4 flex items-center gap-3 rounded-card p-4"
+        >
           <Sparkle size={22} weight="fill" className="text-accent" />
-          <span className="min-w-0 flex-1 text-body font-medium">Your {month.endsWith('-01') ? Number(month.slice(0, 4)) - 1 : Number(month.slice(0, 4))} in review</span>
+          <span className="min-w-0 flex-1 text-body font-medium">
+            Your {month.endsWith('-01') ? Number(month.slice(0, 4)) - 1 : Number(month.slice(0, 4))} in review
+          </span>
           <CaretRight size={16} className="ink-3" />
         </Link>
       )}
