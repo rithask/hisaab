@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Give All, Stocks and Funds equal space. Add investments from the header and refresh prices beside the portfolio value.
 - Add transactions from Home and Activity headers. Keep filters clear of search and show amount and sorting directly.
 - Make search, filters and view selectors easier to see in both themes.
 - Search Activity as you type, add a payment and filter by date or account. Split rows show your share.
