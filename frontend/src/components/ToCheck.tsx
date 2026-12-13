@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { CheckCircle, CloudWarning, CreditCard, FileText, HandCoins, LockKey, Question, Repeat, ShieldWarning, Target, Tray, Warning, type Icon as PhIcon } from '@phosphor-icons/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { api, qs, type Alert, type BackupStatus, type Budget, type CardPaymentSuggestion, type Dashboard, type Email, type Page as Paged, type Settlement, type Subscriptions, type Txn, type Unusual } from '../api'
-import { money0, moneyAuto, shortDate } from '../format'
+import { api, qs, type Alert, type BackupStatus, type Budget, type CardPaymentSuggestion, type Dashboard, type Email, type Page as Paged, type Settlement, type Subscriptions, type Txn, type Unusual, type UnusualItem } from '../api'
+import { dateTime, money0, moneyAuto, shortDate } from '../format'
 import { useCategories, useMoneyMutation, useSettings } from '../hooks'
 import { categoryIcon } from '../icons'
 import { EmailView } from '../pages/Inbox'
@@ -118,10 +118,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
       urgent: i.reasons.some((r) => r.kind === 'DOUBLE_CHARGE'),
       title: `${moneyAuto(i.amount)} · ${i.name ?? i.account}`,
       detail: `${shortDate(i.at)} · ${reasonText(i.reasons[0], i)}`,
-      body: <>
-        <OddAnswers k={i.key} onOpen={() => setTxn(i.txnId)} />
-        {i.reasons[0].otherTxnId && <TextButton onClick={() => setTxn(i.reasons[0].otherTxnId!)}>View other</TextButton>}
-      </>,
+      body: <OddAnswers item={i} onOpen={setTxn} />,
     })
   for (const r of (unusual.data?.refunds ?? []).filter((x) => x.status === 'LATE'))
     items.push({ key: `refund-${r.txnId}`, icon: ShieldWarning, urgent: true, title: `Refund from ${r.name ?? 'a payment'} is late`, detail: `Expected by ${shortDate(r.expectedBy)}. Worth chasing up.`, body: <Answers><Button size="sm" onClick={() => setTxn(r.txnId)}>Open payment</Button></Answers> })
@@ -280,17 +277,42 @@ function YesNo({ yes, no }: { yes: () => Promise<unknown>; no: () => Promise<unk
   )
 }
 
-function OddAnswers({ k, onOpen }: { k: string; onOpen: () => void }) {
-  const fine = useMoneyMutation(() => api('/watch/dismiss', { body: { key: k } }))
+function OddAnswers({ item, onOpen }: { item: UnusualItem; onOpen: (id: number) => void }) {
+  const [comparing, setComparing] = useState(false)
+  const otherId = item.reasons[0].otherTxnId
+  const other = useQuery({
+    queryKey: ['transaction', otherId],
+    queryFn: () => api<Txn>(`/transactions/${otherId}`),
+    enabled: comparing && !!otherId,
+  })
+  const dismiss = useMoneyMutation(() => api('/watch/dismiss', { body: { key: item.key } }))
   return (
-    <Answers error={fine.error}>
-      <Button size="sm" disabled={fine.isPending} onClick={() => fine.mutate(undefined)}>
-        Looks fine
-      </Button>
-      <Button size="sm" variant="secondary" onClick={onOpen}>
-        Open payment
-      </Button>
-    </Answers>
+    <>
+      {comparing && (
+        <div className="mb-3 grid text-label">
+          <TextButton onClick={() => onOpen(item.txnId)}>{dateTime(item.at)} · {item.account} · {moneyAuto(item.amount)}</TextButton>
+          {other.isLoading && <p role="status">Loading payment…</p>}
+          {other.data && (
+            <TextButton onClick={() => onOpen(other.data!.id)}>
+              {dateTime(other.data.occurredAt)} · {other.data.account?.name} · {moneyAuto(other.data.amount)}
+            </TextButton>
+          )}
+          <ErrorText error={other.error} />
+        </div>
+      )}
+      <Answers error={dismiss.error}>
+        {otherId ? (
+          <Button size="sm" aria-expanded={comparing} onClick={() => setComparing(!comparing)}>
+            {comparing ? 'Close comparison' : 'Compare'}
+          </Button>
+        ) : (
+          <Button size="sm" onClick={() => onOpen(item.txnId)}>Open payment</Button>
+        )}
+        <Button size="sm" variant="secondary" disabled={dismiss.isPending} onClick={() => dismiss.mutate(undefined)}>
+          Looks fine
+        </Button>
+      </Answers>
+    </>
   )
 }
 

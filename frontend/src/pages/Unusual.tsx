@@ -21,11 +21,11 @@ export function reasonText(r: UnusualReason, item: UnusualItem): string {
     case 'STATEMENT':
       return 'This entry differs from its imported statement. Check the account, date and amount.'
     case 'DOUBLE_CHARGE':
-      return r.minutesApart ? `The same amount went to the same payee ${r.minutesApart} minute${r.minutesApart === 1 ? '' : 's'} earlier. Charged twice?` : 'The same amount went to the same payee a moment earlier. Charged twice?'
+      return r.minutesApart ? `Possible duplicate · ${r.minutesApart} min apart` : 'Possible duplicate · same payee and amount'
     case 'BIG_FOR_MERCHANT':
-      return `Much more than usual here. You normally spend about ${moneyAuto(r.typical)} (${count(r.timesBefore ?? 0)} payments).`
+      return `Higher than usual · typically ${moneyAuto(r.typical)} (${count(r.timesBefore ?? 0)} payments).`
     case 'NEW_PAYEE_BIG':
-      return 'A large first payment to someone new.'
+      return 'Large first payment to this payee.'
     case 'FOREIGN':
       return `Charged in ${r.currency}${r.originalAmount != null ? ` (${new Intl.NumberFormat('en-IN', { style: 'currency', currency: r.currency ?? 'USD' }).format(r.originalAmount)})` : ''}. Expect a forex markup on the bill.`
     case 'LATE_NIGHT':
@@ -44,7 +44,7 @@ export default function Unusual() {
   return (
     <>
       <Page>
-        <PageHeader up={{ to: '/', label: 'Home' }} title="Unusual activity" subtitle="Recent payments worth a second look" />
+        <PageHeader up={{ to: '/', label: 'Home' }} title="Unusual activity" />
         {!d ? (
           <PageSkeleton />
         ) : (
@@ -72,7 +72,7 @@ export default function Unusual() {
               </Section>
             )}
             <p className="ink-3 mt-5 px-1 text-small">
-              Checks the last 60 days against your own history. To watch for a refund, open the payment and tap “I'm expecting a refund for this”.
+              Last 60 days · Select a payment to track a refund.
             </p>
           </>
         )}

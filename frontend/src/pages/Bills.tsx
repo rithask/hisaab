@@ -21,13 +21,13 @@ export function BillsPart() {
         {!q.data ? (
           <PageSkeleton />
         ) : q.data.length === 0 ? (
-          <Empty icon={Repeat} title="No bills spotted yet">
-            When you pay the same payee at a steady interval (rent, phone, subscriptions), it shows up here with its next due date.
+          <Empty icon={Repeat} title="No bills yet">
+            Regular payments appear here with their next due date.
           </Empty>
         ) : (
           <>
             <Card>
-              <p className="ink-2 text-small">Bills due in the next 14 days</p>
+              <p className="ink-2 text-small">Due within 14 days</p>
               <p className="display mt-0.5 text-heading">{money(total)}</p>
               <p className="ink-2 mt-0.5 text-small">
                 {soon.length} bill{soon.length === 1 ? '' : 's'}
@@ -43,7 +43,10 @@ export function BillsPart() {
                 <BillList bills={later} onIgnore={(k) => ignore.mutate(k)} />
               </Section>
             )}
-            <p className="ink-3 mt-4 px-1 text-small">A payee counts as a bill after a few payments at a regular interval with similar amounts. Tap "Not a bill" to stop tracking one.</p>
+            <details className="ink-2 mt-2 px-1 text-small">
+              <summary className="link cursor-pointer py-3">How bills are detected</summary>
+              Similar payments at regular intervals become bills. Choose “Not a bill” to stop tracking one.
+            </details>
           </>
         )}
     </>
@@ -71,7 +74,7 @@ export function BillList({ bills, onIgnore }: { bills: Bill[]; onIgnore?: (key: 
             <span className="mt-0.5 flex items-center justify-end gap-2">
               <Badge tone={b.overdue ? 'negative' : b.daysLeft <= 3 ? 'attention' : 'neutral'}>{whenLabel(b)}</Badge>
               {onIgnore && !b.card && (
-                <button className={cx('link ink-3 text-caption')} onClick={() => onIgnore(b.key)}>
+                <button className={cx('link tap ink-3 text-caption')} onClick={() => onIgnore(b.key)}>
                   Not a bill
                 </button>
               )}

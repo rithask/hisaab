@@ -50,8 +50,8 @@ export function SubscriptionsPart() {
         {!d ? (
           <PageSkeleton />
         ) : d.items.length === 0 ? (
-          <Empty icon={Repeat} title="No subscriptions spotted yet">
-            After two payments of the same amount a month (or a week, or a year) apart, a subscription shows up here, and you'll hear when its price changes.
+          <Empty icon={Repeat} title="No subscriptions yet">
+            Fixed payments that repeat weekly, monthly or yearly appear here.
           </Empty>
         ) : (
           <>
@@ -100,7 +100,7 @@ export function SubscriptionsPart() {
               </Section>
             )}
             <p className="ink-3 mt-4 px-1 text-small">
-              Fixed-price payments that repeat. Rent, investments and bills that vary (electricity, phone usage) are under Bills above.
+              Variable amounts appear under Bills.
             </p>
           </>
         )}

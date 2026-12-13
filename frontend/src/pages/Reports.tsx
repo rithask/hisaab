@@ -224,12 +224,12 @@ export default function Reports() {
               onSelect={(m) => m && set({ at: m + '-01', day: null })}
               items={months.data.map((m) => ({ key: m.month, label: short(m.month + '-01', { month: 'short' }), value: m.expense }))}
             />
-            <p className="ink-2 mt-3 text-caption">Spending per month. Tap one to open it.</p>
+            <p className="ink-2 mt-3 text-caption">Select a month for details.</p>
           </Card>
         </Section>
       )}
 
-      <p className="ink-3 mt-6 px-1 text-caption">Money moved between your own accounts is left out. Split bills count only your share, and repayments aren't income.</p>
+      <p className="ink-3 mt-6 px-1 text-caption">Totals exclude transfers and repayments. Splits count your share.</p>
       <TxnSheet txn={open} onClose={() => setOpen(null)} />
     </Page>
   )
