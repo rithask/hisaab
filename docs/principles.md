@@ -318,8 +318,8 @@ First ask whether it needs a switch at all (principle 5). If it only reads your 
 ### 3.8 Frontend (`frontend/src`)
 
 - **Server state lives in TanStack Query**, nowhere else. Read with `useQuery` and the `api()` helper; write with
-  `useMoneyMutation`, which refreshes every query afterwards, because one change (a category) affects many screens
-  (Home, Insights, budgets). Local UI state uses `useState`. There's no global store.
+  `useMoneyMutation`, which invalidates affected query families. Test the cross-screen dependencies of each
+  write. Reserve a full refresh for bulk or unknown changes. Local UI state uses `useState`. There's no global store.
 - **The URL is state.** Filters, the selected period and the year or financial year go in search params, so Back
   and sharing a link work (`/transactions?categoryId=3&min=500`).
 - `api.ts` holds every response type, and they match the backend DTOs field for field. Change both together.
@@ -327,7 +327,7 @@ First ask whether it needs a switch at all (principle 5). If it only reads your 
   several sections gets a folder (`pages/settings/`), and a big sheet is split by what it shows (`TxnDetail`,
   `SplitEditor`, `AddTxnForm`). Formatting goes through `format.ts`, never ad-hoc
   `toFixed`.
-- Charts use Recharts with the colours from `useChartColors`, so light and dark both work.
+- Use plain markup for simple charts. Load Recharts only for the net worth graph.
 - **Installable (PWA).** `sw.template.js` becomes `dist/sw.js` at build time (plugin in `vite.config.ts`). It keeps
   the app's files and the last JSON responses so the app opens offline, never keeps sign-in or downloads, and
   `clearSavedData()` (`pwa.ts`) forgets the data on sign-out. Saving needs a connection; there's no offline
@@ -342,6 +342,18 @@ First ask whether it needs a switch at all (principle 5). If it only reads your 
 - **Health:** `GET /api/health` returns `{status, version}` and is the container health check.
 - **Release by git tag**; CI builds a multi-arch image to ghcr.io. See `docs/versioning.md`.
 - Logs go to stdout (Docker collects them). The level is set with `LOG_LEVEL`.
+
+### 3.10 Performance
+
+- Measure production assets, request order and database work before and after. Use identical synthetic
+  data, note the sample size and distinguish cold starts from repeated requests. Check phones first.
+- Show the shell immediately. Resolve the session and server zone before querying financial periods.
+  Load editors on demand and keep all routes available offline. Protect sign-out during cache writes.
+- Request only the fields and periods a screen uses. Cancel superseded reads. Keep totals independent
+  of pagination. Compare exact results across transfers, partial repayments, split shares and date boundaries.
+- Bound work per page and per background job. Keep external network waits outside database transactions.
+  Prefer a targeted query over caching calculated balances. Verify plans before adding indexes or infrastructure.
+- Run performance experiments against disposable data only. Record regressions as well as improvements.
 
 ## 4. Working on the code (people and agents)
 
