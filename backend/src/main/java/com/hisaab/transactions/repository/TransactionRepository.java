@@ -55,7 +55,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     @Query("""
             select t from Transaction t
             where t.account <> :account and t.direction = :direction and t.amount = :amount
-              and t.linkedTxn is null and t.occurredAt between :from and :to
+              and t.linkedTxn is null and t.source <> com.hisaab.transactions.model.TransactionSource.ADJUSTMENT and t.occurredAt between :from and :to
             order by t.occurredAt
             """)
     List<Transaction> findTransferCandidates(@Param("account") Account account, @Param("direction") Direction direction,
@@ -112,7 +112,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
 
     @Query("""
             select coalesce(sum(t.amount), 0) from Transaction t
-            where t.account = :account and t.direction = :direction and t.occurredAt >= :since
+            where t.account = :account and t.direction = :direction and t.source <> com.hisaab.transactions.model.TransactionSource.ADJUSTMENT and t.occurredAt >= :since
             """)
     BigDecimal sumSince(@Param("account") Account account, @Param("direction") Direction direction,
                         @Param("since") Instant since);

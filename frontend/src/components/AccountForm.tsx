@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, type Account, type AccountType, type Institution } from '../api'
-import { fromLocalInput, toLocalInput } from '../format'
+import { money, fromLocalInput, toLocalInput } from '../format'
 import { useMoneyMutation } from '../hooks'
 import { DateTimePicker } from './DatePicker'
 import { CaretDown } from '@phosphor-icons/react'
@@ -22,6 +22,7 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
   const [dueDay, setDueDay] = useState(account?.dueDay ? String(account.dueDay) : '')
 
   const isCard = type === 'CREDIT_CARD'
+  const [correcting, setCorrecting] = useState(false)
   const [more, setMore] = useState(false)
   // A name isn't required: "HDFC card", "Axis savings", "Cash" are used when it's left empty.
   const bankLabel = institution === 'OTHER' ? (isCard ? 'Credit' : 'Bank') : institution === 'AXIS' ? 'Axis' : institution === 'CANARA' ? 'Canara' : institution
@@ -36,7 +37,7 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
           institution,
           last4: last4 || null,
           openingBalance: Number(opening || 0),
-          openingDate: fromLocalInput(openingDate),
+          openingDate: openingDate === toLocalInput(account?.openingDate) && account ? account.openingDate : fromLocalInput(openingDate),
           creditLimit: isCard && limit ? Number(limit) : null,
           statementDay: isCard && statementDay ? Number(statementDay) : null,
           dueDay: isCard && dueDay ? Number(dueDay) : null,
@@ -56,6 +57,8 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
   ]
   // Filled in, under More details, so the summary on the fold says what's set.
   const extras = [last4 && `•••• ${last4}`, isCard && limit && 'limit', isCard && (statementDay || dueDay) && 'cycle'].filter(Boolean).join(' · ')
+
+  if (account && correcting) return <BalanceForm account={account} onDone={onDone} />
 
   return (
     <form
@@ -85,14 +88,26 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
           ))}
         </div>
       )}
-      <Field label={isCard ? 'What you owe on it today' : type === 'CASH' ? 'Cash in hand today' : 'Balance today'}>
-        <Input required inputMode="decimal" value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="0.00" autoFocus={!account} />
-      </Field>
+      {account ? (
+        <div className="space-y-2">
+          <p className="ink-2 text-small">{isCard ? 'Total outstanding' : 'Current balance'}</p>
+          <p className="tabular text-heading font-semibold">{money(account.balance)}</p>
+          {!account.archived && (
+            <Button type="button" variant="secondary" onClick={() => setCorrecting(true)}>
+              {isCard ? 'Update outstanding' : 'Update balance'}
+            </Button>
+          )}
+        </div>
+      ) : (
+        <Field label={isCard ? 'What you owe on it today' : type === 'CASH' ? 'Cash in hand today' : 'Balance today'}>
+          <Input required inputMode="decimal" value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="0.00" autoFocus />
+        </Field>
+      )}
       <Field label="Name (optional)">
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={fallbackName} />
       </Field>
 
-      {type !== 'CASH' && (
+      {(account || type !== 'CASH') && (
         <div>
           <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="ink-2 flex w-full items-center justify-between rounded-box px-1 py-2 text-label font-medium">
             <span>
@@ -103,9 +118,9 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
           </button>
           <Fold open={more}>
             <div className="space-y-4 pt-2">
-              <Field label="Last 4 digits" hint="Leave empty: the first bank alert fills it in.">
+              {type !== 'CASH' && <Field label="Last 4 digits" hint="Leave empty: the first bank alert fills it in.">
                 <Input inputMode="numeric" maxLength={4} pattern="\d{4}" value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, ''))} />
-              </Field>
+              </Field>}
               {isCard && (
                 <>
                   <Field label="Credit limit">
@@ -120,6 +135,11 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
                     </Field>
                   </div>
                 </>
+              )}
+              {account && (
+                <Field label={isCard ? 'Opening outstanding' : 'Opening balance'} hint="Changing the starting amount changes past and current balances.">
+                  <Input required inputMode="decimal" value={opening} onChange={(e) => setOpening(e.target.value)} />
+                </Field>
               )}
               <Field label="Balance as of" hint="Payments before this moment don't change the balance.">
                 <DateTimePicker value={openingDate} onChange={setOpeningDate} label="Balance as of" />
@@ -137,6 +157,37 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
           {account.archived ? 'Unarchive' : 'Archive (hide, keep history)'}
         </Button>
       )}
+    </form>
+  )
+}
+
+function BalanceForm({ account, onDone }: { account: Account; onDone: () => void }) {
+  const [value, setValue] = useState(String(account.balance))
+  const [reason, setReason] = useState('')
+  const actual = Number(value)
+  const valid = /^-?\d+(\.\d{1,2})?$/.test(value) && Number.isFinite(actual)
+  const difference = actual - account.balance
+  const save = useMoneyMutation(
+    () => api(`/accounts/${account.id}/balance`, { body: { expected: account.balance, actual, reason: reason.trim() } }),
+    onDone,
+  )
+  return (
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(undefined) }}>
+      <p className="font-semibold">{account.name}</p>
+      <p>Current {account.card ? 'outstanding' : 'balance'} in Hisaab · {money(account.balance)}</p>
+      <Field label={account.card ? 'Actual total outstanding' : 'Actual balance'} hint={account.card ? 'Include unbilled purchases. Use a negative amount for a credit balance.' : undefined}>
+        <Input autoFocus required inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+      </Field>
+      <Field label="Reason (optional)">
+        <Input value={reason} onChange={(e) => setReason(e.target.value)} />
+      </Field>
+      {valid && difference !== 0 && (
+        <p className="ink-2 text-label">
+          {difference > 0 ? 'Increase' : 'Decrease'} by {money(Math.abs(difference))}. This adjustment won’t count as income, spending or a payment.
+        </p>
+      )}
+      <ErrorText error={save.error} />
+      <Button type="submit" className="w-full" disabled={save.isPending || !valid || !difference}>Save adjustment</Button>
     </form>
   )
 }

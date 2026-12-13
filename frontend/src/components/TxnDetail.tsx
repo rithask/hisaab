@@ -167,7 +167,9 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
         )}
       </Sheet>
 
-      {t.transfer ? (
+      {t.source === 'ADJUSTMENT' ? (
+        <InfoBox icon={Bank} title="Balance adjustment">Excluded from spending and income. Delete this entry to undo the adjustment.</InfoBox>
+      ) : t.transfer ? (
         // The side the app made has nothing of its own to undo: the payment it belongs to is where to say it wasn't.
         <InfoBox
           icon={ArrowsLeftRight}

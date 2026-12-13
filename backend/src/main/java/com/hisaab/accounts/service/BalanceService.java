@@ -86,19 +86,24 @@ public class BalanceService {
     public Transaction adjust(Alert alert) {
         Transaction ref = alert.getTxn();
         BigDecimal diff = alert.getActual().subtract(alert.getExpected());
+        alert.setDismissed(true);
+        return adjust(alert.getAccount(), diff, ref != null ? ref.getOccurredAt().minusMillis(1) : Instant.now(),
+                "Auto adjustment to match bank-reported balance");
+    }
+
+    Transaction adjust(Account account, BigDecimal difference, Instant when, String reason) {
         Transaction adj = new Transaction();
-        adj.setAccount(alert.getAccount());
-        adj.setDirection(diff.signum() > 0 ? Direction.CREDIT : Direction.DEBIT);
-        adj.setAmount(diff.abs());
-        // place it just before the reference transaction so the reported balance lines up
-        adj.setOccurredAt(ref != null ? ref.getOccurredAt().minusMillis(1) : Instant.now());
+        adj.setAccount(account);
+        // A card debit increases what I owe. A bank debit decreases my balance.
+        adj.setDirection((difference.signum() > 0) == account.isCard() ? Direction.DEBIT : Direction.CREDIT);
+        adj.setAmount(difference.abs());
+        adj.setOccurredAt(when);
         adj.setCounterparty("Balance adjustment");
-        adj.setDescription("Auto adjustment to match bank-reported balance");
+        adj.setNotes(reason);
         adj.setSource(TransactionSource.ADJUSTMENT);
         adj.setTransfer(true);
         txns.save(adj);
-        alert.setDismissed(true);
-        Audit.log("Balance adjusted on account {} to match the bank (adjustment transaction {})", adj.getAccount().getId(), adj.getId());
+        Audit.log("Balance adjusted on account {} (adjustment transaction {})", account.getId(), adj.getId());
         return adj;
     }
 

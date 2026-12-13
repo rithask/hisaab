@@ -9,6 +9,9 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+### Changed
+- Accounts & cards shows today’s balance when editing. Correct it with a separate, reversible adjustment that leaves the opening balance intact.
+
 ## [0.19.0] - 2026-12-01
 
 ### Changed

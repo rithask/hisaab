@@ -1,6 +1,7 @@
 package com.hisaab.accounts.service;
 
 import com.hisaab.accounts.dto.AccountRequest;
+import com.hisaab.accounts.dto.BalanceRequest;
 import com.hisaab.accounts.dto.AccountResponse;
 import com.hisaab.accounts.dto.CardInfoResponse;
 import com.hisaab.common.model.AccountType;
@@ -88,6 +89,20 @@ public class AccountService {
         return new AccountResponse(a.getId(), a.getName(), a.getType(), a.getInstitution(), a.getLast4(),
                 a.getOpeningBalance(), a.getOpeningDate(), a.isArchived(), balance,
                 a.getStatementDay(), a.getDueDay(), card);
+    }
+
+    @Transactional
+    public void correct(Long id, BalanceRequest request) {
+        Account account = accounts.findLockedById(id).orElseThrow(notFound("Account"));
+        if (account.isArchived() || account.getOpeningDate().isAfter(Instant.now()))
+            throw new BadRequestException("Choose an active account that has already opened");
+        if (request.actual() == null || request.expected() == null || request.actual().scale() > 2)
+            throw new BadRequestException("Enter a balance with at most two decimal places");
+        BigDecimal current = balances.current(account);
+        if (current.compareTo(request.expected()) != 0)
+            throw new BadRequestException("The balance changed. Close and reopen this form to check it");
+        BigDecimal difference = request.actual().subtract(current);
+        if (difference.signum() != 0) balances.adjust(account, difference, Instant.now(), request.reason());
     }
 
     private static Instant max(Instant a, Instant b) {
