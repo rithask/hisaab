@@ -60,7 +60,12 @@ export default function Invest() {
           <PageHeader
             back={MORE}
             title="Investments"
-            action={
+            action={<IconButton icon={Plus} variant="primary" label="Add investment" onClick={() => setMenu('add')} />}
+          />
+
+          <Card className="p-5">
+            <div className="flex items-center justify-between">
+              <p className="ink-2 text-small font-medium">Current value</p>
               <IconButton
                 icon={ArrowsClockwise}
                 label={refresh.isPending ? 'Refreshing…' : 'Refresh prices'}
@@ -68,11 +73,7 @@ export default function Invest() {
                 disabled={refresh.isPending}
                 spinning={refresh.isPending}
               />
-            }
-          />
-
-          <Card className="p-5">
-            <p className="ink-2 text-small font-medium">Current value</p>
+            </div>
             <BigMoney value={portfolio.data.currentValue} paise={false} className="mt-1 block text-display-sm leading-tight" />
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <Badge tone={up ? 'positive' : 'negative'} className="text-caption">
@@ -98,9 +99,8 @@ export default function Invest() {
             )}
           </Card>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="mt-4">
             <Segmented
-              className="min-w-44 flex-1"
               value={view}
               onChange={(type) => {
                 setSelectedId(undefined)
@@ -112,9 +112,6 @@ export default function Invest() {
                 { value: 'MF', label: 'Funds' },
               ]}
             />
-            <Button size="sm" onClick={() => setMenu('add')}>
-              <Plus size={16} /> Add
-            </Button>
           </div>
           <Sheet half open={menu === 'add'} title="Add investment" onClose={() => setMenu(null)}>
             <div className="space-y-3">
@@ -167,9 +164,16 @@ export default function Invest() {
             </div>
           )}
           {((view === 'STOCK' && !stocks.length) || (view === 'MF' && !funds.length)) && !!holdings.length && (
-            <Empty icon={PiggyBank} title="No matching holdings" />
+            <div className="mt-6">
+              <Empty icon={PiggyBank} title="No matching holdings" />
+            </div>
           )}
-          <div className="grid grid-cols-1 gap-x-4 lg:grid-cols-2 group-has-[[data-detail]]:grid-cols-1">
+          <div
+            className={cx(
+              'grid grid-cols-1 gap-x-4',
+              view === 'all' && stocks.length > 0 && funds.length > 0 && 'lg:grid-cols-2 group-has-[[data-detail]]:grid-cols-1',
+            )}
+          >
             {view !== 'MF' && stocks.length > 0 && (
               <Section title={`Stocks · ${stocks.length}`}>
                 <HoldingList items={stocks} onPick={(holding) => setSelectedId(holding.id)} color="var(--c-stock)" />
@@ -241,8 +245,8 @@ function HoldingList({ items, onPick, color }: { items: Holding[]; onPick: (h: H
             <span className="min-w-0 flex-1">
               <span className="block truncate text-body font-semibold">{h.assetType === 'STOCK' ? h.symbol : h.name}</span>
               <span className="ink-2 block truncate text-caption">
-                {Number(h.quantity)} {h.assetType === 'MF' ? (Number(h.quantity) === 1 ? 'unit' : 'units') : Number(h.quantity) === 1 ? 'share' : 'shares'} ·
-                avg {money(h.avgPrice)}
+                {Number(h.quantity)} {h.assetType === 'MF' ? (Number(h.quantity) === 1 ? 'unit' : 'units') : Number(h.quantity) === 1 ? 'share' : 'shares'}
+                <span className="hidden sm:inline"> · avg {money(h.avgPrice)}</span>
               </span>
             </span>
             <span className="shrink-0 text-right">
