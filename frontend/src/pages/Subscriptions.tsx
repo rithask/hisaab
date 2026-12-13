@@ -3,7 +3,7 @@ import { ArrowUpRight, Copy, Repeat, Sparkle, TrendDown, TrendUp, Pause } from '
 import { useState } from 'react'
 import { api, type Subscription, type SubscriptionAlert, type Subscriptions as Data } from '../api'
 import { TxnSheetById } from '../components/TxnSheet'
-import { Badge, Button, Card, Empty, List, PageSkeleton, Section, Sheet, IconBadge, TextButton } from '../components/ui'
+import { Badge, Button, Card, Empty, List, PageSkeleton, QueryError, Section, Sheet, IconBadge, TextButton } from '../components/ui'
 import { money0, moneyAuto, shortDate } from '../format'
 import { useMoneyMutation } from '../hooks'
 
@@ -47,7 +47,7 @@ export function SubscriptionsPart() {
 
   return (
     <>
-        {!d ? (
+        {q.error ? <QueryError error={q.error} retry={() => q.refetch()} /> : !d ? (
           <PageSkeleton />
         ) : d.items.length === 0 ? (
           <Empty icon={Repeat} title="No subscriptions yet">

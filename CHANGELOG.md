@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+- Upcoming bills are grouped by urgency with separate subscriptions, estimated amounts and Undo for hidden bills.
+
 - Home prioritises recent activity over seasonal highlights and flags failed checks instead of reporting all clear.
 
 - Choose a payment explicitly when settling, preview the balance and start a shared expense from a person.
