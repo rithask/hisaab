@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-13
+
 ### Changed
 - Group More and Settings destinations and keep status badges.
 - Show account and card balances separately on Home and simplify review actions.
