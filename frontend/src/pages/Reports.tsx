@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { CaretLeft, CaretRight, Receipt, Sparkle, X } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight, Receipt, X } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -7,8 +7,8 @@ import { api, qs, type Page as Paged, type Report, type Txn } from '../api'
 import { CategoryList, PeriodBars, SpendCalendar } from '../components/charts'
 import TxnRow from '../components/TxnRow'
 import TxnSheet from '../components/TxnSheet'
-import { Card, cx, Delta, Empty, List, Page, PageHeader, Section, Segmented, Skeleton, IconButton, MORE } from '../components/ui'
-import { money, money0, ymd, zonedInstant } from '../format'
+import { Card, BigMoney, QueryError, Delta, Empty, List, Page, PageHeader, Section, Segmented, Skeleton, IconButton, MORE } from '../components/ui'
+import { money, shortDate, ymd, zonedInstant } from '../format'
 import { BASE } from '../motion'
 
 import { activityLink, addDays, asDate, endOf, periodBounds, shift, startOf, type View } from '../period'
@@ -47,6 +47,7 @@ export default function Reports() {
     const d = next.day === undefined ? selected : next.day
     if (d && (next.view ?? view) !== 'day') p.set('day', d)
     setParams(p, { replace: true })
+    window.scrollTo(0, 0)
   }
 
   const { until, previous: prevStart, previousEnd, comparable } = periodBounds(view, start, today())
@@ -62,8 +63,8 @@ export default function Reports() {
   const focusDay = view === 'day' ? start : selected
   const dayReport = useQuery({ queryKey: ['reports', 'day', focusDay, focusDay && addDays(focusDay, 1)], queryFn: () => report(focusDay!, addDays(focusDay!, 1)), enabled: !!focusDay && view !== 'day' })
   const dayTxns = useQuery({
-    queryKey: ['transactions', 'day', focusDay],
-    queryFn: () => api<Paged<Txn>>('/transactions' + qs({ from: instant(focusDay!), to: instant(addDays(focusDay!, 1)), size: 200 })),
+    queryKey: ['transactions', 'day-preview', focusDay],
+    queryFn: () => api<Paged<Txn>>('/transactions' + qs({ from: instant(focusDay!), to: instant(addDays(focusDay!, 1)), size: 6 })),
     enabled: !!focusDay,
   })
   const focus = view === 'day' ? period.data : focusDay ? dayReport.data : period.data
@@ -73,14 +74,7 @@ export default function Reports() {
 
   return (
     <Page>
-      <PageHeader back={MORE} title="Insights" />
-      {/* Year in review lives here all year (it also comes to Home in December and January). */}
-      <Link to="/review" className="row surface -mt-1 mb-4 flex items-center gap-3 rounded-card px-4 py-3">
-        <Sparkle size={20} weight="fill" className="text-accent" />
-        <span className="min-w-0 flex-1 text-body font-medium">{new Date().getFullYear()} in review</span>
-        <span className="ink-2 text-small">so far</span>
-        <CaretRight size={15} className="ink-3" />
-      </Link>
+      <PageHeader back={MORE} title="Insights" action={<Link className="link tap text-label text-accent" to="/review">Year in review</Link>} />
 
       <Segmented<View>
         value={view}
@@ -114,19 +108,67 @@ export default function Reports() {
         )}
       </AnimatePresence>
 
-      {/* Totals for whatever is in focus */}
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        <Stat label="Spent" value={focus?.expense} sub={!focusDay || view === 'day' ? previous.data && period.data && <Delta now={period.data.expense} before={previous.data.expense} goodWhenUp={false} /> : null} />
-        <Stat label="Received" value={focus?.income} positive />
-        <Stat label={focusDay ? 'Net' : 'Saved'} value={focus ? focus.income - focus.expense : undefined} signed />
-      </div>
-      {(!focusDay || view === 'day') && previous.data && period.data && previous.data.expense > 0 && (
-        <p className="ink-3 mt-1.5 px-1 text-caption">
-          Compared with {periodLabel('day', prevStart)}{previousEnd !== addDays(prevStart, 1) && ' – ' + periodLabel('day', addDays(previousEnd, -1))} · {money0(previous.data.expense)}
-        </p>
+      <QueryError error={selected ? dayReport.error : period.error} retry={() => selected ? dayReport.refetch() : period.refetch()} />
+      {focus ? (
+        <Card className="mt-3">
+          <Link className="link block" to={activity('DEBIT')}>
+            <span className="ink-2 text-small">Spent ›</span>
+            <BigMoney value={focus.expense} className="block text-display-sm" />
+          </Link>
+          {!selected && comparable && previous.data && previous.data.expense > 0 && (
+            <div className="ink-2 flex flex-wrap items-center gap-2 text-small">
+              <Delta now={focus.expense} before={previous.data.expense} goodWhenUp={false} />
+              <span>vs {shortDate(prevStart)}{previousEnd !== addDays(prevStart, 1) && ' – ' + shortDate(addDays(previousEnd, -1))} · {money(previous.data.expense)}</span>
+            </div>
+          )}
+          <div className="mt-3 flex flex-wrap justify-between gap-3 border-t border-line pt-3 tabular">
+            <Link className="link" to={activity('CREDIT')}>
+              <p className="ink-2 text-small">Received ›</p>
+              <strong className="text-positive">{money(focus.income)}</strong>
+            </Link>
+            <div>
+              <p className="ink-2 text-small">{focusDay || focus.income < focus.expense ? 'Net' : 'Saved'}</p>
+              <strong className={focus.income < focus.expense ? 'text-negative' : ''}>{money(focus.income - focus.expense)}</strong>
+            </div>
+          </div>
+        </Card>
+      ) : !(selected ? dayReport.error : period.error) && <Skeleton className="mt-4 h-40 rounded-card" />}
+
+      {focus && !focus.expense && !focus.income && <Empty icon={Receipt} title="No spending or income" />}
+      <div className="grid gap-x-5 lg:grid-cols-2">
+        {focus && focus.expenseByCategory.length > 0 && (
+          <Section title="Spending by category">
+            <Card className="p-3">
+              <CategoryList items={focus.expenseByCategory} kind="expense" limit={5} onSelect={category => nav(activity('DEBIT', category.categoryId ?? null))} />
+            </Card>
+          </Section>
+        )}
+      {view === 'month' && !selected && months.data && (
+        <Section title="Last 6 months">
+          <Card className="p-4">
+            <PeriodBars
+              highlightLast
+              selected={null}
+              onSelect={(m) => m && set({ at: m + '-01', day: null })}
+              items={months.data.map((m) => ({ key: m.month, label: short(m.month + '-01', { month: 'short' }), value: m.expense }))}
+            />
+          </Card>
+        </Section>
       )}
 
-      {/* The period at a glance; tap a day to focus on it */}
+      </div>
+      {focusDay && (
+        <Section title="Transactions" action={<Link className="link text-accent" to={'/transactions' + qs({ from: focusDay, to: focusDay })}>See all</Link>}>
+          <QueryError error={dayTxns.error} retry={() => dayTxns.refetch()} />
+          {dayTxns.isLoading && <Skeleton className="h-32 rounded-card" />}
+          {dayTxns.data && (dayTxns.data.items.length ? (
+            <List>{dayTxns.data.items.map(txn => <TxnRow key={txn.id} t={txn} onClick={() => setOpen(txn)} />)}</List>
+          ) : <Empty icon={Receipt} title="No transactions" />)}
+        </Section>
+      )}
+      {view !== 'day' && (
+        <details key={start} open={!!selected || view === 'week'} className="mt-4">
+          <summary className="row cursor-pointer py-3 font-semibold">Daily spending</summary>
       {view === 'month' && period.data && (
         <Section title="Spending by day">
           <Card className="p-4">
@@ -145,92 +187,29 @@ export default function Reports() {
                 return { key: d, label: short(d, { weekday: 'narrow' }), sub: short(d, { day: 'numeric' }), value: period.data!.daily.find((x) => x.day === d)?.expense ?? 0, disabled: d > today() }
               })}
             />
-            <p className="ink-2 mt-3 text-caption">{selected ? `${dayTitle(selected)}: ${money(dayReport.data?.expense ?? 0)} spent` : 'Tap a day to see its transactions'}</p>
+            <p className="ink-2 mt-3 text-caption">{selected && dayReport.data ? `${dayTitle(selected)}: ${money(dayReport.data!.expense)} spent` : 'Tap a day to see its transactions'}</p>
           </Card>
         </Section>
       )}
 
-      {/* Details: switch with a short fade when the focus changes */}
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={focusDay ?? `${view}-${start}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={BASE}>
-          {focusDay && (
-            <Section title={`Transactions${dayTxns.data ? ` (${dayTxns.data.total})` : ''}`}>
-              {!dayTxns.data ? (
-                <Skeleton className="h-32 rounded-card" />
-              ) : dayTxns.data.items.length === 0 ? (
-                <Empty icon={Receipt} title="Nothing on this day" />
-              ) : (
-                <List>
-                  {dayTxns.data.items.map((t) => (
-                    <TxnRow key={t.id} t={t} onClick={() => setOpen(t)} />
-                  ))}
-                </List>
-              )}
-            </Section>
-          )}
-
-          {focus && focus.expenseByCategory.length > 0 && (
-            <Section title="Where money went">
-              <Card className="p-3">
-                <CategoryList items={focus.expenseByCategory} kind="expense" limit={focusDay ? 5 : 8} onSelect={(c) => nav(activity('DEBIT', c.categoryId ?? null))} />
-              </Card>
-            </Section>
-          )}
-          {focus && focus.incomeByCategory.length > 0 && (
-            <Section title="Where money came from">
-              <Card className="p-3">
-                <CategoryList items={focus.incomeByCategory} kind="income" limit={5} onSelect={(c) => nav(activity('CREDIT', c.categoryId ?? null))} />
-              </Card>
-            </Section>
-          )}
-          {!focusDay && focus && focus.topMerchants.length > 0 && (
-            <Section title="Top places">
-              <TopList items={focus.topMerchants} link={name => activity('DEBIT', undefined, name)} />
-            </Section>
-          )}
-          {focus && !focusDay && focus.expense === 0 && focus.income === 0 && (
-            <div className="mt-6">
-              <Empty icon={Receipt} title="Nothing in this period" />
-            </div>
-          )}
-        </motion.div>
-      </AnimatePresence>
-
-      {/* Month view: how this month compares with the ones before; tap a month to open it */}
-      {view === 'month' && !selected && months.data && (
-        <Section title="Last 6 months">
-          <Card className="p-4">
-            <PeriodBars
-              highlightLast
-              selected={null}
-              onSelect={(m) => m && set({ at: m + '-01', day: null })}
-              items={months.data.map((m) => ({ key: m.month, label: short(m.month + '-01', { month: 'short' }), value: m.expense }))}
-            />
-            <p className="ink-2 mt-3 text-caption">Select a month for details.</p>
-          </Card>
-        </Section>
+        </details>
       )}
-
-      <p className="ink-3 mt-6 px-1 text-caption">Totals exclude transfers and repayments. Splits count your share.</p>
+      {focus && focus.topMerchants.length > 0 && (
+        <details className="mt-2">
+          <summary className="row cursor-pointer py-3 font-semibold">Top places</summary>
+          <TopList items={focus.topMerchants} link={name => activity('DEBIT', undefined, name)} />
+        </details>
+      )}
+      {focus && focus.incomeByCategory.length > 0 && (
+        <details className="mt-2">
+          <summary className="row cursor-pointer py-3 font-semibold">Income breakdown</summary>
+          <Card className="p-3">
+            <CategoryList items={focus.incomeByCategory} kind="income" onSelect={category => nav(activity('CREDIT', category.categoryId ?? null))} />
+          </Card>
+        </details>
+      )}
       <TxnSheet txn={open} onClose={() => setOpen(null)} />
     </Page>
-  )
-}
-
-function Stat({ label, value, sub, positive, signed }: { label: string; value?: number; sub?: React.ReactNode; positive?: boolean; signed?: boolean }) {
-  return (
-    <div className="surface min-w-0 rounded-box px-3 py-2.5">
-      <p className="ink-2 truncate text-caption">{label}</p>
-      {value == null ? (
-        <Skeleton className="mt-1 h-5 w-16" />
-      ) : (
-        <p className={cx('tabular mt-0.5 truncate text-title font-semibold', positive && value > 0 && 'text-positive', signed && value < 0 && 'text-negative')}>
-          {signed && value < 0 ? '−' : ''}
-          {money0(Math.abs(value))}
-        </p>
-      )}
-      {sub && <div className="mt-1 text-micro">{sub}</div>}
-    </div>
   )
 }
 
