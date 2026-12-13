@@ -1,41 +1,23 @@
-import { DetailPanel } from '../components/DetailPanel'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { MagnifyingGlass, Receipt, Sliders, X } from '@phosphor-icons/react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, qs, type ActivityPage, type Txn } from '../api'
 import TxnRow from '../components/TxnRow'
 import { TxnDetail } from '../components/TxnDetail'
-import { DatePicker } from '../components/DatePicker'
-import { accountOptions, categoryOptions } from '../components/options'
-import {
-  Button,
-  QueryError,
-  Chip,
-  cx,
-  Dropdown,
-  Empty,
-  Field,
-  Input,
-  List,
-  Segmented,
-  Sheet,
-  Skeleton,
-  Page,
-  Rise,
-  Toggle,
-  FieldLabel,
-  type DropdownOption,
-} from '../components/ui'
-import { dateLabel, dayKey, money, ymd, zonedInstant } from '../format'
+import { ActivityFilters, byText } from '../components/ActivityFilters'
+import { DetailPanel } from '../components/DetailPanel'
+import { accountOptions } from '../components/options'
+import { Button, QueryError, Chip, cx, Dropdown, Empty, List, Sheet, Skeleton, Page, Rise } from '../components/ui'
+import { dateLabel, dayKey, money, zonedInstant } from '../format'
 import { useAccounts, useCategories } from '../hooks'
-import { categoryIcon } from '../icons'
+import { activityRanges, addDays } from '../period'
 
 export default function Transactions() {
   const [params, setParams] = useSearchParams()
   const accounts = useAccounts()
-  const cats = useCategories()
-  const [q, setQ] = useState(params.get('q') ?? '')
+  const categories = useCategories()
+  const [search, setSearch] = useState(params.get('q') ?? '')
   const [open, setOpen] = useState<Txn | null>(null)
 
   const filters = {
@@ -50,32 +32,33 @@ export default function Transactions() {
     q: params.get('q') ?? undefined,
     // Dates are yyyy-mm-dd in the app's time zone, "to" inclusive.
     from: params.get('from') ? zonedInstant(params.get('from')!).toISOString() : undefined,
-    to: params.get('to') ? zonedInstant(nextDay(params.get('to')!)).toISOString() : undefined,
+    to: params.get('to') ? zonedInstant(addDays(params.get('to')!, 1)).toISOString() : undefined,
     minAmount: params.get('min') ?? undefined,
     maxAmount: params.get('max') ?? undefined,
     sort: params.get('sort') ?? undefined,
   }
   const [filtering, setFiltering] = useState(false)
-  const setMany = (kv: Record<string, string | undefined>) => {
-    const n = new URLSearchParams(params)
-    for (const [k, v] of Object.entries(kv)) v ? n.set(k, v) : n.delete(k)
+  const setMany = (changes: Record<string, string | undefined>) => {
+    const next = new URLSearchParams(params)
+    for (const [key, value] of Object.entries(changes)) value ? next.set(key, value) : next.delete(key)
     setOpen(null)
-    setParams(n, { replace: true })
+    setParams(next, { replace: true })
   }
-  const active = describe(params, accounts.data ?? [], cats.data ?? [])
+  const ranges = activityRanges()
+  const active = describe(params, accounts.data ?? [], categories.data ?? [])
   const set = (key: string, value: string | undefined) => setMany({ [key]: value })
 
   useEffect(() => {
-    if ((params.get('q') ?? '') === q.trim()) return
+    if ((params.get('q') ?? '') === search.trim()) return
     const timer = window.setTimeout(() => {
       const next = new URLSearchParams(params)
-      if (q.trim()) next.set('q', q.trim())
+      if (search.trim()) next.set('q', search.trim())
       else next.delete('q')
       setOpen(null)
       setParams(next, { replace: true })
     }, 250)
     return () => window.clearTimeout(timer)
-  }, [q, params, setParams])
+  }, [search, params, setParams])
 
   const list = useInfiniteQuery({
     queryKey: ['transactions', filters],
@@ -142,7 +125,7 @@ export default function Transactions() {
                 className="relative min-w-0 flex-1"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  set('q', q.trim() || undefined)
+                  set('q', search.trim() || undefined)
                 }}
               >
                 <MagnifyingGlass size={17} className="ink-3 absolute left-4 top-1/2 -translate-y-1/2" />
@@ -150,14 +133,14 @@ export default function Transactions() {
                   className="surface h-11 w-full rounded-full pl-11 pr-10 text-body outline-none transition-[border-color,box-shadow] duration-quick placeholder:text-ink-3 hover:border-line-strong focus:shadow-[0_0_0_4px_var(--accent-soft)]"
                   placeholder="Search"
                   aria-label="Search transactions"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
                 />
-                {q && (
+                {search && (
                   <button
                     type="button"
                     className="ink-3 absolute inset-y-0 right-0 flex w-11 items-center justify-center"
-                    onClick={() => (setQ(''), set('q', undefined))}
+                    onClick={() => (setSearch(''), set('q', undefined))}
                     aria-label="Clear search"
                   >
                     <X size={16} />
@@ -179,9 +162,9 @@ export default function Transactions() {
               <Dropdown
                 label="Date"
                 value=""
-                options={[...presets().map((range) => ({ label: range.label, value: range.from + range.to })), { label: 'Custom dates', value: 'custom' }]}
+                options={[...ranges.map((range) => ({ label: range.label, value: range.from + range.to })), { label: 'Custom dates', value: 'custom' }]}
                 onChange={(value: string) => {
-                  const range = presets().find((item) => item.from + item.to === value)
+                  const range = ranges.find((item) => item.from + item.to === value)
                   if (range) setMany({ from: range.from, to: range.to })
                   else setFiltering(true)
                 }}
@@ -230,15 +213,15 @@ export default function Transactions() {
                 {active.length > 0 || filters.q ? 'Nothing matches. Try another search, or clear a filter.' : 'Add a transaction or wait for a bank alert.'}
               </Empty>
             )}
-            {groups.map((g) => (
-              <section key={g.key}>
+            {groups.map((group) => (
+              <section key={group.key}>
                 <div className="mb-2 flex items-baseline justify-between px-1">
-                  <span className="text-small font-semibold ink-2">{g.label}</span>
-                  {g.out > 0 && <span className="tabular ink-3 text-caption font-medium">Spent {money(g.out)}</span>}
+                  <span className="text-small font-semibold ink-2">{group.label}</span>
+                  {group.out > 0 && <span className="tabular ink-3 text-caption font-medium">Spent {money(group.out)}</span>}
                 </div>
                 <List>
-                  {g.items.map((t) => (
-                    <TxnRow key={t.id} t={t} onClick={() => setOpen(t)} showDate={g.key === 'all'} />
+                  {group.items.map((t) => (
+                    <TxnRow key={t.id} t={t} onClick={() => setOpen(t)} showDate={group.key === 'all'} />
                   ))}
                 </List>
               </section>
@@ -251,7 +234,7 @@ export default function Transactions() {
           </div>
 
           <Sheet open={filtering} onClose={() => setFiltering(false)} title="Filters">
-            {filtering && <FilterForm params={params} onApply={(kv) => (setMany(kv), setFiltering(false))} />}
+            {filtering && <ActivityFilters params={params} onApply={(kv) => (setMany(kv), setFiltering(false))} />}
           </Sheet>
         </div>
         <DetailPanel title="Transaction" open={!!open} onClose={() => setOpen(null)}>
@@ -260,28 +243,6 @@ export default function Transactions() {
       </div>
     </Page>
   )
-}
-
-/** Calendar-date arithmetic on yyyy-mm-dd strings (no time zone involved). */
-const day = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10)
-const nextDay = (d: string) => {
-  const [y, m, dd] = d.split('-').map(Number)
-  return day(y, m - 1, dd + 1)
-}
-type Sort = 'newest' | 'oldest' | 'largest' | 'smallest'
-
-/** Ready-made date ranges, from today in the app's time zone; "This financial year" runs from April, as in India. */
-function presets() {
-  const today = ymd()
-  const [y, m1] = today.split('-').map(Number)
-  const m = m1 - 1
-  const fyStart = m >= 3 ? y : y - 1
-  return [
-    { label: 'This month', from: day(y, m, 1), to: today },
-    { label: 'Last month', from: day(y, m - 1, 1), to: day(y, m, 0) },
-    { label: 'Last 3 months', from: day(y, m - 2, 1), to: today },
-    { label: 'This financial year', from: `${fyStart}-04-01`, to: today },
-  ]
 }
 
 /** Every filter the sheet sets, so "Clear all" clears them all. */
@@ -314,7 +275,7 @@ function describe(p: URLSearchParams, accounts: { id: number; name: string }[], 
   if (p.get('direction')) out.push({ label: p.get('direction') === 'DEBIT' ? 'Money out' : 'Money in', keys: ['direction'] })
   if (p.get('includeTransfers') === 'true') out.push({ label: 'Transfers included', keys: ['includeTransfers'] })
   if (p.get('tag')) out.push({ label: `#${p.get('tag')}`, keys: ['tag'] })
-  const pre = presets().find((x) => x.from === p.get('from') && x.to === p.get('to'))
+  const pre = activityRanges().find((x) => x.from === p.get('from') && x.to === p.get('to'))
   if (pre) out.push({ label: pre.label, keys: ['from', 'to'] })
   else if (p.get('from') || p.get('to')) out.push({ label: [p.get('from') ?? '…', p.get('to') ?? '…'].join(' – '), keys: ['from', 'to'] })
   if (p.get('min') || p.get('max'))
@@ -324,137 +285,4 @@ function describe(p: URLSearchParams, accounts: { id: number; name: string }[], 
     })
   if (p.get('sort') && p.get('sort') !== 'newest') out.push({ label: `${p.get('sort')![0].toUpperCase()}${p.get('sort')!.slice(1)} first`, keys: ['sort'] })
   return out
-}
-
-/** All the filters in one sheet; nothing changes until "Show results". */
-function FilterForm({ params, onApply }: { params: URLSearchParams; onApply: (kv: Record<string, string | undefined>) => void }) {
-  const accounts = useAccounts()
-  const cats = useCategories()
-  const [accountId, setAccountId] = useState(params.get('accountId') ?? '')
-  // '' any, 'none' no category, or a category id
-  const [category, setCategory] = useState(params.get('uncategorized') === 'true' ? 'none' : (params.get('categoryId') ?? ''))
-  const [direction, setDirection] = useState<'' | 'DEBIT' | 'CREDIT'>((params.get('direction') as 'DEBIT' | 'CREDIT') ?? '')
-  const [moves, setMoves] = useState(params.get('includeTransfers') === 'true')
-  const [from, setFrom] = useState(params.get('from') ?? '')
-  const [to, setTo] = useState(params.get('to') ?? '')
-  const [min, setMin] = useState(params.get('min') ?? '')
-  const [max, setMax] = useState(params.get('max') ?? '')
-  const [sort, setSort] = useState<Sort>((params.get('sort') as Sort) || 'newest')
-  const num = (v: string) => v.replace(/[^\d.]/g, '')
-  const kinds = direction === 'CREDIT' ? ['INCOME'] : direction === 'DEBIT' ? ['EXPENSE'] : ['EXPENSE', 'INCOME']
-  const accountChoices = [{ value: '', label: 'Any account' }, ...accountOptions(accounts.data ?? []).map(byText)]
-  const NoCategory = categoryIcon(null)
-  const categoryChoices = [
-    { value: '', label: 'Any category' },
-    { value: 'none', label: 'No category', icon: <NoCategory size={20} className="ink-2" /> },
-    ...categoryOptions((cats.data ?? []).filter((c) => kinds.includes(c.kind))).map(byText),
-  ]
-  return (
-    <div className="space-y-5">
-      <Group label="Money">
-        <Segmented<'' | 'DEBIT' | 'CREDIT'>
-          value={direction}
-          onChange={setDirection}
-          className="w-full"
-          options={[
-            { value: '', label: 'All' },
-            { value: 'DEBIT', label: 'Out' },
-            { value: 'CREDIT', label: 'In' },
-          ]}
-        />
-      </Group>
-      <Group label="Account">
-        <Picker label="Account" value={accountId} onChange={setAccountId} options={accountChoices} />
-      </Group>
-      <Group label="Category">
-        <Picker label="Category" value={category} onChange={setCategory} options={categoryChoices} />
-      </Group>
-      <Group label="When">
-        <Chip active={!from && !to} onClick={() => (setFrom(''), setTo(''))}>
-          Any time
-        </Chip>
-        {presets().map((p) => (
-          <Chip key={p.label} active={from === p.from && to === p.to} onClick={() => (setFrom(p.from), setTo(p.to))}>
-            {p.label}
-          </Chip>
-        ))}
-        <div className="mt-1 flex w-full gap-2">
-          <Field label="From">
-            <DatePicker value={from} max={to || undefined} onChange={setFrom} label="From" placeholder="Any" short clearable />
-          </Field>
-          <Field label="To">
-            <DatePicker value={to} min={from || undefined} onChange={setTo} label="To" placeholder="Any" short clearable />
-          </Field>
-        </div>
-      </Group>
-      <details open={!!(min || max || sort !== 'newest')} className="space-y-3">
-        <summary className="link cursor-pointer py-3 text-label">Amount and sorting</summary>
-        <Group label="Amount (₹)">
-          <div className="flex w-full gap-2">
-            <Input inputMode="decimal" placeholder="At least" value={min} onChange={(e) => setMin(num(e.target.value))} aria-label="Minimum amount" />
-            <Input inputMode="decimal" placeholder="At most" value={max} onChange={(e) => setMax(num(e.target.value))} aria-label="Maximum amount" />
-          </div>
-        </Group>
-        <Group label="Sort by">
-          <Segmented<Sort>
-            value={sort}
-            onChange={setSort}
-            className="w-full"
-            options={[
-              { value: 'newest', label: 'Newest' },
-              { value: 'oldest', label: 'Oldest' },
-              { value: 'largest', label: 'Largest' },
-              { value: 'smallest', label: 'Smallest' },
-            ]}
-          />
-        </Group>
-      </details>
-      <div className="rounded-box bg-surface-2 px-4 py-2.5">
-        <Toggle checked={moves} onChange={setMoves} label="Include transfers" />
-      </div>
-      <Button
-        className="w-full"
-        onClick={() =>
-          onApply({
-            accountId: accountId || undefined,
-            categoryId: category && category !== 'none' ? category : undefined,
-            uncategorized: category === 'none' ? 'true' : undefined,
-            direction: direction || undefined,
-            personal: moves ? undefined : (params.get('personal') ?? undefined),
-            includeTransfers: moves ? 'true' : undefined,
-            from: from || undefined,
-            to: to || undefined,
-            min: min || undefined,
-            max: max || undefined,
-            sort: sort === 'newest' ? undefined : sort,
-          })
-        }
-      >
-        Show results
-      </Button>
-    </div>
-  )
-}
-
-/** A choice kept as text, like the filters in the address. */
-const byText = (o: DropdownOption<number>): DropdownOption<string> => ({ ...o, value: String(o.value) })
-
-/** A dropdown that shows the chosen option, icon and all. */
-function Picker({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: DropdownOption<string>[] }) {
-  const chosen = options.find((o) => o.value === value) ?? options[0]
-  return (
-    <Dropdown label={label} value={value} onChange={onChange} options={options}>
-      {chosen.icon}
-      <span className="truncate">{chosen.label}</span>
-    </Dropdown>
-  )
-}
-
-function Group({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <FieldLabel>{label}</FieldLabel>
-      <div className="flex flex-wrap gap-2">{children}</div>
-    </div>
-  )
 }

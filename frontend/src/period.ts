@@ -1,4 +1,5 @@
 import { qs } from './api'
+import { ymd } from './format'
 
 export type View = 'day' | 'week' | 'month'
 
@@ -42,4 +43,17 @@ export function activityLink(from: string, until: string, direction: 'DEBIT' | '
     from, to: addDays(until, -1), direction, personal: true, categoryId, merchant,
     uncategorized: categoryId === null ? true : undefined,
   })
+}
+
+/** Inclusive presets for both the quick date picker and the full Activity filter form. */
+export function activityRanges(today = ymd()) {
+  const month = startOf('month', today)
+  const year = Number(today.slice(0, 4))
+  const financialYear = today.slice(5, 7) < '04' ? year - 1 : year
+  return [
+    { label: 'This month', from: month, to: today },
+    { label: 'Last month', from: shift('month', month, -1), to: addDays(month, -1) },
+    { label: 'Last 3 months', from: shift('month', month, -2), to: today },
+    { label: 'This financial year', from: `${financialYear}-04-01`, to: today },
+  ]
 }

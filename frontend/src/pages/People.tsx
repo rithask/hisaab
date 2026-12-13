@@ -66,8 +66,9 @@ export default function People({ compact = false }: { compact?: boolean }) {
     { label: 'You owe', people: list.filter((person) => person.outstanding < 0), tone: 'text-negative' },
     { label: 'Owed to you', people: list.filter((person) => person.outstanding > 0), tone: 'text-positive' },
   ]
-  const settled = list.filter((person) => !person.outstanding && (person.owed || person.paidForMe || person.paid || person.paidBack))
-  const unused = list.filter((person) => !person.outstanding && !settled.includes(person))
+  const hasHistory = (person: Person) => person.owed || person.paidForMe || person.paid || person.paidBack
+  const settled = list.filter((person) => !person.outstanding && hasHistory(person))
+  const unused = list.filter((person) => !person.outstanding && !hasHistory(person))
 
   return (
     <Page>
@@ -107,7 +108,7 @@ export default function People({ compact = false }: { compact?: boolean }) {
               </Section>
             )}
             {settled.length > 0 && (
-              <details open={settledOpen} onToggle={event => setSettledOpen(event.currentTarget.open)} className="mt-4">
+              <details open={settledOpen} onToggle={(event) => setSettledOpen(event.currentTarget.open)} className="mt-4">
                 <summary className="row cursor-pointer py-3 font-semibold">Settled · {settled.length}</summary>
                 <BalanceGroup people={settled} />
               </details>
