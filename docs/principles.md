@@ -90,6 +90,19 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
   behaviour into existing components first. Keep financial decisions in the owning service. Cover
   duplicates, retries and partial payments with tests whenever changing money flows.
 
+#### Financial overviews and account details
+
+- Give each account one tappable row. Group active balances by type, keep archived accounts out of
+  totals and distinguish credit balances from outstanding debt. Use the same navigation for every type.
+- Keep comparison information visible. For cards show outstanding, bill status, due date when known,
+  and discrepancies. With a configured limit show a compact usage bar, percentage used and available
+  credit together. Use the server figures and label estimates. Missing data must never imply zero.
+- Open details first. Put actions in the selected account, make editing explicit and promote recording a
+  payment when money is due. Show bill breakdowns on request. Keep the current due visible during
+  adjustments. Cancel returns to the same account without losing the list position.
+- Use one column on phones and two on wide screens when both groups exist. Check long names,
+  large balances, over-limit cards, credits, missing limits and missing or paid bills.
+
 ### 2.2 The design system
 
 Screens use only these values. Each is a Tailwind class defined in `@theme` at the top of `index.css`; never
