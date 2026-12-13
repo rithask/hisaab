@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { StatementForm } from '../components/StatementForm'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, qs, type Email, type EmailStatus, type TeachResult } from '../api'
-import { DetailAction, Badge, Button, Chip, Dropdown, QueryError, Skeleton, Confirm, cx, Empty, ErrorText, List, Notice, PageHeader, Sheet, Page } from '../components/ui'
+import { DetailAction, Badge, Button, Dropdown, QueryError, Skeleton, Confirm, cx, Empty, ErrorText, List, Notice, PageHeader, Sheet, Page } from '../components/ui'
 import { count, dateTime } from '../format'
 import { SyncMail } from '../components/SyncMail'
 import { useAccounts, useMoneyMutation, useSettings } from '../hooks'
@@ -81,11 +81,9 @@ export default function Inbox() {
 
       <div className="mt-4">
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <Chip active={filter === 'NEEDS_REVIEW'} onClick={() => setFilter('NEEDS_REVIEW')}>To review</Chip>
-          <Chip active={!filter} onClick={() => setFilter('')}>All</Chip>
-          <Dropdown compact selected={!!filter && filter !== 'NEEDS_REVIEW'} label="Filter messages" value={filter || undefined} onChange={setFilter}
-            options={(Object.keys(tone) as EmailStatus[]).map(value => ({ value, label: label(value) }))}>
-            {filter && filter !== 'NEEDS_REVIEW' ? label(filter) : 'Filter'}
+          <Dropdown<EmailStatus | ''> compact selected={!!filter} label="Message status" value={filter} onChange={setFilter}
+            options={[{ value: '', label: 'All messages' }, ...(Object.keys(tone) as EmailStatus[]).map(value => ({ value, label: label(value) }))]}>
+            <span className="sr-only">Message status: </span>{filter ? label(filter) : 'All messages'}
           </Dropdown>
         </div>
         {all.isLoading && <Skeleton className="h-48 rounded-card" />}

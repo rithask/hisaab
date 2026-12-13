@@ -101,6 +101,9 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
 - Aim for 44px search, segmented and icon controls, 48px inputs and primary buttons.
   Compact buttons and filter chips can look 36px tall with 44px tap targets. Keep targets
   distinct. Allow labels to wrap at larger text sizes. Align controls across each row.
+- Give each choice one obvious place. Avoid repeating the same presets, chart or status controls.
+  Show short facts next to the decision they inform. Reserve sheets for longer explanations,
+  additional lists or actions that need focus.
 - Use a preview and See all for financial lists. Show important facts directly. Use a named
   sheet for secondary actions, setup and history. Use a labelled Info button for explanations.
   Avoid native disclosure triangles, accordion headings and rows that look like fake categories.
