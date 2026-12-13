@@ -56,7 +56,7 @@ public class ReviewService {
         String costliest = months.stream().filter(m -> !YearMonth.parse(m.month()).equals(running)).filter(m -> m.expense().signum() > 0).max((a, b) -> a.expense().compareTo(b.expense())).map(ReviewMonthResponse::month).orElse(null);
 
         var p = new MapSqlParameterSource("from", Timestamp.from(from)).addValue("to", Timestamp.from(to));
-        String eff = ReportService.EFFECTIVE;
+        String eff = ReportService.effective(from, to);
         long count = jdbc.queryForObject(eff + "select count(*) from eff", p, Long.class);
         var visited = jdbc.queryForList(eff + """
                 select counterparty, count(*) n from eff where direction = 'DEBIT' and amt > 0 and counterparty is not null

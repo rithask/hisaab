@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.Duration;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -50,6 +51,33 @@ public class ReportService {
             )
             """;
 
+    // Group each source independently so multiple repayments never multiply split shares.
+    private static final String GROUPED = """
+            with shares as (
+              select txn_id, sum(amount) amount from split_share group by txn_id
+            ), repaid as (
+              select txn_id, sum(amount) filter (where direction = 'IN') incoming,
+                     sum(amount) filter (where direction = 'OUT') outgoing
+              from settlement where status = 'CONFIRMED' group by txn_id
+            ), eff as (
+              select t.id, t.direction, t.occurred_at, t.category_id, t.account_id, t.counterparty,
+                     case when t.direction = 'DEBIT'
+                          then t.amount - coalesce(s.amount, 0) - coalesce(r.outgoing, 0)
+                          else t.amount - coalesce(r.incoming, 0) end as amt
+              from txn t left join shares s on s.txn_id = t.id left join repaid r on r.txn_id = t.id
+              where not t.transfer and t.occurred_at >= :from and t.occurred_at < :to
+            )
+            """;
+
+    // Short periods benefit from indexed lookups. For long reports avoid two probes per row.
+    static String effective(Instant from, Instant to) {
+        return Duration.between(from, to).toDays() >= 180 ? GROUPED : EFFECTIVE;
+    }
+
+    private static String effective(MapSqlParameterSource period) {
+        return effective(((Timestamp) period.getValue("from")).toInstant(), ((Timestamp) period.getValue("to")).toInstant());
+    }
+
     /**
      * The same rule as {@link #EFFECTIVE} for one transaction: money out less others' shares and what I paid back
      * to someone, money in less what was paid back to me. Never below zero.
@@ -64,7 +92,7 @@ public class ReportService {
     public PeriodTotalsResponse totals(Instant from, Instant to) {
         var p = new MapSqlParameterSource().addValue("from", Timestamp.from(from)).addValue("to", Timestamp.from(to));
         BigDecimal income = BigDecimal.ZERO, expense = BigDecimal.ZERO;
-        for (var row : jdbc.queryForList(EFFECTIVE + "select direction, coalesce(sum(amt),0) total from eff group by direction", p)) {
+        for (var row : jdbc.queryForList(effective(from, to) + "select direction, coalesce(sum(amt),0) total from eff group by direction", p)) {
             if ("DEBIT".equals(row.get("direction"))) expense = (BigDecimal) row.get("total");
             else income = (BigDecimal) row.get("total");
         }
@@ -85,7 +113,7 @@ public class ReportService {
     }
 
     private List<CategoryTotalResponse> byCategory(MapSqlParameterSource p, String dir) {
-        return jdbc.query(EFFECTIVE + """
+        return jdbc.query(effective(p) + """
                         select c.id, coalesce(c.name, 'No category') name, coalesce(c.color, '#94a3b8') color,
                                sum(e.amt) total, count(*) cnt
                         from eff e left join category c on c.id = e.category_id
@@ -97,7 +125,7 @@ public class ReportService {
     }
 
     private List<MerchantTotalResponse> merchants(MapSqlParameterSource p, String dir) {
-        return jdbc.query(EFFECTIVE + """
+        return jdbc.query(effective(p) + """
                         select coalesce(e.counterparty, 'Unknown') name, sum(e.amt) total, count(*) cnt
                         from eff e where e.direction = :dir and e.amt > 0
                         group by 1 order by total desc limit 8
@@ -106,7 +134,7 @@ public class ReportService {
     }
 
     private List<DayTotalResponse> daily(MapSqlParameterSource p) {
-        return jdbc.query(EFFECTIVE + """
+        return jdbc.query(effective(p) + """
                         select (e.occurred_at at time zone current_setting('TimeZone'))::date d,
                                coalesce(sum(case when e.direction = 'DEBIT' then e.amt end), 0) expense,
                                coalesce(sum(case when e.direction = 'CREDIT' then e.amt end), 0) income
@@ -127,7 +155,7 @@ public class ReportService {
         var p = new MapSqlParameterSource().addValue("from", Timestamp.from(from)).addValue("to", Timestamp.from(to));
         // one query for all the months, grouped by calendar month in the app's zone (the session's TimeZone)
         Map<String, BigDecimal[]> byMonth = new HashMap<>();
-        for (var row : jdbc.queryForList(EFFECTIVE + """
+        for (var row : jdbc.queryForList(effective(from, to) + """
                 select to_char(occurred_at at time zone current_setting('TimeZone'), 'YYYY-MM') ym, direction, coalesce(sum(amt), 0) total
                 from eff group by 1, 2
                 """, p)) {
