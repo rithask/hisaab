@@ -1,10 +1,13 @@
 import { PencilSimple, Receipt, SlidersHorizontal } from '@phosphor-icons/react'
-import type { Account } from '../api'
+import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { api, qs, type Account, type Page, type Txn } from '../api'
 import { money } from '../format'
 import { DueSummary } from './DueSummary'
-import { Button, List, MoreRow } from './ui'
+import TxnRow from './TxnRow'
+import { Button, ErrorText, List, MoreRow, Section, Skeleton } from './ui'
 
-export type AccountScreen = 'details' | 'edit' | 'adjust' | 'payment' | 'statement'
+export type AccountScreen = 'details' | 'edit' | 'adjust' | 'payment' | 'statement' | Txn
 
 export function AccountDetails({ account, onSelect }: {
   account: Account
@@ -38,6 +41,30 @@ export function AccountDetails({ account, onSelect }: {
         {card && !archived && <MoreRow icon={Receipt} onClick={() => onSelect('statement')}>Edit bill</MoreRow>}
         <MoreRow icon={PencilSimple} onClick={() => onSelect('edit')}>Edit account</MoreRow>
       </List>
+      <RecentActivity accountId={account.id} onOpen={onSelect} />
     </div>
+  )
+}
+
+function RecentActivity({ accountId, onOpen }: { accountId: number; onOpen: (transaction: Txn) => void }) {
+  const filters = { accountId, includeTransfers: true }
+  const recent = useQuery({
+    queryKey: ['transactions', 'recent', accountId],
+    queryFn: () => api<Page<Txn>>('/transactions' + qs({ ...filters, size: 3 })),
+  })
+  const all = <Link className="link tap text-label font-semibold text-accent" to={'/transactions' + qs(filters)}>See all</Link>
+  return (
+    <Section title="Recent activity" action={all}>
+      {recent.isLoading && <Skeleton className="h-16" />}
+      <ErrorText error={recent.error} />
+      {recent.data?.items.length === 0 && <p className="ink-2 text-label">No transactions yet</p>}
+      {!!recent.data?.items.length && (
+        <List>
+          {recent.data.items.map((transaction) => (
+            <TxnRow key={transaction.id} t={transaction} showDate onClick={() => onOpen(transaction)} />
+          ))}
+        </List>
+      )}
+    </Section>
   )
 }

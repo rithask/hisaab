@@ -5,6 +5,7 @@ import { api, type Account } from '../api'
 import AccountForm from '../components/AccountForm'
 import { BalanceForm } from '../components/BalanceForm'
 import { CardPaymentForm } from '../components/CardPaymentForm'
+import { TxnDetail } from '../components/TxnDetail'
 import { StatementForm } from '../components/StatementForm'
 import { AccountDetails, type AccountScreen } from '../components/AccountDetails'
 import { AccountRow } from '../components/AccountRow'
@@ -23,6 +24,7 @@ export default function Accounts() {
   const selected = selection && selection !== 'new' ? list.data.find((account) => account.id === selection.id) : undefined
   const screen = selection && selection !== 'new' ? selection.screen : undefined
   const cancel = () => selected && screen !== 'details' ? showDetails(selected.id) : close()
+  const transaction = typeof screen === 'object' ? screen : undefined
   const titles = {
     details: selected?.archived ? 'Archived account' : 'Account details',
     edit: 'Edit account',
@@ -55,8 +57,9 @@ export default function Accounts() {
         </details>
       )}
 
-      <Sheet open={selection === 'new' || !!selected} view={screen === 'details'} onClose={cancel}
-        title={screen ? titles[screen] : 'Add account'}>
+      <Sheet open={selection === 'new' || !!selected} view={screen === 'details' || !!transaction} onClose={cancel}
+        title={typeof screen === 'string' ? titles[screen] : transaction ? 'Transaction' : 'Add account'}>
+        {transaction && <TxnDetail txn={transaction} onClose={cancel} />}
         {selection === 'new' && <AccountForm onDone={close} />}
         {selected && screen === 'details' && (
           <AccountDetails account={selected} onSelect={(screen) => setSelection({ id: selected.id, screen })} />

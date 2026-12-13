@@ -31,6 +31,7 @@ must do when upgrading (marked **Upgrade:**).
 - Keep bill editing, adjustments and recording payments in one account sheet.
 - Group active accounts and show dues, usage bars and available credit in compact rows.
 - Separate balance adjustments from account configuration and guard repeated saves.
+- Show the latest three entries and link to full account activity including transfers.
 
 ## [0.20.0] - 2026-12-13
 
