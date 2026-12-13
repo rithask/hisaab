@@ -102,6 +102,9 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
             Estimated from {t.originalCurrency} {t.originalAmount}. Correct it once the statement arrives.
           </p>
         )}
+        {renaming && (t.source === 'EMAIL' || t.source === 'SMS') && (
+          <p className="ink-2 mt-2 text-small">This also renames matching past and future alerts.</p>
+        )}
         {renaming ? (
           <form
             className="mx-auto mt-3 flex max-w-xs items-center gap-2"
@@ -117,7 +120,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
             </Button>
           </form>
         ) : (
-          <button className="pressable mx-auto mt-3 flex items-center gap-1.5 rounded-full px-2 text-title font-semibold" onClick={() => (setName(t.counterparty ?? ''), setRenaming(true))} aria-label="Rename payee">
+          <button className="pressable tap mx-auto mt-3 flex items-center gap-1.5 rounded-full px-2 text-title font-semibold" onClick={() => (setName(t.counterparty ?? ''), setRenaming(true))} aria-label="Rename payee">
             {t.counterparty ?? t.description ?? 'Add a name'}
             <PencilSimple size={14} className="ink-3" />
           </button>
@@ -132,7 +135,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
           {paidBy ? `Paid by ${paidBy.name}` : t.account?.name} · {dateTime(t.occurredAt)}
         </p>
         {t.account && t.source !== 'TRANSFER' && t.source !== 'ADJUSTMENT' && (
-          <TextButton onClick={() => setEditing(true)}>Edit amount, account or date</TextButton>
+          <TextButton onClick={() => setEditing(true)}>Edit</TextButton>
         )}
       </div>
       <Sheet open={editing} onClose={() => setEditing(false)} title="Edit transaction">
@@ -181,7 +184,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
         // The side the app made has nothing of its own to undo: the payment it belongs to is where to say it wasn't.
         <InfoBox
           icon={ArrowsLeftRight}
-          title="Money moved between my accounts"
+          title="Mark as transfer"
           action={t.source === 'TRANSFER' ? undefined : <TextButton onClick={notATransfer}>It wasn't</TextButton>}
         >
           {t.source === 'TRANSFER'
@@ -221,11 +224,11 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
           <CatIcon size={20} style={{ color: cat!.color }} />
           <span className="min-w-0 flex-1">
             <span className="block text-body font-medium">{cat!.name}</span>
-            {t.categorySuggested && <span className="ink-2 block text-caption">A guess from your earlier choices</span>}
+            {t.categorySuggested && <span className="ink-2 block text-caption">Suggested category</span>}
           </span>
           {t.categorySuggested && (
             <Button size="sm" disabled={update.isPending} onClick={() => update.mutate({ categoryId: cat!.id })}>
-              Right
+              Confirm
             </Button>
           )}
           <TextButton className="h-9 px-1 text-label" onClick={() => setChangingCategory(true)}>
@@ -245,7 +248,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
               Learned: messages worded like this one will be <b>{learned.category}</b>.
             </p>
           ) : (
-            <p>Saved. This one has no payee name, so the app can't recognise it next time. Tap the name at the top to add one.</p>
+            <p>Saved. Add a payee to remember this category.</p>
           )}
           {similar > 0 && (
             <div className="mt-2 flex items-center justify-between gap-3">
@@ -266,9 +269,16 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
 
       <ErrorText error={update.error} />
 
+      <div className="surface overflow-hidden rounded-card empty:hidden [&>*+*]:border-t [&>*+*]:border-line">
+        {t.direction === 'DEBIT' && !t.transfer && !paidBy && <SplitEditor txn={t} part="ask" />}
+        {!t.transfer && !paidBy && <RepaymentRow txn={t} part="ask" />}
+        {!t.transfer && !paidBy && <TransferTo txn={t} onDone={setT} />}
+        {t.direction === 'DEBIT' && !t.transfer && !paidBy && <RefundWatcher txnId={t.id} part="ask" />}
+      </div>
+
       {/* Everything else, folded away */}
       <div>
-        <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="ink-2 flex w-full items-center justify-between rounded-box px-1 py-2 text-label font-medium">
+        <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="pressable ink-2 flex min-h-11 w-full items-center justify-between rounded-box px-1 py-2 text-label font-medium">
           <span>
             More
             {extras && !more ? <span className="ml-2 text-accent">{extras}</span> : null}
@@ -280,18 +290,14 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
         <Fold open={more}>
           <div className="space-y-3 pt-2">
             <div className="surface overflow-hidden rounded-card [&>*+*]:border-t [&>*+*]:border-line">
-              {t.direction === 'DEBIT' && !t.transfer && !paidBy && <SplitEditor txn={t} part="ask" />}
-              {!t.transfer && !paidBy && <RepaymentRow txn={t} part="ask" />}
-              {!t.transfer && !paidBy && <TransferTo txn={t} onDone={setT} />}
-              {t.direction === 'DEBIT' && !t.transfer && !paidBy && <RefundWatcher txnId={t.id} part="ask" />}
               {fromAlert && !fixed && (
                 <MoreRow icon={GraduationCap} onClick={() => setFixing(true)}>
-                  Teach Hisaab to read alerts like this
+                  Teach Hisaab
                 </MoreRow>
               )}
               {t.rawEmailId && (
                 <MoreRow icon={Envelope} onClick={() => setShowEmail((s) => !s)}>
-                  {showEmail ? 'Hide' : 'Show'} the original message
+                  {showEmail ? 'Hide' : 'Show'} original message
                 </MoreRow>
               )}
               {/* Asked in place, not with a browser pop-up: those can be blocked (Safari, the installed app). */}
@@ -340,7 +346,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
  * arrived by the date; it's marked arrived when a matching credit shows up.
  */
 /**
- * "Money moved between my accounts": to (or from) which one. Picking it links the other side, or makes it when no
+ * "Mark as transfer": to (or from) which one. Picking it links the other side, or makes it when no
  * alert reported it (a card bill paid from a bank whose card sends nothing), so that account is right too.
  * "Somewhere else" only marks it, for an account the app doesn't track.
  */
@@ -356,7 +362,7 @@ function TransferTo({ txn, onDone }: { txn: Txn; onDone: (t: Txn) => void }) {
   return (
     <>
       <MoreRow icon={ArrowsLeftRight} onClick={() => setPicking(true)}>
-        Money moved between my accounts
+        Mark as transfer
       </MoreRow>
       <Sheet half open={picking} onClose={() => setPicking(false)} title={out ? 'To which account?' : 'From which account?'}>
         <List>
@@ -400,7 +406,7 @@ function RefundWatcher({ txnId, part }: { txnId: number; part: 'linked' | 'ask' 
   if (!r && !editing)
     return (
       <MoreRow icon={ArrowCounterClockwise} onClick={() => setEditing(true)}>
-        I'm expecting a refund
+        Track refund
       </MoreRow>
     )
   return (

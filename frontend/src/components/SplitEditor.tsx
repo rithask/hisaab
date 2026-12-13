@@ -67,7 +67,7 @@ export function SplitEditor({ txn, part }: { txn: Txn; part: 'linked' | 'ask' })
         </div>
       ) : (
         <MoreRow icon={Users} onClick={edit}>
-          Split with friends
+          Split expense
         </MoreRow>
       )}
       <Sheet half open={editing} onClose={() => setEditing(false)} title={`Split ${money(txn.amount)}`}>

@@ -46,7 +46,7 @@ export default function EditPayment({ txn, onDone }: { txn: Txn; onDone: (t: Txn
       ) : moved && txn.rawEmailId && <p className="ink-2 text-small">Only this payment will move. To change future alerts, use Teach Hisaab under More.</p>}
       {(moved || occurredAt) && txn.source === 'STATEMENT' && <p className="text-small text-attention">Check this change against the original statement before importing it again.</p>}
       <ErrorText error={accounts.error ?? save.error} />
-      <Button type="submit" className="w-full" disabled={!valid || !(moved || changed || occurredAt) || save.isPending}>Save changes</Button>
+      <Button type="submit" className="w-full" disabled={!valid || !(moved || changed || occurredAt) || save.isPending}>Save</Button>
     </form>
   )
 }

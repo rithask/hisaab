@@ -65,7 +65,7 @@ export function RepaymentRow({ txn, part }: { txn: Txn; part?: 'linked' | 'ask' 
       )}
       {list.length === 0 && (
         <MoreRow icon={ArrowUUpLeft} onClick={() => setPicking(true)}>
-          {incoming ? 'Someone paying you back?' : 'Paying someone back?'}
+          Link repayment
         </MoreRow>
       )}
       {remembered && (

@@ -13,6 +13,7 @@ must do when upgrading (marked **Upgrade:**).
 - Group More and Settings destinations and keep status badges.
 - Show account and card balances separately on Home and simplify review actions.
 - Make setup optional steps explicit and offer alert setup after accounts.
+- Expose transaction actions and explain payee renames before saving.
 
 ## [0.20.0] - 2026-12-13
 
