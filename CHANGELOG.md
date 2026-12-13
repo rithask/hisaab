@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+**Upgrade:** Take a backup before upgrading. This release adds database columns for net worth and card bills (V16–V18). To roll back, restore the pre-upgrade backup before starting the previous image.
+
 ### Added
 - Credit card bills from standalone SMS and email alerts appear in Accounts & cards. Repeated alerts never add spending or payments. Imported statements and your corrections take precedence.
 
