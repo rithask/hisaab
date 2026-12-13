@@ -13,7 +13,9 @@ import {
   QueryError,
   Section,
   PageSkeleton,
-  PillSelect,
+  TextButton,
+  Field,
+  Select,
   Sheet,
   Page,
   IconBadge,
@@ -26,8 +28,11 @@ import { useAccounts, useMoneyMutation } from '../hooks'
 export default function Statements() {
   const list = useQuery({ queryKey: ['statements'], queryFn: () => api<Statement[]>('/statements') })
   const accounts = useAccounts()
-  const assign = useMoneyMutation(({ id, accountId }: { id: number; accountId: number | null }) =>
-    api(`/statements/${id}`, { method: 'PATCH', body: { accountId } }),
+  const [editing, setEditing] = useState<Statement | null>(null)
+  const [accountId, setAccountId] = useState<number | null>(null)
+  const assign = useMoneyMutation(
+    ({ id, accountId }: { id: number; accountId: number | null }) => api(`/statements/${id}`, { method: 'PATCH', body: { accountId } }),
+    () => setEditing(null),
   )
   const nav = useNavigate()
   // Saved PDFs: try remembered passwords first, and only ask when none of them opens the file.
@@ -71,7 +76,43 @@ export default function Statements() {
           </Button>
         }
       />
-      <ErrorText error={assign.error ?? (lockedStatement === null ? importSaved.error : null)} />
+      <ErrorText error={lockedStatement === null ? importSaved.error : null} />
+      <Sheet
+        half
+        title="Statement account"
+        open={!!editing}
+        onClose={() => {
+          if (!assign.isPending) setEditing(null)
+        }}
+      >
+        {editing && (
+          <div className="space-y-4">
+            <p className="ink-2 break-all text-label">{editing.fileName}</p>
+            <Field label="Account">
+              <Select aria-label="Account" value={accountId ?? ''} onChange={(event) => setAccountId(event.target.value ? Number(event.target.value) : null)}>
+                <option value="">Unassigned</option>
+                {editing.account && !accounts.data?.some((a) => a.id === editing.account?.id) && (
+                  <option value={editing.account.id}>{editing.account.name}</option>
+                )}
+                {accounts.data?.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <QueryError error={accounts.error} retry={() => accounts.refetch()} />
+            <ErrorText error={assign.error} />
+            <Button
+              className="w-full"
+              disabled={assign.isPending || accountId === (editing.account?.id ?? null)}
+              onClick={() => assign.mutate({ id: editing.id, accountId })}
+            >
+              Save
+            </Button>
+          </div>
+        )}
+      </Sheet>
       <Sheet half title="Unlock statement" open={lockedStatement !== null} onClose={closePassword}>
         <form
           className="space-y-4"
@@ -92,7 +133,7 @@ export default function Statements() {
           Import a PDF or forward a statement by email.
         </Empty>
       ) : (
-        <div className="grid grid-cols-1 gap-x-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-4 lg:has-[>section+section]:grid-cols-2">
           {Array.from(groups, ([id, statements]) => (
             <Section key={id} title={statements[0].account?.name ?? 'Unassigned'}>
               <List>
@@ -101,7 +142,7 @@ export default function Statements() {
                   <div key={s.id} className="flex items-start gap-3 px-4 py-3">
                     <IconBadge icon={FileText} />
                     <div className="min-w-0 flex-1">
-                      <a href={`/api/statements/${s.id}/file`} target="_blank" rel="noreferrer" className="block">
+                      <a href={`/api/statements/${s.id}/file`} target="_blank" rel="noreferrer" className="block wrap-anywhere">
                         <p className="truncate text-body font-semibold">{s.periodLabel || 'Received ' + monthLabel(monthKey(new Date(s.receivedAt)))}</p>
                         <p className="ink-2 text-small">
                           {s.fileName} · {s.fromEmail ? 'from email' : 'uploaded'} · {dateTime(s.receivedAt)}
@@ -110,19 +151,16 @@ export default function Statements() {
                       </a>
                       <div className="mt-2.5 flex flex-wrap items-center gap-2">
                         <StatusAction s={s} busy={importSaved.isPending} onImport={() => void readStatement(s.id)} />
-                        <PillSelect
-                          className="max-w-48"
-                          value={s.account?.id ?? ''}
-                          onChange={(e) => assign.mutate({ id: s.id, accountId: e.target.value ? Number(e.target.value) : null })}
-                          aria-label="Account"
+                        <TextButton
+                          className="min-h-11 text-small"
+                          onClick={() => {
+                            assign.reset()
+                            setAccountId(s.account?.id ?? null)
+                            setEditing(s)
+                          }}
                         >
-                          <option value="">Unassigned</option>
-                          {(accounts.data ?? []).map((a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.name}
-                            </option>
-                          ))}
-                        </PillSelect>
+                          {s.account ? 'Change account' : 'Assign account'}
+                        </TextButton>
                       </div>
                     </div>
                   </div>

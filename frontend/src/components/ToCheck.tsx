@@ -223,12 +223,10 @@ function ItemCard({ item, onLater }: { item: Item; onLater?: () => void }) {
           {item.detail && <p className="ink-2 mt-0.5 text-label leading-relaxed">{item.detail}</p>}
         </div>
       </div>
-      <div className="mt-3.5">{item.body}</div>
-      {onLater && (
-        <button className="link tap ink-3 mt-3 text-small font-medium" onClick={onLater}>
-          Later
-        </button>
-      )}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="min-w-0 grow">{item.body}</div>
+        {onLater && <button className="link tap ink-2 min-h-11 text-small font-medium" onClick={onLater}>Later</button>}
+      </div>
     </Card>
   )
 }

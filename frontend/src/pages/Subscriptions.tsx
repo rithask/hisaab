@@ -150,7 +150,7 @@ function SubList({ items, onOpen }: { items: Subscription[]; onOpen: (s: Subscri
               {s.status === 'NEW' && <Badge tone="accent">new</Badge>}
               {s.priceChange && s.priceChange.to > s.priceChange.from && <Badge tone="attention">price up</Badge>}
             </span>
-            <span className="ink-2 block truncate text-small">
+            <span className="ink-2 block wrap-anywhere text-small">
               {s.status === 'STOPPED' ? `Last paid ${shortDate(s.lastPaid)}` : `Next ${shortDate(s.nextDue)}`} · {s.account}
             </span>
           </span>

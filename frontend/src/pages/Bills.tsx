@@ -116,7 +116,7 @@ function BillList({ bills, onSelect }: { bills: Bill[]; onSelect: (bill: Bill) =
           <span className="min-w-0 flex-1">
             <span className="block break-words text-body font-medium">{b.name}</span>
             <span className="ink-2 block break-words text-small">
-              {shortDate(b.due)} · {b.every}
+              {shortDate(b.due)}
               {b.account && !b.card ? ` · ${b.account}` : ''}
             </span>
           </span>
