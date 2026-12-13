@@ -82,7 +82,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
       key: `due-${id}`, icon: CreditCard, urgent: true,
       title: `${name} · ${moneyAuto(card.remainingDue)} ${card.statementSource === 'Estimated' ? 'estimated' : 'remaining'}`,
       detail: `${card.daysToDue < 0 ? 'Due date passed' : 'Due'} · ${shortDate(card.dueDate)}. Check your statement.`,
-      body: <Go to="/accounts">See the card</Go>,
+      body: <Go to="/accounts">View card</Go>,
     })
   }
   if (f?.backups && backup.data && (backup.data.lastError || backup.data.stale) && (backup.data.lastError || backup.data.lastOk))
@@ -120,7 +120,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
       detail: `${shortDate(i.at)} · ${reasonText(i.reasons[0], i)}`,
       body: <>
         <OddAnswers k={i.key} onOpen={() => setTxn(i.txnId)} />
-        {i.reasons[0].otherTxnId && <TextButton onClick={() => setTxn(i.reasons[0].otherTxnId!)}>Compare other entry</TextButton>}
+        {i.reasons[0].otherTxnId && <TextButton onClick={() => setTxn(i.reasons[0].otherTxnId!)}>View other</TextButton>}
       </>,
     })
   for (const r of (unusual.data?.refunds ?? []).filter((x) => x.status === 'LATE'))
@@ -177,7 +177,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
   return (
     <section className="mt-7">
       <div className="mb-2.5 flex items-baseline justify-between px-1">
-        <h2 className="text-title font-semibold">To check</h2>
+        <h2 className="text-title font-semibold">To review</h2>
         {!loading && queue.length > 1 && (
           <TextButton className="text-label" onClick={toggleAll}>
             {all ? 'One at a time' : `See all ${queue.length}`}
@@ -220,7 +220,7 @@ function ItemCard({ item, onLater }: { item: Item; onLater?: () => void }) {
       </div>
       <div className="mt-3.5">{item.body}</div>
       {onLater && (
-        <button className="link ink-3 mt-3 text-small font-medium" onClick={onLater}>
+        <button className="link tap ink-3 mt-3 text-small font-medium" onClick={onLater}>
           Later
         </button>
       )}
@@ -310,7 +310,7 @@ function EmailAnswers({ id, onOpen }: { id: number; onOpen: () => void }) {
   return (
     <Answers error={skip.error}>
       <Button size="sm" onClick={onOpen}>
-        Tell me what it is
+        Review message
       </Button>
       <Button size="sm" variant="secondary" disabled={skip.isPending} onClick={() => skip.mutate(undefined)}>
         Not a payment

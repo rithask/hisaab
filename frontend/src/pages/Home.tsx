@@ -7,7 +7,7 @@ import ToCheck from '../components/ToCheck'
 import TxnRow from '../components/TxnRow'
 import TxnSheet from '../components/TxnSheet'
 import { BigMoney, Button, Card, cx, Delta, List, Page, PageSkeleton, Section } from '../components/ui'
-import { money0, monthKey, shiftMonth } from '../format'
+import { money, money0, monthKey, shiftMonth } from '../format'
 
 /**
  * Home answers "am I okay?", top to bottom: what I have (cash after card dues), what needs me (one card at a time),
@@ -44,7 +44,7 @@ export default function Home() {
   }
 
   const prev = d.trend.find((m) => m.month === shiftMonth(month, -1))
-  const have = t.cash - t.cardOutstanding
+  const netCash = t.cash - t.cardOutstanding
   // Settings → General: investments can be left out of Home's net worth (they stay under Investments).
   const worth = showInvest ? t.netWorth : t.netWorth - t.investments
 
@@ -52,16 +52,22 @@ export default function Home() {
     <Page>
       {header}
 
-      {/* The one number: what's really mine to spend, cash after what I owe on cards. */}
+      {/* The one number: account balances less all card outstanding. */}
       <section className="mt-5">
-        <Link to="/accounts" className="block transition-opacity duration-quick active:opacity-60" aria-label="Accounts and cards">
+        <Link to="/accounts" className="block transition-opacity duration-quick active:opacity-60">
           <p className="ink-2 flex items-center gap-1 text-body">
-            You have <CaretRight size={13} className="ink-3" />
+            {t.cardOutstanding ? 'Accounts less card balances' : 'Account balance'} <CaretRight size={13} className="ink-3" />
           </p>
-          <BigMoney value={have} className={cx('mt-0.5 block text-display-sm leading-tight', have < 0 && 'text-negative')} />
-          <p className="ink-2 text-small">
-            {t.cardOutstanding > 0 ? `${money0(t.cash)} in your accounts, less ${money0(t.cardOutstanding)} on cards` : 'In your accounts'}
-          </p>
+          <BigMoney value={netCash} className={cx('mt-0.5 block text-display-sm leading-tight', netCash < 0 && 'text-negative')} />
+          {t.cardOutstanding !== 0 && (
+            <dl className="ink-2 mt-2 space-y-1 text-label tabular">
+              <div className="flex flex-wrap justify-between gap-x-2"><dt>Accounts</dt><dd>{money(t.cash)}</dd></div>
+              <div className="flex flex-wrap justify-between gap-x-2">
+                <dt>{t.cardOutstanding > 0 ? 'Card outstanding' : 'Card credit'}</dt>
+                <dd>{money(Math.abs(t.cardOutstanding))}</dd>
+              </div>
+            </dl>
+          )}
         </Link>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-label">
           <Link to="/reports" className="link flex items-center gap-1">

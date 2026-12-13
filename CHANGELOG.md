@@ -11,6 +11,7 @@ must do when upgrading (marked **Upgrade:**).
 
 ### Changed
 - Group More and Settings destinations and keep status badges.
+- Show account and card balances separately on Home and simplify review actions.
 
 ## [0.20.0] - 2026-12-13
 
