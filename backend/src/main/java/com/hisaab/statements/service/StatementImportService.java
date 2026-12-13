@@ -214,9 +214,10 @@ public class StatementImportService {
             }
         }
 
+        var candidates = new StatementCandidates(existing, earlier);
         List<Pair> pairs = new ArrayList<>();
         for (StatementImportLine l : ls) {
-            for (Transaction transaction : existing) {
+            for (Transaction transaction : candidates.forLine(l)) {
                 boolean seenBefore = earlier.getOrDefault(transaction.getId(),
                         List.of()).stream().anyMatch(e -> sameLine(e, l));
                 if (seenBefore) pairs.add(new Pair(l, transaction, 2000, true, "Matched when this statement was imported before"));
