@@ -125,7 +125,7 @@ function RefundList({ refunds, onOpen }: { refunds: RefundWatch[]; onOpen: (id: 
           <IconBadge icon={ArrowCounterClockwise} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-body font-medium">{r.name ?? 'Payment'}</span>
-            <span className="ink-2 block truncate text-small">
+            <span className="ink-2 block wrap-anywhere text-small">
               {r.status === 'ARRIVED' ? `Came back ${shortDate(r.refundedAt!)}` : `Paid ${shortDate(r.paidAt)} · expected by ${shortDate(r.expectedBy)}`}
             </span>
           </span>

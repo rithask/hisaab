@@ -257,23 +257,6 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
   )
 }
 
-/** Compact pill-shaped dropdown for filter rows. */
-export function PillSelect({ active, className, ...p }: SelectHTMLAttributes<HTMLSelectElement> & { active?: boolean }) {
-  return (
-    <span className="relative inline-flex shrink-0">
-      <select
-        {...p}
-        className={cx(
-          'pressable h-11 appearance-none rounded-full pl-4 pr-9 text-small font-semibold outline-none',
-          active ? 'bg-ink text-surface' : 'bg-surface text-ink ring-1 ring-line-strong',
-          className,
-        )}
-      />
-      <CaretDown size={14} className={cx('pointer-events-none absolute right-3 top-1/2 -translate-y-1/2', active ? 'text-bg' : 'text-ink-3')} />
-    </span>
-  )
-}
-
 function filterStyle(active = false, className?: string) {
   return cx(
     'pressable tap inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 rounded-full px-2 text-small font-semibold transition-colors duration-quick sm:px-3.5',

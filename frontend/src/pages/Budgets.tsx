@@ -24,7 +24,7 @@ import {
   IconBadge,
   MORE,
 } from '../components/ui'
-import { money, money0, monthKey } from '../format'
+import { moneyAuto, monthKey } from '../format'
 import { categoryIcon } from '../icons'
 import { useCategories, useFeature, useMoneyMutation } from '../hooks'
 
@@ -72,11 +72,11 @@ export default function Budgets() {
                 <Card>
                   <p className="ink-2 text-small">Budgeted categories</p>
                   <p className="display mt-0.5 text-heading">
-                    {money0(spent)} <span className="ink-3 text-title font-medium">of {money0(limit)}</span>
+                    {moneyAuto(spent)} <span className="ink-3 text-title font-medium">of {moneyAuto(limit)}</span>
                   </p>
                   {limit > 0 && <Meter pct={(100 * spent) / limit} className="mt-3" />}
                   <p className="mt-2 text-label">
-                    {money(Math.abs(limit - spent))} {spent > limit ? 'over budget' : 'remaining'}
+                    {moneyAuto(Math.abs(limit - spent))} {spent > limit ? 'over budget' : 'remaining'}
                   </p>
                 </Card>
                 <Section title="Categories">
@@ -132,10 +132,10 @@ export function BudgetLine({ b }: { b: Budget }) {
     <div className="flex items-center gap-3">
       <IconBadge icon={Icon} color={b.color} />
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
           <span className="truncate text-body font-medium">{b.name}</span>
-          <span className="tabular shrink-0 text-label">
-            <b>{money0(b.spent)}</b> <span className="ink-3">/ {money0(b.limit)}</span>
+          <span className="tabular text-label">
+            <b>{moneyAuto(b.spent)}</b> <span className="ink-3">/ {moneyAuto(b.limit)}</span>
           </span>
         </div>
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
@@ -143,8 +143,8 @@ export function BudgetLine({ b }: { b: Budget }) {
         </div>
         <p className="ink-2 mt-1 text-caption">
           {b.status === 'OVER'
-            ? `${money0(-b.remaining)} over`
-            : `${money0(b.remaining)} left${b.projected > b.limit ? ` · on pace for ${money0(b.projected)}` : ''}`}
+            ? `${moneyAuto(-b.remaining)} over`
+            : `${moneyAuto(b.remaining)} left${b.projected > b.limit ? ` · on pace for ${moneyAuto(b.projected)}` : ''}`}
         </p>
       </div>
     </div>
