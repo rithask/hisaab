@@ -42,7 +42,7 @@ public class ReviewService {
         Instant from = start.atStartOfDay(Money.ZONE).toInstant(), to = until.atStartOfDay(Money.ZONE).toInstant();
         var r = reports.report(from, to);
         LocalDate previousEnd = until.equals(end) ? start : today.minusYears(1).plusDays(1);
-        var last = reports.report(start.minusYears(1).atStartOfDay(Money.ZONE).toInstant(),
+        var last = reports.totals(start.minusYears(1).atStartOfDay(Money.ZONE).toInstant(),
                 previousEnd.atStartOfDay(Money.ZONE).toInstant());
 
         List<ReviewMonthResponse> months = reports.monthly(YearMonth.of(year, 12), 12).stream()

@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Skip unused breakdowns when comparing periods in Insights and Year in review.
 - Refresh affected views after edits and keep unrelated screens cached.
 - Load transaction and message editors when opened.
 - Show the loading screen immediately and check the session and time zone together.

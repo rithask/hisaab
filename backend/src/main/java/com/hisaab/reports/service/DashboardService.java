@@ -13,6 +13,7 @@ import com.hisaab.reports.dto.DashboardResponse;
 import com.hisaab.reports.dto.DashboardTotalsResponse;
 import com.hisaab.reports.dto.MonthTotalResponse;
 import com.hisaab.reports.dto.NetWorthPointResponse;
+import com.hisaab.reports.dto.PeriodTotalsResponse;
 import com.hisaab.reports.dto.ReportResponse;
 import com.hisaab.reports.dto.ReviewResponse;
 import com.hisaab.reports.dto.TotalsResponse;
@@ -81,6 +82,10 @@ public class DashboardService {
                                       Instant to) {
         if (from != null && to != null) return reports.report(from, to);
         return report(month);
+    }
+
+    public PeriodTotalsResponse periodTotals(Instant from, Instant to) {
+        return reports.totals(from, to);
     }
 
     private ReportResponse report(String month) {

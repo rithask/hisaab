@@ -4,6 +4,7 @@ import com.hisaab.reports.service.DashboardService;
 import com.hisaab.reports.dto.DashboardResponse;
 import com.hisaab.reports.dto.MonthTotalResponse;
 import com.hisaab.reports.dto.NetWorthPointResponse;
+import com.hisaab.reports.dto.PeriodTotalsResponse;
 import com.hisaab.reports.dto.ReportResponse;
 import com.hisaab.reports.dto.ReviewResponse;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,6 +42,11 @@ public class DashboardController {
                                       @RequestParam(required = false) Instant from,
                                       @RequestParam(required = false) Instant to) {
         return reports.report(month, from, to);
+    }
+
+    @GetMapping("/reports/totals")
+    public PeriodTotalsResponse periodTotals(@RequestParam Instant from, @RequestParam Instant to) {
+        return reports.periodTotals(from, to);
     }
 
     // ---- net worth

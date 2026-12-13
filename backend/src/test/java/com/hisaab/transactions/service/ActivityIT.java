@@ -68,6 +68,9 @@ class ActivityIT {
                 midnight.plusSeconds(1), false, null, null, null, null, true);
         var page = transactions.list(filter, "newest", 0, 1, true);
         var report = reports.report(filter.from(), filter.to());
+        var comparison = reports.totals(filter.from(), filter.to());
+        assertThat(comparison.expense()).isEqualByComparingTo(report.expense());
+        assertThat(comparison.income()).isEqualByComparingTo(report.income());
         assertThat(page.total()).isEqualTo(2);
         assertThat(page.expense()).isEqualByComparingTo("50.01").isEqualByComparingTo(report.expense());
         assertThat(page.income()).isEqualByComparingTo("10.00").isEqualByComparingTo(report.income());
