@@ -73,14 +73,14 @@ export default function Reports() {
   const { until, previous: prevStart, previousEnd, comparable } = periodBounds(view, start, today())
   const period = useQuery({ queryKey: ['reports', view, start, until], queryFn: () => report(start, until) })
   const previous = useQuery({
-    queryKey: ['reports', view, prevStart, previousEnd],
-    queryFn: () => report(prevStart, previousEnd),
+    queryKey: ['reports', 'totals', prevStart, previousEnd],
+    queryFn: () => api<Pick<Report, 'expense' | 'income'>>('/reports/totals' + qs({ from: instant(prevStart), to: instant(previousEnd) })),
     enabled: comparable && !selected,
   })
   const months = useQuery({
     queryKey: ['reports-monthly', start.slice(0, 7)],
     queryFn: () => api<{ month: string; expense: number; income: number }[]>('/reports/monthly' + qs({ until: start.slice(0, 7), months: 6 })),
-    enabled: view === 'month',
+    enabled: view === 'month' && !selected,
   })
 
   // What the details below are about: the chosen day, or the whole period.

@@ -4,6 +4,7 @@ import com.hisaab.reports.dto.CategoryTotalResponse;
 import com.hisaab.reports.dto.DayTotalResponse;
 import com.hisaab.reports.dto.MerchantTotalResponse;
 import com.hisaab.reports.dto.MonthTotalResponse;
+import com.hisaab.reports.dto.PeriodTotalsResponse;
 import com.hisaab.reports.dto.ReportResponse;
 import com.hisaab.common.model.Direction;
 import com.hisaab.common.util.Money;
@@ -60,14 +61,20 @@ public class ReportService {
         return m.signum() < 0 ? BigDecimal.ZERO.setScale(2) : m;
     }
 
-    public ReportResponse report(Instant from, Instant to) {
+    public PeriodTotalsResponse totals(Instant from, Instant to) {
         var p = new MapSqlParameterSource().addValue("from", Timestamp.from(from)).addValue("to", Timestamp.from(to));
         BigDecimal income = BigDecimal.ZERO, expense = BigDecimal.ZERO;
         for (var row : jdbc.queryForList(EFFECTIVE + "select direction, coalesce(sum(amt),0) total from eff group by direction", p)) {
             if ("DEBIT".equals(row.get("direction"))) expense = (BigDecimal) row.get("total");
             else income = (BigDecimal) row.get("total");
         }
-        return new ReportResponse(from, to, income, expense,
+        return new PeriodTotalsResponse(income, expense);
+    }
+
+    public ReportResponse report(Instant from, Instant to) {
+        var totals = totals(from, to);
+        var p = new MapSqlParameterSource().addValue("from", Timestamp.from(from)).addValue("to", Timestamp.from(to));
+        return new ReportResponse(from, to, totals.income(), totals.expense(),
                 byCategory(p, "DEBIT"), byCategory(p, "CREDIT"),
                 merchants(p, "DEBIT"), merchants(p, "CREDIT"), daily(p));
     }
