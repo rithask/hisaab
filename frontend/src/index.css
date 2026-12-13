@@ -51,6 +51,7 @@
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-control: var(--control);
   --color-surface-2: var(--surface-2);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
@@ -77,6 +78,7 @@
   color-scheme: light;
   --bg: #f4f4f5;
   --surface: #ffffff;
+  --control: #e8e8ec;
   --surface-2: #f4f4f5;
   --surface-glass: rgba(255, 255, 255, 0.86);
   --line: #ececee;
@@ -120,6 +122,7 @@
     color-scheme: dark;
     --bg: #000000;
     --surface: #131315;
+    --control: #242428;
     --surface-2: #1d1d20;
     --surface-glass: rgba(19, 19, 21, 0.86);
     --line: #222225;

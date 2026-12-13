@@ -83,7 +83,7 @@ export default function Inbox() {
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Chip active={filter === 'NEEDS_REVIEW'} onClick={() => setFilter('NEEDS_REVIEW')}>To review</Chip>
           <Chip active={!filter} onClick={() => setFilter('')}>All</Chip>
-          <Dropdown label="Filter messages" value={filter || undefined} onChange={setFilter}
+          <Dropdown compact selected={!!filter && filter !== 'NEEDS_REVIEW'} label="Filter messages" value={filter || undefined} onChange={setFilter}
             options={(Object.keys(tone) as EmailStatus[]).map(value => ({ value, label: label(value) }))}>
             {filter && filter !== 'NEEDS_REVIEW' ? label(filter) : 'Filter'}
           </Dropdown>
