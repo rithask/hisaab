@@ -29,6 +29,10 @@ spring:
       static-locations: classpath:/static/, file:${APP_STATIC_DIR:../frontend/dist}/
 
 server:
+  compression:
+    enabled: true
+    min-response-size: 2KB
+    mime-types: text/html,text/css,text/javascript,application/javascript,application/json,image/svg+xml
   port: ${PORT:8080}
   # Behind a reverse proxy (Caddy), trust its X-Forwarded-Proto/-For/-Host the standard Tomcat way: only from private
   # addresses (10/8, 172.16/12, 192.168/16, 100.64/10 for Tailscale, localhost). That's how the app knows a request came
