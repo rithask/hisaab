@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { X } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { api, type Learned } from '../../api'
-import { Card, Confirm, ErrorText, FieldLabel, IconButton, TextButton } from '../../components/ui'
+import { DetailAction, Card, Confirm, ErrorText, FieldLabel, IconButton, TextButton } from '../../components/ui'
 import { dateTime, plural, shortDate } from '../../format'
 import { useMoneyMutation } from '../../hooks'
 
@@ -117,8 +117,7 @@ function EmailSenders({ trusted, banks }: { trusted: Learned['trustedDomains']; 
   return (
     <section>
       <FieldLabel>Trusted email senders</FieldLabel>
-      <details>
-        <summary className="link cursor-pointer py-3 text-label">Always trusted banks</summary>
+      <DetailAction title="Always trusted banks">
         <ul className="divide-y divide-line rounded-box bg-surface-2 px-3">
           {banks.map((b) => (
             <li key={b.institution} className="py-2.5 text-small">
@@ -127,7 +126,7 @@ function EmailSenders({ trusted, banks }: { trusted: Learned['trustedDomains']; 
             </li>
           ))}
         </ul>
-      </details>
+      </DetailAction>
       <ErrorText error={untrust.error} />
       {trusted.length > 0 && (
         <ul className="mt-3 space-y-2">

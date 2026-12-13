@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { api, type NetWorthPoint } from '../api'
 import { NetWorthChart } from '../components/charts'
-import { BigMoney, Card, Delta, Page, PageHeader, PageSkeleton, QueryError, Section, Segmented } from '../components/ui'
+import { DetailAction, BigMoney, Card, Delta, Page, PageHeader, PageSkeleton, QueryError, Section, Segmented } from '../components/ui'
 import { money0, shortDate } from '../format'
 
 type Range = '1m' | '3m' | '6m' | '1y' | 'all'
@@ -54,10 +54,9 @@ export default function NetWorth() {
               <NetWorthChart points={pts} height={220} />
             </Card>
             {estimated.length > 0 && (
-              <details className="ink-2 mt-2 px-1 text-small">
-                <summary className="link cursor-pointer py-3">Dashed line · Estimated values</summary>
+              <DetailAction title="Dashed line · Estimated values" info>
                 Missing balances use recorded transactions and the earliest available investment value.
-              </details>
+              </DetailAction>
             )}
             <Section title="Made up of">
               <Card className="grid grid-cols-2 gap-3">

@@ -1,10 +1,10 @@
-import { ChatText, Envelope } from '@phosphor-icons/react'
+import { Envelope } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SyncMail } from '../../components/SyncMail'
 import { TokenList } from '../../components/ApiTokens'
 import { CopyButton } from '../../components/SmsPasteSheet'
-import { Badge, Card, Section, Segmented, IconBadge } from '../../components/ui'
+import { DetailAction, Badge, Card, Section, Segmented, IconBadge } from '../../components/ui'
 import { dateTime } from '../../format'
 import { useSettings } from '../../hooks'
 
@@ -30,13 +30,12 @@ export function MailSection() {
               <SyncMail />
             </div>
           ) : (
-            <details className="mt-2 text-label">
-              <summary className="link cursor-pointer py-3">Set up email</summary>
+            <DetailAction title="Set up email">
               <p className="ink-2 break-words leading-relaxed">
                 Start the server with <code className="rounded bg-surface-2 px-1">MAIL_HOST</code>, <code className="rounded bg-surface-2 px-1">MAIL_USERNAME</code> and{' '}
                 <code className="rounded bg-surface-2 px-1">MAIL_PASSWORD</code>. Gmail: imap.gmail.com · iCloud: imap.mail.me.com, with an app-specific password.
               </p>
-            </details>
+            </DetailAction>
           )}
         </Card>
       </Section>
@@ -54,10 +53,7 @@ function SmsForwarding() {
   return (
     <Section title="SMS forwarding">
       <Card className="mb-3 p-4">
-        <details>
-          <summary className="link cursor-pointer py-3 font-medium">
-            <ChatText className="mr-2 inline" size={20} />Set up SMS
-          </summary>
+        <DetailAction title="Set up SMS">
           <p className="ink-2 text-small">Use an SMS token for each phone that can reach this server.</p>
           <div className="mt-3 rounded-card bg-surface-2 p-3">
             <p className="ink-2 text-caption font-medium">Endpoint</p>
@@ -110,7 +106,7 @@ function SmsForwarding() {
   -d '{"sender":"AX-HDFCBK","text":"Sent Rs.500.00 From HDFC Bank A/C *2286 To RAHUL On 05/11/26 Ref 531234567890"}'`}</pre>
             )}
           </div>
-        </details>
+        </DetailAction>
       </Card>
     </Section>
   )

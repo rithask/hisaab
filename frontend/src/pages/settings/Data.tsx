@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { api, type BackupStatus, type MailImport } from '../../api'
 import { DatePicker } from '../../components/DatePicker'
-import { Badge, Button, Card, Chip, ErrorText, Meter, Section, IconBadge } from '../../components/ui'
+import { DetailAction, Badge, Button, Card, Chip, ErrorText, Meter, Section, IconBadge } from '../../components/ui'
 import { count, dateTime, shortDate, ymd, fileSize } from '../../format'
 import { useMoneyMutation, useSettings } from '../../hooks'
 import { ResetCard } from './Reset'
@@ -57,11 +57,10 @@ function BackupsCard() {
           </ul>
         )}
         <p className="ink-2 mt-3 text-small">Keep a copy outside this server for safety.</p>
-        <details className="text-small">
-          <summary className="link cursor-pointer py-3">Backup details</summary>
+        <DetailAction title="Backup details" info>
           <p>Each ZIP includes your database, statements and restore steps.</p>
           {b?.dir && <p className="ink-2 break-all">Server folder · {b.dir}</p>}
-        </details>
+        </DetailAction>
       </Card>
     </Section>
   )

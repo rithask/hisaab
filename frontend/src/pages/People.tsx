@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { api, type Person } from '../api'
 import {
   Avatar,
+  HistoryButton,
   Button,
   Card,
   QueryError,
@@ -23,7 +24,7 @@ import {
 import { money } from '../format'
 import { useExpansion, useMoneyMutation, usePeople } from '../hooks'
 
-function BalanceGroup({ people }: { people: Person[] }) {
+function BalanceGroup({ people, showDirection = false }: { people: Person[]; showDirection?: boolean }) {
   return (
     <List>
       {people.map((person) => {
@@ -40,6 +41,7 @@ function BalanceGroup({ people }: { people: Person[] }) {
                 <span className="min-w-0 truncate font-medium">{person.name}</span>
                 {amount > 0 && <strong className="tabular">{money(amount)}</strong>}
               </div>
+              {showDirection && <p className="ink-2 text-small">{person.outstanding > 0 ? 'Owed to you' : 'You owe'}</p>}
               {showProgress && (
                 <>
                   <Meter pct={(100 * repaid) / borrowed} className="mt-2" />
@@ -66,6 +68,7 @@ export default function People({ compact = false }: { compact?: boolean }) {
     { label: 'You owe', people: list.filter((person) => person.outstanding < 0), tone: 'text-negative' },
     { label: 'Owed to you', people: list.filter((person) => person.outstanding > 0), tone: 'text-positive' },
   ]
+  const outstanding = list.filter((person) => person.outstanding !== 0)
   const hasHistory = (person: Person) => person.owed || person.paidForMe || person.paid || person.paidBack
   const settled = list.filter((person) => !person.outstanding && hasHistory(person))
   const unused = list.filter((person) => !person.outstanding && !hasHistory(person))
@@ -84,7 +87,7 @@ export default function People({ compact = false }: { compact?: boolean }) {
           <>
             <Card className="flex flex-wrap gap-4">
               {groups.map((group) => (
-                <div key={group.label} className="grow">
+                <div key={group.label} className="min-w-fit flex-1">
                   <p className="ink-2 text-small">{group.label}</p>
                   <strong className={`tabular text-subheading ${group.tone}`}>
                     {money(group.people.reduce((sum, person) => sum + Math.abs(person.outstanding), 0))}
@@ -92,26 +95,34 @@ export default function People({ compact = false }: { compact?: boolean }) {
                 </div>
               ))}
             </Card>
-            <div className={compact ? undefined : 'grid grid-cols-1 gap-x-4 lg:grid-cols-2'}>
-              {groups.map(
-                (group) =>
-                  group.people.length > 0 && (
-                    <Section key={group.label} title={group.label}>
-                      <BalanceGroup people={group.people} />
-                    </Section>
-                  ),
-              )}
-            </div>
+            {outstanding.length > 0 && outstanding.length <= 4 ? (
+              <Section title="Outstanding">
+                <BalanceGroup people={outstanding} showDirection />
+              </Section>
+            ) : (
+              <div className={compact ? undefined : 'grid grid-cols-1 gap-x-4 lg:grid-cols-2'}>
+                {groups.map(
+                  (group) =>
+                    group.people.length > 0 && (
+                      <Section key={group.label} title={group.label}>
+                        <BalanceGroup people={group.people} />
+                      </Section>
+                    ),
+                )}
+              </div>
+            )}
             {unused.length > 0 && (
               <Section title="No splits yet">
                 <BalanceGroup people={unused} />
               </Section>
             )}
             {settled.length > 0 && (
-              <details open={settledOpen} onToggle={(event) => setSettledOpen(event.currentTarget.open)} className="mt-4">
-                <summary className="row cursor-pointer py-3 font-semibold">Settled · {settled.length}</summary>
-                <BalanceGroup people={settled} />
-              </details>
+              <>
+                <HistoryButton label="Settled" count={settled.length} onClick={() => setSettledOpen(true)} />
+                <Sheet view title="Settled" open={settledOpen} onClose={() => setSettledOpen(false)}>
+                  <BalanceGroup people={settled} />
+                </Sheet>
+              </>
             )}
           </>
         ))}

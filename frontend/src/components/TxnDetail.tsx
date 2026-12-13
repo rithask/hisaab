@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowCounterClockwise, ArrowsLeftRight, Bank, CreditCard, Users, GraduationCap, CaretDown, Envelope, PencilSimple, Trash, Wallet } from '@phosphor-icons/react'
-import { motion } from 'motion/react'
+import { ArrowCounterClockwise, ArrowsLeftRight, Bank, CreditCard, Users, GraduationCap, DotsThree, Envelope, PencilSimple, Trash, Wallet } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { api, ApiError, type RefundWatch, type TeachResult, type Txn } from '../api'
 import { dateTime, money, shortDate, ymd } from '../format'
@@ -13,7 +12,6 @@ import EditPayment from './EditPayment'
 import TeachForm from './TeachForm'
 import { settledLabel } from './TxnRow'
 import { Badge, Button, Confirm, cx, ErrorText, Field, Input, List, Sheet, Textarea, BigMoney, MoreRow, Fold, InfoBox, TextButton } from './ui'
-import { MOVE } from '../motion'
 import { SplitEditor } from './SplitEditor'
 
 /** One transaction in its window: amount, payee, category, and what applies to it (a split, a repayment, a refund). */
@@ -283,22 +281,20 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
         </div>
       )}
 
-      {/* Everything else, folded away */}
+      {/* Secondary actions and notes */}
       <div>
-        <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="pressable ink-2 flex min-h-11 w-full items-center justify-between rounded-box px-1 py-2 text-label font-medium">
+        <button type="button" onClick={() => setMore(true)} aria-haspopup="dialog" className="pressable ink-2 flex min-h-11 w-full items-center justify-between rounded-box px-1 py-2 text-label font-medium">
           <span>
             More
-            {extras && !more ? <span className="ml-2 text-accent">{extras}</span> : null}
+            {extras ? <span className="ml-2 text-accent">{extras}</span> : null}
           </span>
-          <motion.span animate={{ rotate: more ? 180 : 0 }} transition={MOVE}>
-            <CaretDown size={14} weight="bold" />
-          </motion.span>
+          <DotsThree size={22} weight="bold" />
         </button>
-        <Fold open={more}>
+        <Sheet view half open={more} title="More actions" onClose={() => setMore(false)}>
           <div className="space-y-3 pt-2">
             <div className="surface overflow-hidden rounded-card [&>*+*]:border-t [&>*+*]:border-line">
               {fromAlert && !fixed && (
-                <MoreRow icon={GraduationCap} onClick={() => setFixing(true)}>
+                <MoreRow icon={GraduationCap} onClick={() => { setMore(false); setFixing(true) }}>
                   Teach Hisaab
                 </MoreRow>
               )}
@@ -336,7 +332,7 @@ export function TxnDetail({ txn, onClose }: { txn: Txn; onClose: () => void }) {
               {t.reportedBalance != null ? ` · Balance after: ${money(t.reportedBalance)}` : ''}
             </p>
           </div>
-        </Fold>
+        </Sheet>
       </div>
     </div>
   )

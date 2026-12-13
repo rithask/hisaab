@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarCheck, CreditCard, Repeat } from '@phosphor-icons/react'
 import { api, type Bill } from '../api'
-import { Badge, Card, Button, QueryError, ErrorText, Empty, List, PageSkeleton, Section, IconBadge } from '../components/ui'
+import { DetailAction, Badge, Card, Button, QueryError, ErrorText, Empty, List, PageSkeleton, Section, IconBadge } from '../components/ui'
 import { money, shortDate } from '../format'
 import { useMoneyMutation } from '../hooks'
 
@@ -78,10 +78,9 @@ export function BillsPart() {
                     ),
                 )}
               </div>
-              <details className="ink-2 mt-2 px-1 text-small">
-                <summary className="link cursor-pointer py-3">How bills are detected</summary>
+              <DetailAction title="How bills are detected" info>
                 Similar payments at regular intervals become bills. Choose “Not a bill” to stop tracking one.
-              </details>
+              </DetailAction>
             </>
           )}
         </div>

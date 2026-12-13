@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { StatementForm } from '../components/StatementForm'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, qs, type Email, type EmailStatus, type TeachResult } from '../api'
-import { Badge, Button, Chip, Dropdown, QueryError, Skeleton, Confirm, cx, Empty, ErrorText, List, Notice, PageHeader, Sheet, Page } from '../components/ui'
+import { DetailAction, Badge, Button, Chip, Dropdown, QueryError, Skeleton, Confirm, cx, Empty, ErrorText, List, Notice, PageHeader, Sheet, Page } from '../components/ui'
 import { count, dateTime } from '../format'
 import { SyncMail } from '../components/SyncMail'
 import { useAccounts, useMoneyMutation, useSettings } from '../hooks'
@@ -172,10 +172,9 @@ export function EmailView({ id, onDone }: { id: number; onDone: () => void }) {
         )}
       </div>
       {!teaching && e.data.bodyText && (
-        <details>
-          <summary className="link cursor-pointer py-3">View original</summary>
+        <DetailAction title="View original">
           <pre className="max-h-[45dvh] overflow-auto whitespace-pre-wrap break-words rounded-card bg-surface-2 p-3 font-mono text-caption leading-relaxed">{e.data.bodyText}</pre>
-        </details>
+        </DetailAction>
       )}
       {taught && (
         <Notice tone="positive">
