@@ -24,7 +24,7 @@ public record HomeReviewService(TransactionFacade transactions, CategoryService 
                                 FeatureService features) {
     public HomeReviewResponse review() {
         var filter = ActivityFilter.uncategorizedSince(Instant.now().minus(30, ChronoUnit.DAYS));
-        var loose = transactions.list(filter, "newest", 0, 10, false).items();
+        var loose = transactions.slice(filter, "newest", 0, 10).items();
         return new HomeReviewResponse(loose, loose.isEmpty() ? List.of() : categories.categories(),
                 unusual.overview(), subscriptions.overview().alerts(),
                 features.on(Feature.BUDGETS) ? budgets.month(YearMonth.now(Money.ZONE)).stream()

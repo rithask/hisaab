@@ -3,6 +3,7 @@ package com.hisaab.transactions.service;
 import com.hisaab.accounts.service.AccountService;
 import com.hisaab.categories.service.CategorizationService;
 import com.hisaab.transactions.dto.ActivityFilter;
+import com.hisaab.transactions.dto.ActivitySliceResponse;
 import com.hisaab.transactions.dto.ActivityPageResponse;
 import com.hisaab.transactions.repository.ActivityQuery;
 import com.hisaab.transactions.repository.TransactionRepository;
@@ -67,18 +68,29 @@ public class TransactionFacade {
 
     @Transactional(readOnly = true)
     public ActivityPageResponse list(ActivityFilter filter, String sort, int page, int size, boolean summarize) {
+        var selection = activity.matching(filter);
+        Page<Transaction> results = ledger.findAll(selection, pageRequest(sort, page, size));
+        var totals = summarize ? activity.totals(selection) : null;
+        return new ActivityPageResponse(views.page(results.getContent()), page, results.getSize(),
+                results.getTotalElements(), results.hasNext(), totals == null ? null : totals.expense(),
+                totals == null ? null : totals.income(), totals == null ? null : totals.dailyExpense());
+    }
+
+    /** Load one extra row to determine hasMore without recounting the selection. */
+    @Transactional(readOnly = true)
+    public ActivitySliceResponse slice(ActivityFilter filter, String sort, int page, int size) {
+        var results = ledger.findBy(activity.matching(filter), query -> query.slice(pageRequest(sort, page, size)));
+        return new ActivitySliceResponse(views.page(results.getContent()), page, results.getSize(), results.hasNext());
+    }
+
+    private PageRequest pageRequest(String sort, int page, int size) {
         Sort order = switch (sort) {
             case "oldest" -> Sort.by(Sort.Direction.ASC, "occurredAt", "id");
             case "largest" -> Sort.by(Sort.Order.desc("amount"), Sort.Order.desc("occurredAt"), Sort.Order.desc("id"));
             case "smallest" -> Sort.by(Sort.Order.asc("amount"), Sort.Order.desc("occurredAt"), Sort.Order.desc("id"));
             default -> Sort.by(Sort.Direction.DESC, "occurredAt", "id");
         };
-        var selection = activity.matching(filter);
-        Page<Transaction> results = ledger.findAll(selection, PageRequest.of(page, Math.min(size, 200), order));
-        var totals = summarize ? activity.totals(selection) : null;
-        return new ActivityPageResponse(views.page(results.getContent()), page, results.getSize(),
-                results.getTotalElements(), results.hasNext(), totals == null ? null : totals.expense(),
-                totals == null ? null : totals.income(), totals == null ? null : totals.dailyExpense());
+        return PageRequest.of(page, Math.min(size, 200), order);
     }
 
     @Transactional(readOnly = true)

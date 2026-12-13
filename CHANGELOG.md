@@ -10,6 +10,7 @@ must do when upgrading (marked **Upgrade:**).
 ## [Unreleased]
 
 ### Changed
+- Cancel superseded Activity searches and load additional rows without recounting all matches.
 - Load Home balances and recent activity together, with secondary checks in a separate request.
 - Skip unused breakdowns when comparing periods in Insights and Year in review.
 - Refresh affected views after edits and keep unrelated screens cached.

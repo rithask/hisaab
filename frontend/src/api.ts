@@ -8,10 +8,10 @@ export class ApiError extends Error {
   }
 }
 
-type Opts = { method?: string; body?: unknown; form?: FormData }
+type Opts = { signal?: AbortSignal; method?: string; body?: unknown; form?: FormData }
 
 export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T> {
-  const init: RequestInit = { method: opts.method ?? (opts.body || opts.form ? 'POST' : 'GET'), credentials: 'same-origin' }
+  const init: RequestInit = { signal: opts.signal, method: opts.method ?? (opts.body || opts.form ? 'POST' : 'GET'), credentials: 'same-origin' }
   if (!navigator.onLine && init.method !== 'GET') throw new ApiError(0, "You're offline. Reconnect before saving.")
   if (opts.form) init.body = opts.form
   else if (opts.body !== undefined) {
@@ -22,6 +22,7 @@ export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T
   try {
     res = await fetch('/api' + path, init)
   } catch {
+    opts.signal?.throwIfAborted()
     // No connection (or the server is down). Reads may still come from the copy the app saved for offline use.
     throw new ApiError(0, navigator.onLine ? "Can't reach the server. Try again in a moment." : "You're offline. Try again when you're connected.")
   }
@@ -150,7 +151,8 @@ export interface Txn {
   paidBackTo?: { id: number; name: string }[]
 }
 
-export interface ActivityPage extends Page<Txn> {
+export interface ActivityPage extends Omit<Page<Txn>, 'total'> {
+  total?: number
   expense?: number
   income?: number
   dailyExpense?: Record<string, number>

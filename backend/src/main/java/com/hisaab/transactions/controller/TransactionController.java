@@ -11,6 +11,7 @@ import com.hisaab.transactions.dto.TransactionUpdateResponse;
 import com.hisaab.transactions.dto.TransferLinkRequest;
 import com.hisaab.transactions.dto.TransferToRequest;
 import com.hisaab.transactions.dto.ActivityFilter;
+import com.hisaab.transactions.dto.ActivitySliceResponse;
 import com.hisaab.transactions.dto.ActivityPageResponse;
 
 import org.springframework.web.bind.annotation.*;
@@ -24,6 +25,14 @@ public class TransactionController {
 
     public TransactionController(TransactionFacade transactions) {
         this.transactions = transactions;
+    }
+
+    @GetMapping("/slice")
+    public ActivitySliceResponse slice(@ModelAttribute ActivityFilter filter,
+                                       @RequestParam(defaultValue = "newest") String sort,
+                                       @RequestParam(defaultValue = "0") int page,
+                                       @RequestParam(defaultValue = "50") int size) {
+        return transactions.slice(filter, sort, page, size);
     }
 
     @GetMapping
