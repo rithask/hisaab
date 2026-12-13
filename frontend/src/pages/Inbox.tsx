@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowsClockwise, ChatText, GraduationCap, EnvelopeOpen, EnvelopeSimple, ShieldCheck, UploadSimple } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, qs, type Email, type EmailStatus, type TeachResult } from '../api'
 import { Badge, Button, Chip, Confirm, cx, Empty, ErrorText, List, Notice, PageHeader, Section, Sheet, Page } from '../components/ui'
 import { count, dateTime } from '../format'
@@ -122,16 +123,18 @@ function EmailList({ items, onOpen }: { items: Email[]; onOpen: (id: number) => 
   )
 }
 
-export function EmailView({ id }: { id: number; onDone: () => void }) {
+export function EmailView({ id, onDone }: { id: number; onDone: () => void }) {
   const e = useQuery({ queryKey: ['email', id], queryFn: () => api<Email>(`/emails/${id}`) })
   const reprocess = useMoneyMutation(() => api<Email>(`/emails/${id}/reprocess`, { method: 'POST' }))
+  const dismiss = useMoneyMutation(() => api(`/emails/${id}/ignore`, { method: 'POST' }), onDone)
   const skip = useMoneyMutation(() => api<{ learned: boolean; conflicts: number; alsoSkipped: number }>(`/emails/${id}/not-a-transaction`, { method: 'POST' }))
   const trust = useMoneyMutation(() => api<{ domain: string; recorded: number }>(`/emails/${id}/trust-sender`, { method: 'POST' }))
   const [teaching, setTeaching] = useState(false)
   const [taught, setTaught] = useState<TeachResult | null>(null)
   if (!e.data) return null
   const sms = e.data.channel === 'SMS'
-  const teachable = e.data.status !== 'STATEMENT'
+  const bill = e.data.parser === 'card-bill'
+  const teachable = !bill && e.data.status !== 'STATEMENT'
   const pending = e.data.status === 'NEEDS_REVIEW' || e.data.status === 'ERROR' || e.data.status === 'IGNORED'
   return (
     <div className="space-y-4">
@@ -143,10 +146,10 @@ export function EmailView({ id }: { id: number; onDone: () => void }) {
         <div className="mt-2">
           <Badge tone={tone[e.data.status]}>{label(e.data.status)}</Badge>
         </div>
-        {e.data.note && <p className="mt-2 text-label text-attention">{e.data.note}</p>}
+        {e.data.note && <p className={cx('mt-2 text-label', bill && !pending ? 'ink-2' : 'text-attention')}>{e.data.note}</p>}
         {reprocess.data && (
           <div className="mt-2">
-            <Notice tone={reprocess.data.status === 'PARSED' ? 'positive' : 'attention'}>
+            <Notice tone={['PARSED', 'STATEMENT'].includes(reprocess.data.status) ? 'positive' : 'attention'}>
               Result: {label(reprocess.data.status)}
               {reprocess.data.note ? ` — ${reprocess.data.note}` : ''}
             </Notice>
@@ -174,6 +177,8 @@ export function EmailView({ id }: { id: number; onDone: () => void }) {
           {taught.alsoFixed > 0 ? ` ${taught.alsoFixed} other waiting message${taught.alsoFixed > 1 ? 's were' : ' was'} recorded too.` : ''}
         </Notice>
       )}
+      {bill && <Link className="link tap flex items-center" to="/accounts">Check Accounts & cards</Link>}
+      <ErrorText error={dismiss.error ?? reprocess.error ?? skip.error ?? trust.error} />
       {teachable && teaching && <TeachForm id={id} onDone={(r) => (setTaught(r), setTeaching(false))} />}
       {teachable && !teaching && !taught && !trust.data && e.data.hold !== 'UNKNOWN_SENDER' && (
         <Button variant={pending ? 'primary' : 'secondary'} className="w-full" onClick={() => setTeaching(true)}>
@@ -213,18 +218,23 @@ export function EmailView({ id }: { id: number; onDone: () => void }) {
           <Button variant="secondary" className="flex-1" onClick={() => reprocess.mutate(undefined)}>
             Try again
           </Button>
-          {e.data.status !== 'IGNORED' && !skip.data && (
+          {bill && e.data.status !== 'IGNORED' && (
+            <Button variant="secondary" className="flex-1" disabled={dismiss.isPending} onClick={() => dismiss.mutate(undefined)}>
+              Dismiss this alert
+            </Button>
+          )}
+          {!bill && e.data.status !== 'IGNORED' && !skip.data && (
             <Button variant="secondary" className="flex-1" disabled={skip.isPending} onClick={() => skip.mutate(undefined)}>
               Not a transaction
             </Button>
           )}
         </div>
       )}
-      <p className="ink-3 text-caption">
+      {teachable && <p className="ink-3 text-caption">
         {sms
           ? 'Correcting an SMS teaches the app: it remembers the wording and the account, and re-checks everything else waiting for you.'
           : 'Correcting an email teaches the app how it\'s worded, so the next alert like it is read automatically. Its sender is trusted from then on.'}
-      </p>
+      </p>}
     </div>
   )
 }

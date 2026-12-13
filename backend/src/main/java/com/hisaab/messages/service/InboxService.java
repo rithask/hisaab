@@ -66,7 +66,8 @@ public class InboxService {
         int parsed = 0;
         for (EmailStatus status : List.of(EmailStatus.NEEDS_REVIEW, EmailStatus.ERROR)) {
             for (InboxMessage m : messages.findByStatus(status)) {
-                if (processor.reprocess(m).getStatus() == EmailStatus.PARSED) parsed++;
+                EmailStatus result = processor.reprocess(m).getStatus();
+                if (result == EmailStatus.PARSED || result == EmailStatus.STATEMENT) parsed++;
             }
         }
         if (parsed > 0) log.info("Reprocessed waiting messages: {} now read", parsed);

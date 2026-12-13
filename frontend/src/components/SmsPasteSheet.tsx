@@ -41,7 +41,7 @@ export default function SmsPasteSheet({ open, onClose, initialText }: { open: bo
           </Field>
           <ErrorText error={send.error} />
           <Button className="w-full" disabled={!text.trim() || send.isPending} onClick={() => send.mutate(undefined)}>
-            {send.isPending ? 'Reading…' : 'Add transaction'}
+            {send.isPending ? 'Reading…' : 'Read SMS'}
           </Button>
         </div>
       )}
@@ -52,11 +52,11 @@ export default function SmsPasteSheet({ open, onClose, initialText }: { open: bo
 export function SmsResultCard({ r }: { r: SmsResult }) {
   const t = r.transaction
   const p = r.parsed
-  const ok = r.status === 'PARSED'
+  const ok = r.status === 'PARSED' || r.status === 'STATEMENT'
   const Icon = ok ? CheckCircle : WarningCircle
   return (
     <div className="space-y-3">
-      <InfoBox icon={Icon} tone={ok ? 'positive' : 'attention'} title={ok ? 'Recorded' : r.status === 'DUPLICATE' ? 'Already recorded' : r.status === 'IGNORED' ? 'Not a transaction' : 'Needs attention'}>
+      <InfoBox icon={Icon} tone={ok ? 'positive' : 'attention'} title={r.status === 'STATEMENT' ? 'Card bill' : ok ? 'Recorded' : r.status === 'DUPLICATE' ? 'Already recorded' : r.status === 'IGNORED' ? 'Not a transaction' : 'Needs attention'}>
         <span className="text-ink-2">{r.message}</span>
       </InfoBox>
       {(t || p) && (

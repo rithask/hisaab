@@ -14,7 +14,7 @@ export function DueSummary({ card }: { card: NonNullable<Account['card']> }) {
         {card.statementSource === 'Estimated' ? 'Estimated due' : 'Remaining due'} · {money(card.remainingDue)}
         {!!card.remainingDue && card.dueDate && ` · ${card.daysToDue < 0 ? 'was due ' : ''}${shortDate(card.dueDate)}`}
       </p>
-      <p className="ink-2">{card.statementSource} bill {money(card.statementAmount)} · Credits {money(card.paidSinceStatement)}</p>
+      <p className="ink-2">{card.statementSource === 'Notified' ? 'Bill from alert' : `${card.statementSource} bill`} {money(card.statementAmount)} · Credits {money(card.paidSinceStatement)}</p>
       <p className="ink-2">Unbilled purchases {money(card.spentThisCycle)}</p>
       {card.nextStatement && <p className="ink-2">Next statement · {shortDate(card.nextStatement)}</p>}
       {card.remainingDue > card.outstanding && card.remainingDue > 0 && (

@@ -90,7 +90,7 @@ curl -X POST https://<host>/api/v1/sms \
 ```
 
 - Body: `text` (required), `sender` (optional, helps recognise the bank), `received_at` (optional, RFC 3339).
-- Response: `status` (parsed, duplicate, needs_review, ignored, error), a one-line `message`, and the recorded `transaction`. Details in [docs/api.md](docs/api.md).
+- Response: `status` (parsed, statement, duplicate, needs_review, ignored, error), a one-line `message`, and the recorded `transaction` when applicable. Details in [docs/api.md](docs/api.md).
 - Security: the token is stored as a SHA-256 hash, can only send SMS, and creates no session. Requests are capped at 60/min per client, and 10 bad tokens lock that client out for 15 minutes. Each phone can have its own token; revoke one in Settings.
 
 ## API for other apps

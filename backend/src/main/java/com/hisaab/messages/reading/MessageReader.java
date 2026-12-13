@@ -12,6 +12,7 @@ import java.util.List;
  * trust:
  * <ol>
  *   <li>{@link ReadWithLearnedFormat}: a format I taught</li>
+ *   <li>{@link ReadCardBill}: standalone bills stop here without posting a payment</li>
  *   <li>{@link ReadWithParsers}: the general SMS reader, or each bank's email parser</li>
  *   <li>{@link FindBankFromSender}: an SMS that doesn't name its bank, from what its sender taught</li>
  *   <li>{@link CheckSender}: an email must really come from its bank</li>
@@ -30,9 +31,9 @@ public class MessageReader {
 
     private final List<ReadingStep> steps;
 
-    MessageReader(ReadWithLearnedFormat knownFormat, ReadWithParsers parsers, FindBankFromSender bankFromSender, CheckSender checkSender,
+    MessageReader(ReadWithLearnedFormat knownFormat, ReadCardBill bill, ReadWithParsers parsers, FindBankFromSender bankFromSender, CheckSender checkSender,
                   FindAccount findAccount, CheckBalance checkBalance, RecordTransaction record, LearnFromAgreement learn) {
-        this.steps = List.of(knownFormat, parsers, bankFromSender, checkSender, findAccount, checkBalance, record, learn);
+        this.steps = List.of(knownFormat, bill, parsers, bankFromSender, checkSender, findAccount, checkBalance, record, learn);
     }
 
     /** Reads (or reads again) a stored message; its status, note, parser and transaction are set from the result. */

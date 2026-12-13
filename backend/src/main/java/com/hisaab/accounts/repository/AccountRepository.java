@@ -13,6 +13,9 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Account> findLockedById(Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    List<Account> findLockedByLast4AndArchivedFalse(String last4);
+
     List<Account> findByLast4AndArchivedFalse(String last4);
 
     List<Account> findByArchivedFalseOrderByTypeAscNameAsc();

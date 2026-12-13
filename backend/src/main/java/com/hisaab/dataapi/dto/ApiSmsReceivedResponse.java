@@ -5,7 +5,7 @@ import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.annotation.JsonNaming;
 
 /**
- * @param status      parsed, duplicate, needs_review, ignored or error
+ * @param status      parsed, statement, duplicate, needs_review, ignored or error
  * @param message     one line saying what happened, e.g. for a phone notification
  * @param transaction what was recorded, if anything
  */

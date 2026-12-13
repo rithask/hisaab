@@ -129,9 +129,9 @@ export default function ToCheck({ d }: { d: Dashboard }) {
     items.push({
       key: `email-${e.id}`,
       icon: Tray,
-      title: e.channel === 'SMS' ? "An SMS couldn't be read" : "An email couldn't be read",
-      detail: e.subject || e.fromAddress,
-      body: <EmailAnswers id={e.id} onOpen={() => setEmail(e.id)} />,
+      title: e.parser === 'card-bill' ? 'Check a card bill' : e.channel === 'SMS' ? "An SMS couldn't be read" : "An email couldn't be read",
+      detail: e.parser === 'card-bill' ? e.note : e.subject || e.fromAddress,
+      body: e.parser === 'card-bill' ? <Button size="sm" onClick={() => setEmail(e.id)}>Review alert</Button> : <EmailAnswers id={e.id} onOpen={() => setEmail(e.id)} />,
     })
   for (const t of loose.data?.items ?? [])
     items.push({

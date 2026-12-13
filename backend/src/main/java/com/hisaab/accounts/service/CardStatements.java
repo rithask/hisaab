@@ -2,6 +2,7 @@ package com.hisaab.accounts.service;
 
 import com.hisaab.accounts.dto.CardInfoResponse;
 import com.hisaab.accounts.model.Account;
+import com.hisaab.accounts.model.CardNotice;
 import com.hisaab.accounts.util.CardCycle;
 import com.hisaab.common.util.Money;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -40,10 +41,7 @@ class CardStatements {
             bills.put(rs.getLong(1), new Bill(rs.getDate(2).toLocalDate(), rs.getBigDecimal(3), null, null, "Imported"));
         });
         for (Account a : cards) {
-            Bill bill = bills.get(a.getId());
-            if (a.getBillDate() != null && (bill == null || !a.getBillDate().isBefore(bill.date()))) {
-                bill = new Bill(a.getBillDate(), a.getBillAmount(), a.getBillDue(), a.getBillMinimum(), "Confirmed");
-            }
+            Bill bill = choose(a, bills.get(a.getId()));
             if (a.getStatementDay() != null) {
                 LocalDate last = CardCycle.of(a.getStatementDay(), 1, today).lastStatement();
                 // Keep an actual statement for this billing month even if the bank issued it early.
@@ -78,6 +76,22 @@ class CardStatements {
                     Money.nz(credits.get(id)), Money.nz(movement.get(id))));
         }
         return result;
+    }
+
+    /** Use one opening bill per cycle. A notice can fill missing dates on a matching PDF, never add to it. */
+    private static Bill choose(Account a, Bill imported) {
+        CardNotice notice = a.getNotice();
+        Bill bill = imported;
+        if (notice != null) {
+            if (imported == null || YearMonth.from(notice.noticeDate()).isAfter(YearMonth.from(imported.date()))) {
+                bill = new Bill(notice.noticeDate(), notice.noticeAmount(), notice.noticeDue(), notice.noticeMinimum(), "Notified");
+            } else if (notice.noticeDate().equals(imported.date()) && notice.noticeAmount().compareTo(imported.total()) == 0) {
+                bill = new Bill(imported.date(), imported.total(), notice.noticeDue(), notice.noticeMinimum(), imported.source());
+            }
+        }
+        if (a.getBillDate() != null && (bill == null || !YearMonth.from(a.getBillDate()).isBefore(YearMonth.from(bill.date()))))
+            return new Bill(a.getBillDate(), a.getBillAmount(), a.getBillDue(), a.getBillMinimum(), "Confirmed");
+        return bill;
     }
 
     private CardInfoResponse info(Account a, LocalDate today, BigDecimal balance, Bill bill,

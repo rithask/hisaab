@@ -68,7 +68,7 @@ export interface CardInfo {
   spentThisCycle?: number
   paidSinceStatement?: number
   statementAmount?: number
-  statementSource?: 'Imported' | 'Estimated' | 'Confirmed'
+  statementSource?: 'Notified' | 'Imported' | 'Estimated' | 'Confirmed'
   remainingDue?: number
   minimumDue?: number
 }

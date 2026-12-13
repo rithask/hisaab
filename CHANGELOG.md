@@ -9,6 +9,9 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+### Added
+- Credit card bills from standalone SMS and email alerts appear in Accounts & cards. Repeated alerts never add spending or payments. Imported statements and your corrections take precedence.
+
 ### Changed
 - Activity shows balance adjustments even with transfers hidden. Spending totals use your own share and label partial results.
 - Correct a balance as of a past date or opt in to remembering a verified alert’s account digits when moving a payment.

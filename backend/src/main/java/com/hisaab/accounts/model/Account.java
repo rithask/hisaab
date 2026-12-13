@@ -39,6 +39,10 @@ public class Account {
 
     private Integer dueDay;
 
+    /** Latest automatic notice, kept separate from the owner's statement correction. */
+    @Embedded
+    private CardNotice notice;
+
     private LocalDate billDate;
     private LocalDate billDue;
     private BigDecimal billAmount;

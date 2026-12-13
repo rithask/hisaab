@@ -183,7 +183,7 @@ public class MessageProcessor {
             String d = SenderTrust.domainOf(e.getFromAddress());
             if (d == null || !(d.equals(domain) || d.endsWith("." + domain))) continue;
             reprocess(e);
-            if (e.getStatus() == EmailStatus.PARSED || e.getStatus() == EmailStatus.DUPLICATE) n++;
+            if (e.getStatus() == EmailStatus.PARSED || e.getStatus() == EmailStatus.STATEMENT || e.getStatus() == EmailStatus.DUPLICATE) n++;
         }
         return n;
     }
