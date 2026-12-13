@@ -1,7 +1,7 @@
 import { ArrowsLeftRight, Bank, ChartBar, ChartLineUp, DotsThreeCircle, FileText, GearSix, House, Plus, Repeat, Target, Users, type Icon as PhIcon } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
-import { Suspense, useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import type { Feature } from '../api'
 import { useSettings } from '../hooks'
 import { useOnline } from '../pwa'
@@ -22,14 +22,14 @@ const main: Item[] = [
  * pages are reached from where they belong (unusual payments from To review, net worth from Home's number,
  * categories and messages from Settings). Optional features hide when switched off.
  */
-export const secondary: (Item & { group: string })[] = [
+export const secondary: (Item & { group?: 'Money' | 'Activity' })[] = [
   { group: 'Money', to: '/accounts', label: 'Accounts & cards', icon: Bank, match: (p) => p.startsWith('/accounts') },
   { group: 'Money', to: '/invest', label: 'Investments', icon: ChartLineUp, match: (p) => p.startsWith('/invest') },
   { group: 'Money', to: '/budgets', label: 'Budgets', icon: Target, match: (p) => p.startsWith('/budgets'), feature: 'budgets' },
   { group: 'Activity', to: '/reports', label: 'Insights', icon: ChartBar, match: (p) => p.startsWith('/reports') },
   { group: 'Activity', to: '/repeating', label: 'Bills & subscriptions', icon: Repeat, match: (p) => ['/repeating', '/bills', '/subscriptions'].some((x) => p.startsWith(x)) },
   { group: 'Activity', to: '/statements', label: 'Statements', icon: FileText, match: (p) => p.startsWith('/statements') || p.startsWith('/import') },
-  { group: 'App', to: '/settings', label: 'Settings', icon: GearSix, match: (p) => ['/settings', '/categories', '/inbox'].some((x) => p.startsWith(x)) },
+  { to: '/settings', label: 'Settings', icon: GearSix, match: (p) => ['/settings', '/categories', '/inbox'].some((x) => p.startsWith(x)) },
 ]
 
 /** The last tab on phones: the More page, and every page listed on it. */
@@ -46,6 +46,7 @@ export const shown = (i: (typeof secondary)[number], f: Partial<Record<Feature, 
  */
 export default function Layout() {
   const { pathname } = useLocation()
+  usePageScroll(pathname)
   // The home-screen shortcut "Add transaction" opens /?add.
   const [adding, setAdding] = useState(() => new URLSearchParams(window.location.search).has('add'))
   useEffect(() => {
@@ -114,6 +115,22 @@ export default function Layout() {
       <AddTxnSheet open={adding} onClose={() => setAdding(false)} />
     </div>
   )
+}
+
+/** Keep list positions within this session. Changing a filter or opening a sheet stays on the same page. */
+function usePageScroll(pathname: string) {
+  const navigation = useNavigationType()
+  const positions = useRef(new Map<string, number>())
+  const previousPage = useRef(pathname)
+  useLayoutEffect(() => {
+    if (previousPage.current !== pathname) {
+      previousPage.current = pathname
+      window.scrollTo(0, navigation === 'POP' ? positions.current.get(pathname) ?? 0 : 0)
+    }
+    const remember = () => positions.current.set(pathname, window.scrollY)
+    window.addEventListener('scroll', remember, { passive: true })
+    return () => window.removeEventListener('scroll', remember)
+  }, [pathname, navigation])
 }
 
 /**

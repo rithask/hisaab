@@ -25,6 +25,7 @@ must do when upgrading (marked **Upgrade:**).
 - Show import effects before saving and make PDF password storage opt-in.
 - Keep transaction actions in sync and confirm split removal and transfer reversal.
 - Keep keyboard focus inside open sheets and support larger labels.
+- Keep Settings at the top of More and restore list position on Back.
 
 ## [0.20.0] - 2026-12-13
 
