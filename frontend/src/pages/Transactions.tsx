@@ -68,10 +68,11 @@ export default function Transactions() {
       if (!g || g.key !== k) groups.push((g = { key: k, label: byAmount ? (filters.sort === 'largest' ? 'Largest first' : 'Smallest first') : dateLabel(t.occurredAt), items: [], out: 0 }))
       g.items.push(t)
       if (t.transfer) continue
+      const mine = t.myAmount ?? t.amount
       if (t.direction === 'DEBIT') {
-        g.out += t.amount
-        totalOut += t.amount
-      } else totalIn += t.amount
+        g.out += mine
+        totalOut += mine
+      } else totalIn += mine
     }
     return { groups, totalIn, totalOut }
   }, [list.data, filters.sort])
@@ -88,7 +89,7 @@ export default function Transactions() {
             {total} transaction{total === 1 ? '' : 's'}
             {groups.length > 0 && (
               <>
-                {' · '}
+                {list.hasNextPage ? ' · Loaded entries ' : ' · My share '}
                 <span className="tabular">−{money0(totalOut)}</span>
                 {' · '}
                 <span className="tabular text-positive">+{money0(totalIn)}</span>

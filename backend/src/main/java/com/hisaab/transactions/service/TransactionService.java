@@ -560,7 +560,9 @@ public class TransactionService {
             } else if (filter.categoryId() != null) {
                 ps.add(cb.equal(root.get("category").get("id"), filter.categoryId()));
             }
-            if (!filter.includeTransfers()) ps.add(cb.isFalse(root.get("transfer")));
+            // Adjustments stay visible for review and undo even when account-to-account moves are hidden.
+            if (!filter.includeTransfers()) ps.add(cb.or(cb.isFalse(root.get("transfer")),
+                    cb.equal(root.get("source"), TransactionSource.ADJUSTMENT)));
             if (filter.direction() != null) ps.add(cb.equal(root.get("direction"), filter.direction()));
             if (filter.from() != null) ps.add(cb.greaterThanOrEqualTo(root.get("occurredAt"), filter.from()));
             if (filter.to() != null) ps.add(cb.lessThan(root.get("occurredAt"), filter.to()));

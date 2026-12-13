@@ -21,7 +21,7 @@ export default function TxnRow({ t, onClick, showDate }: { t: Txn; onClick: () =
   const title = t.counterparty ?? t.description ?? (t.direction === 'CREDIT' ? 'Money received' : 'Payment')
   const Icon = txnIcon(t)
   const color = t.transfer ? 'var(--ink-3)' : (t.category?.color ?? (t.direction === 'CREDIT' ? 'var(--positive)' : 'var(--ink-3)'))
-  const sub = t.transfer ? `Between my accounts${t.linkedAccount ? ` · ${t.linkedAccount.name}` : ''}` : (settledLabel(t) ?? t.category?.name ?? 'No category')
+  const sub = t.source === 'ADJUSTMENT' ? 'Balance correction' : t.transfer ? `Between my accounts${t.linkedAccount ? ` · ${t.linkedAccount.name}` : ''}` : (settledLabel(t) ?? t.category?.name ?? 'No category')
   return (
     <button onClick={onClick} className={cx('flex w-full items-center gap-3 px-4 py-3 text-left row', t.transfer && 'opacity-60')}>
       <IconBadge icon={Icon} color={color} />

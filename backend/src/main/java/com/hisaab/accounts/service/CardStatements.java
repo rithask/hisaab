@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
@@ -46,7 +47,7 @@ class CardStatements {
             if (a.getStatementDay() != null) {
                 LocalDate last = CardCycle.of(a.getStatementDay(), 1, today).lastStatement();
                 // Keep an actual statement for this billing month even if the bank issued it early.
-                if (bill == null || java.time.YearMonth.from(bill.date()).isBefore(java.time.YearMonth.from(last)))
+                if (bill == null || YearMonth.from(bill.date()).isBefore(YearMonth.from(last)))
                     bill = new Bill(last, null, null, null, "Estimated");
             }
             if (bill != null) bills.put(a.getId(), bill);
@@ -66,7 +67,8 @@ class CardStatements {
                 boolean debit = "DEBIT".equals(rs.getString(3));
                 BigDecimal amount = rs.getBigDecimal(5);
                 movement.merge(id, debit ? amount : amount.negate(), BigDecimal::add);
-                if (!rs.getBoolean(4)) (debit ? spent : credits).merge(id, amount, BigDecimal::add);
+                if (rs.getBoolean(4)) return; // adjustments affect outstanding but are neither purchases nor payments
+                (debit ? spent : credits).merge(id, amount, BigDecimal::add);
             });
         }
         Map<Long, CardInfoResponse> result = new HashMap<>();

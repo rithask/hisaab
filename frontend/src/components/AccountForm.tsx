@@ -119,9 +119,11 @@ export default function AccountForm({ account, onDone, presetType, onCorrect }: 
           </button>
           <Fold open={more}>
             <div className="space-y-4 pt-2">
-              {type !== 'CASH' && <Field label="Last 4 digits" hint="Leave empty: the first bank alert fills it in.">
-                <Input inputMode="numeric" maxLength={4} pattern="\d{4}" value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, ''))} />
-              </Field>}
+              {type !== 'CASH' && (
+                <Field label="Last 4 digits" hint="Leave empty: the first bank alert fills it in.">
+                  <Input inputMode="numeric" maxLength={4} pattern="\d{4}" value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, ''))} />
+                </Field>
+              )}
               {isCard && (
                 <>
                   <Field label="Credit limit">
