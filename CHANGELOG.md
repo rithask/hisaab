@@ -24,6 +24,7 @@ must do when upgrading (marked **Upgrade:**).
 - Compare flagged payments on Home and simplify insights and bill explanations.
 - Show import effects before saving and make PDF password storage opt-in.
 - Keep transaction actions in sync and confirm split removal and transfer reversal.
+- Keep keyboard focus inside open sheets and support larger labels.
 
 ## [0.20.0] - 2026-12-13
 

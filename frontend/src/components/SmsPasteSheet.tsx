@@ -33,10 +33,10 @@ export default function SmsPasteSheet({ open, onClose, initialText }: { open: bo
         </div>
       ) : (
         <div className="space-y-4">
-          <Field label="Message" hint="Paste the whole SMS from your bank. Amount, account, payee, date and reference are read from it.">
+          <Field label="Message" hint="Paste the full bank SMS.">
             <Textarea rows={6} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Sent Rs.500.00 From HDFC Bank A/C *2286 To RAHUL On 05/11/26 Ref 5312…" />
           </Field>
-          <Field label="Sender (optional)" hint="e.g. AX-HDFCBK. Helps recognise the bank.">
+          <Field label="Sender (optional)">
             <Input value={sender} onChange={(e) => setSender(e.target.value)} placeholder="AX-HDFCBK" autoCapitalize="characters" />
           </Field>
           <ErrorText error={send.error} />

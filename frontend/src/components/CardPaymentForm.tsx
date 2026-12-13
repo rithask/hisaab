@@ -26,7 +26,7 @@ export function CardPaymentForm({ account, done }: { account: Account; done: () 
   } }), done)
   return (
     <div className="space-y-4">
-      <p className="font-semibold">{account.name}</p>
+      <p className="font-semibold wrap-anywhere">{account.name}</p>
       <DueSummary card={account.card!} />
       <fieldset disabled={save.isPending} className="min-w-0 space-y-4">
         <Field label="Amount paid">
@@ -70,7 +70,7 @@ function PaymentReview({ matches, pending, onSave }: {
             <label key={match.id} className="flex min-h-11 items-center gap-3 py-1">
               {!match.linked && <input type="radio" name={direction} checked={choices[direction] === match.id}
                 onChange={() => setChoices({ ...choices, [direction]: match.id })} />}
-              <span>{match.counterparty ?? 'Payment'} · {dateTime(match.occurredAt)}
+              <span className="min-w-0 wrap-anywhere">{match.counterparty ?? 'Payment'} · {dateTime(match.occurredAt)}
                 {match.linked && <strong className="block text-small">Already linked</strong>}
               </span>
             </label>

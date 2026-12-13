@@ -21,7 +21,7 @@ export default function BankCard({ a, onClick, className }: { a: Account; onClic
       </div>
 
       <p className="ink-2 mt-4 text-small">{a.balance < 0 ? 'Credit balance' : 'Outstanding'}</p>
-      <p className="display text-heading leading-tight">{money(Math.abs(a.balance))}</p>
+      <p className="display text-heading leading-tight wrap-anywhere">{money(Math.abs(a.balance))}</p>
 
       {c?.creditLimit != null && (
         <>

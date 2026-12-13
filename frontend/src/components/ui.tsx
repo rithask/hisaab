@@ -114,7 +114,7 @@ export function Button({
       {...p}
       className={cx(
         'pressable inline-flex items-center justify-center gap-1.5 rounded-full font-semibold disabled:pointer-events-none disabled:opacity-40',
-        size === 'sm' ? 'tap h-9 px-4 text-label' : 'h-12 px-5 text-body',
+        size === 'sm' ? 'tap min-h-9 px-4 py-1 text-label' : 'min-h-12 px-5 py-2 text-body',
         v[variant],
         className,
       )}
@@ -228,6 +228,7 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
         <button
           type="button"
           key={o.value}
+          aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
           className={cx('tap h-9 rounded-full text-small font-semibold transition-[color,opacity] duration-quick active:opacity-60', o.value === value ? 'text-ink' : 'text-ink-2 hover:text-ink')}
         >
@@ -296,14 +297,33 @@ const openSheets: object[] = []
 export function Sheet({ open, onClose, title, children, half, view }: { open: boolean; onClose: () => void; title: string; children: ReactNode; half?: boolean; view?: boolean }) {
   const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches
 
+  const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
   closeRef.current = onClose
   useEffect(() => {
     if (!open) return
     const me = {}
     openSheets.push(me)
-    // Escape closes only the top sheet (a date picker can open over another sheet)
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && openSheets[openSheets.length - 1] === me && closeRef.current()
+    const dialog = dialogRef.current
+    const previous = document.activeElement
+    if (!dialog?.contains(previous)) dialog?.focus({ preventScroll: true })
+
+    // A picker can open over another sheet. Only the top sheet owns keyboard navigation.
+    const onKey = (event: KeyboardEvent) => {
+      if (openSheets.at(-1) !== me || !dialog || event.defaultPrevented) return
+      if (event.key === 'Escape') closeRef.current()
+      if (event.key !== 'Tab') return
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>('button, input, textarea, select, a[href], summary, [tabindex]'))
+        .filter((element) => element.tabIndex >= 0 && !element.matches(':disabled') && element.getClientRects().length)
+      const first = controls[0]
+      const last = controls.at(-1)
+      const atEdge = document.activeElement === (event.shiftKey ? first : last)
+      if (atEdge || document.activeElement === dialog || !dialog.contains(document.activeElement)) {
+        event.preventDefault()
+        const target = event.shiftKey ? last : first
+        target?.focus()
+      }
+    }
     document.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -311,6 +331,7 @@ export function Sheet({ open, onClose, title, children, half, view }: { open: bo
       openSheets.splice(openSheets.indexOf(me), 1)
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prev
+      if (previous instanceof HTMLElement && !dialog?.contains(previous)) previous.focus({ preventScroll: true })
     }
   }, [open])
 
@@ -318,7 +339,7 @@ export function Sheet({ open, onClose, title, children, half, view }: { open: bo
     <AnimatePresence>
       {open &&
         (wide ? (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-6" role="dialog" aria-modal="true" aria-label={title}>
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-6" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}>
             <Dim onClose={onClose} />
             <motion.div
               className="relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-dialog bg-surface px-5 pb-6 shadow-[var(--shadow-float)]"
@@ -339,7 +360,7 @@ export function Sheet({ open, onClose, title, children, half, view }: { open: bo
             </motion.div>
           </div>
         ) : half ? (
-          <div className="fixed inset-0 z-[60] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label={title}>
+          <div className="fixed inset-0 z-[60] flex flex-col justify-end" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}>
             <Dim onClose={onClose} />
             <motion.div
               className="relative flex max-h-[85dvh] flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-dialog bg-surface px-5 pb-safe shadow-[var(--shadow-float)]"
@@ -357,7 +378,7 @@ export function Sheet({ open, onClose, title, children, half, view }: { open: bo
           </div>
         ) : (
           <motion.div
-            role="dialog"
+            ref={dialogRef} tabIndex={-1} role="dialog"
             aria-modal="true"
             aria-label={title}
             className="fixed inset-0 z-[60] flex flex-col overflow-y-auto overflow-x-hidden overscroll-contain bg-surface px-5 pb-safe"
@@ -392,9 +413,9 @@ function SheetBar({ title, onClose, view }: { title: string; onClose: () => void
     </button>
   )
   return (
-    <header className="mb-3 grid h-12 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2">
+    <header className="mb-3 grid min-h-12 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2">
       {view ? <span /> : close('Cancel', 'justify-self-start')}
-      <h1 className="truncate text-title font-semibold">{title}</h1>
+      <h1 className="text-center text-title font-semibold wrap-anywhere">{title}</h1>
       {view && close('Done', 'justify-self-end font-semibold')}
     </header>
   )
@@ -741,7 +762,7 @@ export function BigMoney({ value, className, paise = true }: { value: number; cl
   const s = paise ? money(abs) : money0(abs)
   const [whole, frac] = s.split('.')
   return (
-    <span className={cx('display', className)}>
+    <span className={cx('display wrap-anywhere', className)}>
       {value < 0 && '−'}
       {whole}
       {paise && frac && <span className="ink-3">.{frac}</span>}
@@ -766,7 +787,7 @@ export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
 
 export function ErrorText({ error }: { error: unknown }) {
   if (!error) return null
-  return <p className="anim-pop rounded-box bg-[color-mix(in_oklab,var(--negative)_12%,transparent)] px-4 py-3 text-label text-negative">{(error as Error).message}</p>
+  return <p role="alert" className="anim-pop rounded-box bg-[color-mix(in_oklab,var(--negative)_12%,transparent)] px-4 py-3 text-label text-negative">{(error as Error).message}</p>
 }
 
 export function Notice({ children, tone = 'positive' }: { children: ReactNode; tone?: Tone }) {
@@ -814,7 +835,7 @@ export function Confirm({ ask, yes, onYes, busy, className, children }: { ask: R
   if (!asking) return <>{children(() => setAsking(true))}</>
   return (
     <div className={cx('anim-pop flex w-full flex-wrap items-center gap-2', className)}>
-      <span className="min-w-0 flex-1 text-label">{ask}</span>
+      <span className="min-w-0 grow basis-40 text-label">{ask}</span>
       <Button type="button" size="sm" variant="secondary" onClick={() => setAsking(false)}>
         Cancel
       </Button>

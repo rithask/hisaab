@@ -290,10 +290,10 @@ function OddAnswers({ item, onOpen }: { item: UnusualItem; onOpen: (id: number) 
     <>
       {comparing && (
         <div className="mb-3 grid text-label">
-          <TextButton onClick={() => onOpen(item.txnId)}>{dateTime(item.at)} · {item.account} · {moneyAuto(item.amount)}</TextButton>
+          <TextButton className="min-h-11" onClick={() => onOpen(item.txnId)}>{dateTime(item.at)} · {item.account} · {moneyAuto(item.amount)}</TextButton>
           {other.isLoading && <p role="status">Loading payment…</p>}
           {other.data && (
-            <TextButton onClick={() => onOpen(other.data!.id)}>
+            <TextButton className="min-h-11" onClick={() => onOpen(other.data!.id)}>
               {dateTime(other.data.occurredAt)} · {other.data.account?.name} · {moneyAuto(other.data.amount)}
             </TextButton>
           )}
