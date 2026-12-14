@@ -310,8 +310,8 @@ export default function AddTxnForm({ onClose, personId }: { onClose: () => void;
       {/* Keep the primary action visible while editing */}
       <div className="sticky bottom-0 z-10 -mx-5 mt-auto bg-[linear-gradient(to_top,var(--surface)_72%,transparent)] px-5 pb-1 pt-5">
         <ErrorText error={save.error} />
-        <Button type="submit" className="mt-2 w-full" disabled={!valid || save.isPending}>
-          {save.isPending ? 'Saving…' : transfer ? 'Save transfer' : 'Save'}
+        <Button type="submit" className="mt-2 w-full" disabled={!valid} pending={save.isPending}>
+          {transfer ? 'Save transfer' : 'Save'}
         </Button>
       </div>
     </form>

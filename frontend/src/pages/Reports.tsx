@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { CaretLeft, CaretRight, Receipt, X } from '@phosphor-icons/react'
-import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, qs, type Page as Paged, type Report, type Txn } from '../api'
@@ -9,6 +8,7 @@ import TxnRow from '../components/TxnRow'
 import TxnSheet from '../components/TxnSheet'
 import {
   Card,
+  Fold,
   BigMoney,
   QueryError,
   Delta,
@@ -26,7 +26,6 @@ import {
 } from '../components/ui'
 import { money, shortDate, ymd, zonedInstant } from '../format'
 import { useExpansion } from '../hooks'
-import { BASE } from '../motion'
 
 import { activityLink, addDays, asDate, endOf, periodBounds, shift, startOf, type View } from '../period'
 
@@ -129,15 +128,9 @@ export default function Reports() {
       </div>
 
       {/* The chosen day, with one tap back to the whole period */}
-      <AnimatePresence initial={false}>
+      <Fold open={!!selected}>
         {selected && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={BASE}
-            className="overflow-hidden"
-          >
+          <div className="flow-root">
             <button
               onClick={() => set({ day: null })}
               className="pressable mt-3 flex w-full items-center justify-between rounded-box bg-ink px-4 py-3 text-left text-surface"
@@ -149,9 +142,9 @@ export default function Reports() {
                 Back to {view === 'week' ? 'the week' : 'the month'} <X size={14} weight="bold" />
               </span>
             </button>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      </Fold>
 
       <QueryError error={selected ? dayReport.error : period.error} retry={() => (selected ? dayReport.refetch() : period.refetch())} />
       {focus ? (

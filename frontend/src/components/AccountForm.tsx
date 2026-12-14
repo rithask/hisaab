@@ -144,7 +144,7 @@ export default function AccountForm({ account, onDone, presetType }: { account?:
         </div>
       )}
       <ErrorText error={save.error ?? archive.error} />
-      <Button type="submit" className="w-full" disabled={!canSave}>
+      <Button type="submit" className="w-full" disabled={!canSave} pending={save.isPending}>
         {account ? 'Save' : 'Add account'}
       </Button>
       {account && (account.archived ? (

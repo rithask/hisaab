@@ -33,7 +33,7 @@ export function HoldingForm({ type, holding, onClose }: { type: 'STOCK' | 'MF'; 
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
-        save.mutate(undefined)
+        if (symbol && !save.isPending) save.mutate(undefined)
       }}
     >
       {holding && (
@@ -104,7 +104,7 @@ export function HoldingForm({ type, holding, onClose }: { type: 'STOCK' | 'MF'; 
         </Field>
       </div>
       <ErrorText error={save.error ?? del.error} />
-      <Button type="submit" className="w-full" disabled={save.isPending || !symbol}>
+      <Button type="submit" className="w-full" disabled={!symbol} pending={save.isPending}>
         Save
       </Button>
       {holding && (

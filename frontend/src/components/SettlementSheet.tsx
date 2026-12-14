@@ -152,7 +152,7 @@ function SettlementForm({ person, onClose }: { person: Person; onClose: () => vo
         </>
       )}
       <ErrorText error={save.error} />
-      <Button type="submit" className="w-full" disabled={save.isPending || !valid}>
+      <Button type="submit" className="w-full" disabled={!valid} pending={save.isPending}>
         Record payment
       </Button>
     </form>

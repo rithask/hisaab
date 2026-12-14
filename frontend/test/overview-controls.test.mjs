@@ -55,3 +55,12 @@ test('the monthly calendar exposes leap day and its exact spending', () => {
   assert.equal(html.match(/<button/g)?.length, 29)
   assert.match(html, /aria-pressed="true" aria-label="29: ₹123.45 spent"/)
 })
+
+test('pending save keeps the same button disabled and exposes progress', async () => {
+  const { Button, Notice } = await vite.ssrLoadModule('/src/components/ui.tsx')
+  const button = render(element(Button, { pending: true, disabled: false }, 'Record payment'))
+  assert.match(button, /disabled=""/)
+  assert.match(button, /aria-busy="true"/)
+  assert.match(button, /Saving…/)
+  assert.match(render(element(Notice, null, 'Saved')), /role="status"/)
+})

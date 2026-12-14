@@ -8,6 +8,7 @@ import {
   BigMoney,
   Button,
   Card,
+  ChangedValue,
   Confirm,
   QueryError,
   Empty,
@@ -125,8 +126,12 @@ export default function PersonDetail() {
         </div>
 
         <Card className="mt-5 p-5 text-center">
-          <p className="ink-2 text-small font-medium">{v > 0 ? `${first} owes you` : v < 0 ? `You owe ${first}` : 'All square'}</p>
-          <BigMoney value={Math.abs(v)} className={v < 0 ? 'mt-1 text-display-sm leading-tight text-negative' : 'mt-1 text-display-sm leading-tight'} />
+          <div role="status" aria-atomic="true">
+            <p className="ink-2 text-small font-medium">{v > 0 ? `${first} owes you` : v < 0 ? `You owe ${first}` : 'All square'}</p>
+            <ChangedValue key={p.id} value={v}>
+              <BigMoney value={Math.abs(v)} className={v < 0 ? 'mt-1 text-display-sm leading-tight text-negative' : 'mt-1 text-display-sm leading-tight'} />
+            </ChangedValue>
+          </div>
           {v !== 0 && (
             <Button className="mt-4 w-full" onClick={() => setSheet('payment')}>
               Settle up
