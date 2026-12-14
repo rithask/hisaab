@@ -27,11 +27,13 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(properties = {"spring.datasource.url=${HISAAB_TEST_DB_URL}", "app.prices.enabled=false"})
 @EnabledIfEnvironmentVariable(named = "HISAAB_TEST_DB_URL", matches = "jdbc:postgresql:.*")
 @Transactional
 class ActivityIT {
+    @Autowired com.hisaab.accounts.service.AccountService accountService;
     @Autowired AccountRepository accounts;
     @Autowired TransactionFacade transactions;
 
@@ -48,6 +50,26 @@ class ActivityIT {
         account.setOpeningDate(Instant.EPOCH);
         account.setOpeningBalance(BigDecimal.ZERO);
         return accounts.save(account);
+    }
+
+    @Test
+    void archiveKeepsSettledHistoryAndProtectsBothParticipants() {
+        var account = card();
+        var person = new Person();
+        person.setName("Test participant");
+        people.save(person);
+        var debit = transactions.create(new NewTransactionRequest(account.getId(), Direction.DEBIT, BigDecimal.TEN,
+                "INR", Instant.now(), "Meal", null, null, null, null, false, null));
+        transactions.setSplit(debit.id(), new SplitRequest(SplitMethod.EQUAL, true,
+                List.of(new SplitParticipantRequest(person.getId(), null))));
+        repayments.record(new SettlementRequest(person.getId(), SettlementDirection.IN, new BigDecimal("5"),
+                null, null, null, new BigDecimal("5")));
+        repayments.archive(person.getId(), true);
+        assertThat(repayments.detail(person.getId()).person().archived()).isTrue();
+        repayments.archive(person.getId(), false);
+        assertThat(repayments.detail(person.getId()).shares()).hasSize(1);
+        assertThatThrownBy(() -> repayments.delete(person.getId())).hasMessageContaining("Archive");
+        assertThatThrownBy(() -> accountService.delete(account.getId())).hasMessageContaining("Archive");
     }
 
     @Test

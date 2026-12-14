@@ -60,7 +60,7 @@ public class PeopleService {
 
     private static PersonResponse dto(Person p, PersonBalanceResponse personBalance) {
         return new PersonResponse(p.getId(), p.getName(), p.getUpiName(), p.getPhone(), p.getNotes(), personBalance.owed(), personBalance.paid(),
-                personBalance.paidForMe(), personBalance.paidBack(), personBalance.outstanding());
+                personBalance.paidForMe(), personBalance.paidBack(), personBalance.outstanding(), p.isArchived());
     }
 
     private Person person(Long id) {
@@ -102,14 +102,21 @@ public class PeopleService {
                 .limit(30).map(t -> TransactionResponse.of(t, null)).toList();
     }
 
+    @Transactional
+    public void archive(Long id, boolean archived) {
+        Person person = people.findLockedById(id).orElseThrow(notFound("Person"));
+        if (archived && splits.outstanding(person).signum() != 0)
+            throw new NotAllowedException("Settle the balance before archiving.");
+        person.setArchived(archived);
+    }
+
+    @Transactional
     public void delete(Long id) {
-        Person p = person(id);
-        // what they paid for me is part of my spending: don't let it vanish with them
-        if (txns.existsByPaidBy(p)) {
-            throw new NotAllowedException(p.getName() + " paid for things you recorded. Delete those first, or keep " + p.getName() + ".");
-        }
-        people.delete(p);
-        Audit.log("Person deleted id={} with their split history", id);
+        Person person = people.findLockedById(id).orElseThrow(notFound("Person"));
+        if (txns.existsByPaidBy(person) || shares.existsByPerson(person) || settlements.existsByPerson(person))
+            throw new NotAllowedException("This person has history. Archive them instead.");
+        people.delete(person);
+        Audit.log("Unused person deleted id={}", id);
     }
 
     private static Person apply(Person p, PersonRequest in) {

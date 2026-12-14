@@ -183,6 +183,7 @@ export interface Split {
 }
 
 export interface Person {
+  archived: boolean
   id: number
   name: string
   upiName?: string

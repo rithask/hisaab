@@ -9,6 +9,8 @@ import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.springframework.dao.DataIntegrityViolationException;
 
 @EnabledIfEnvironmentVariable(named = "HISAAB_TEST_DB_URL", matches = "jdbc:postgresql:.*")
 class DatabaseMigrationIT {
@@ -45,6 +47,10 @@ class DatabaseMigrationIT {
                 var latest = migrations("latest");
                 latest.migrate();
                 latest.validate();
+                assertThatThrownBy(() -> db.update("delete from account where id=901"))
+                        .isInstanceOf(DataIntegrityViolationException.class);
+                assertThatThrownBy(() -> db.update("delete from person where id=903"))
+                        .isInstanceOf(DataIntegrityViolationException.class);
                 assertThat(latest.migrate().migrationsExecuted).isZero();
                 assertThat(db.queryForObject(ledger, String.class)).isEqualTo(before);
                 assertThat(db.queryForObject("select sum(amount) from split_share", Integer.class)).isEqualTo(10);

@@ -14,6 +14,8 @@ public class Person {
 
     private String name;
 
+    private boolean archived;
+
     /** How the person's name shows up in UPI credit alerts, used to match repayments. */
     private String upiName;
 

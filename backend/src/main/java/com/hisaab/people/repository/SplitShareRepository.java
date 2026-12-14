@@ -12,6 +12,8 @@ import java.util.Collection;
 import java.util.List;
 
 public interface SplitShareRepository extends JpaRepository<SplitShare, Long> {
+    boolean existsByPerson(Person person);
+
     List<SplitShare> findByTxn(Transaction txn);
 
     /** Every share of these transactions in one query (for a page of rows). */

@@ -11,7 +11,11 @@ export function homeQuery(month = monthKey()) {
 
 export const useAccounts = () => useQuery({ queryKey: ['accounts'], queryFn: () => api<Account[]>('/accounts') })
 export const useCategories = () => useQuery({ queryKey: ['categories'], queryFn: () => api<Category[]>('/categories'), staleTime: 5 * 60_000 })
-export const usePeople = () => useQuery({ queryKey: ['people'], queryFn: () => api<Person[]>('/people') })
+export const usePeople = (includeArchived = false) => useQuery({
+  queryKey: ['people'],
+  queryFn: () => api<Person[]>('/people'),
+  select: (people) => includeArchived ? people : people.filter(person => !person.archived || person.outstanding !== 0),
+})
 
 export function useMoneyMutation<TVars, TData = unknown>(change: Change, fn: (v: TVars) => Promise<TData>, onSuccess?: (d: TData, v: TVars) => void) {
   const qc = useQueryClient()

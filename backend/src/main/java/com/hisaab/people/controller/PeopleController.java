@@ -47,6 +47,11 @@ public class PeopleController {
         return people.openPayments(id, direction);
     }
 
+    @PutMapping("/people/{id}/archive")
+    public void archive(@PathVariable Long id, @RequestParam boolean archived) {
+        people.archive(id, archived);
+    }
+
     @DeleteMapping("/people/{id}")
     public void delete(@PathVariable Long id) {
         people.delete(id);
