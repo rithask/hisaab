@@ -269,6 +269,16 @@ in `common` only when no feature owns it.
 
 ### 3.5 Data and migrations
 
+- Archive people and accounts with history. Protect references in PostgreSQL as well as in the service.
+  Delete dependent financial records only through an explicit, confirmed operation such as Reset.
+- Round money before validating it. Enforce local invariants in SQL and Java. Lock transfer rows in ID
+  order and verify both sides inside one transaction. Keep account adjustments valid without a partner.
+- Choose one card bill per cycle. Preserve source evidence, give confirmation priority and count payments
+  only from the ledger. Keep restricted API access restricted even when its final allowed item disappears.
+- Test upgrades from the last released schema and fresh installs on disposable PostgreSQL. Compare original
+  rows and totals, exercise invalid inputs, restore a backup and rerun migrations. Flag conflicts for review
+  without deleting, guessing or silently widening access. Benchmark candidate indexes before adding them.
+
 - The schema changes only through **Flyway migrations** (`db/migration/V<n>__what.sql`). Never edit one that has
   been released (see `docs/versioning.md`). Prefer additive changes: new tables, nullable columns.
 - **Small settings** (feature switches, the owner's name, the OIDC link, backup status) live in the `app_setting`

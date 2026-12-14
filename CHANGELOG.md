@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+**Upgrade:** Take a full backup before upgrading. To roll back, restore that backup with the previous image.
+
 ## [0.22.0] - 2026-12-14
 
 ### Changed
