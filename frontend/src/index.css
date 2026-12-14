@@ -39,9 +39,10 @@
   --radius-card: 20px; /* cards and lists */
   --radius-dialog: 24px; /* dialogs on wide screens */
 
-  /* Motion: quick for press feedback, base for things appearing, move (a spring, in motion.ts) for things moving */
+  /* Motion: feedback for presses, quick for colour changes, base for things appearing, move (a spring, in motion.ts) for things moving */
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-feedback: 80ms;
   --duration-quick: 120ms;
   --duration-base: 180ms;
 }
@@ -252,7 +253,7 @@ html[data-keyboard] select:focus-visible {
 }
 /* ---- Interaction feedback -------------------------------------------------------------------------
    Three consistent states for everything clickable: pointer cursor, hover (mouse/trackpad only, so phones
-   never get a "stuck" hover) and press. All transitions are 120ms. */
+   never get a "stuck" hover) and press. Use a smaller scale change for wide targets. */
 @utility pressable {
   transition: transform var(--duration-quick) var(--ease-standard), filter var(--duration-quick), background-color var(--duration-quick), opacity var(--duration-quick);
   @media (hover: hover) {
@@ -261,7 +262,13 @@ html[data-keyboard] select:focus-visible {
     }
   }
   &:active:not(:disabled) {
-    transform: scale(0.97);
+    transition-duration: var(--duration-feedback);
+    @media (prefers-reduced-motion: no-preference) {
+      transform: scale(0.97);
+      &.w-full {
+        transform: scale(0.99);
+      }
+    }
     filter: var(--press-filter);
   }
 }
@@ -274,6 +281,7 @@ html[data-keyboard] select:focus-visible {
     }
   }
   &:active {
+    transition-duration: var(--duration-feedback);
     background-color: var(--press);
   }
 }

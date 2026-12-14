@@ -107,6 +107,7 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
   additional lists or actions that need focus.
 - Follow [Apple’s motion guidance](https://developer.apple.com/design/human-interface-guidelines/motion).
   Preserve intentional fades, scaling and vertical movement. Change them only to fix a specific issue.
+- Keep full-width presses at 99% scale and compact controls at 97%. Keep tint feedback with Reduce Motion.
 - Use `motion-safe:` for looping CSS animations. Shortening a loop to 1ms still leaves it running.
 - With Reduce Motion enabled, show inline feedback fully visible from the start. Skip the pop-in effect.
 - With Reduce Motion enabled, show current meter and chart values immediately on first load and updates.
@@ -171,7 +172,7 @@ If something truly needs a new one, add it there, with a comment saying what it'
 | **Text** | `text-micro` 11 (badges) · `text-caption` 12 (notes, timestamps, tab labels) · `text-small` 13 (second line of a row, hints) · `text-label` 14 (buttons, chips) · `text-body` 16 (row titles, normal text) · `text-input` 16 (fields; less makes iPhone Safari zoom in) · `text-title` 17 · `text-subheading` 20 · `text-heading` 28 (page titles) · `text-display-sm` / `text-display` / `text-display-lg` 40 / 56 / 72 (big amounts only) |
 | **Corners** | `rounded-field` 12 (inputs, selects) · `rounded-box` 16 (boxes inside cards) · `rounded-card` 20 (cards, lists) · `rounded-dialog` 24 · `rounded-full` (buttons, chips, badges, icons) |
 | **Colour** | Ink: `text-ink`, `text-ink-2`, `text-ink-3`. Surfaces: `bg-bg`, `bg-control`, `bg-surface`, `bg-surface-2`, `border-line`, `border-line-strong`. Meaning: `positive`, `negative`, `attention`, `accent` as text, background or border colours, and `tint-positive` … `tint-accent` (and `tint-neutral`) for a soft wash with the colour on it; `accent-solid` (solid blue, white on it) for a primary creation action in the header. Components take a `tone` with the same names. |
-| **Motion** | `duration-quick` 120ms (press feedback, colour changes) · `duration-base` 180ms (things appearing) · the `MOVE` spring, 250ms (things moving: switches, tabs). Use `ease-standard` for fades and controls. In code, use the presets in `motion.ts`. |
+| **Motion** | `duration-feedback` 80ms (press) · `duration-quick` 120ms (colour changes) · `duration-base` 180ms (things appearing) · the `MOVE` spring, 250ms (things moving: switches, tabs). Use `ease-standard` for fades and controls. In code, use the presets in `motion.ts`. |
 
 ## 3. Architecture principles
 
