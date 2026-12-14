@@ -3,6 +3,7 @@ package com.hisaab;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 
@@ -10,7 +11,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import org.springframework.dao.DataIntegrityViolationException;
 
 @EnabledIfEnvironmentVariable(named = "HISAAB_TEST_DB_URL", matches = "jdbc:postgresql:.*")
 class DatabaseMigrationIT {
@@ -21,6 +21,35 @@ class DatabaseMigrationIT {
 
     private Flyway migrations(String target) {
         return Flyway.configure().dataSource(url, user, password).schemas(schema).target(target).load();
+    }
+
+    @Test
+    void conflictingLegacyLinksAbortTheMigrationWithoutChoosingOrLosingAPayment() {
+        try (var connection = new SingleConnectionDataSource(url, user, password, true)) {
+            var db = new JdbcTemplate(connection);
+            try {
+                migrations("18").migrate();
+                db.execute("set search_path to " + schema);
+                db.execute("""
+                        insert into account(id,name,type,opening_date) values (901,'Test bank','BANK',now());
+                        insert into txn(id,account_id,direction,amount,occurred_at,source,transfer,linked_txn_id)
+                        values (1,901,'CREDIT',10,now(),'MANUAL',true,null),
+                               (2,901,'DEBIT',10,now(),'MANUAL',true,1),
+                               (3,901,'DEBIT',10,now(),'MANUAL',true,1);
+                        """);
+                var latest = migrations("latest");
+                assertThatThrownBy(latest::migrate).hasStackTraceContaining("txn_unique_partner");
+                assertThat(db.queryForObject("select count(*) from txn where linked_txn_id=1", Integer.class)).isEqualTo(2);
+                assertThat(db.queryForObject("select count(*) from txn", Integer.class)).isEqualTo(3);
+                // Simulate an owner reviewing and unlinking the conflicting rows.
+                db.update("update txn set linked_txn_id=null");
+                latest.migrate();
+                latest.validate();
+                assertThat(db.queryForObject("select sum(amount) from txn", Integer.class)).isEqualTo(30);
+            } finally {
+                db.execute("drop schema if exists " + schema + " cascade");
+            }
+        }
     }
 
     @Test
@@ -55,6 +84,10 @@ class DatabaseMigrationIT {
                 var latest = migrations("latest");
                 latest.migrate();
                 latest.validate();
+                assertThat(db.queryForList("""
+                        select conname from pg_constraint where connamespace=current_schema()::regnamespace
+                        and not convalidated
+                        """, String.class)).containsExactly("ledger_amount");
                 assertThat(db.queryForList("select account_id from api_token_account", Long.class)).containsExactly(901L);
                 assertThat(db.queryForList("select category_id from api_token_category", Long.class)).containsExactly(9901L);
                 assertThat(db.queryForList("select name from api_token where include_uncategorised", String.class))
