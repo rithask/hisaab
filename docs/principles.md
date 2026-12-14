@@ -115,6 +115,8 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
   separately so it stays still. Skip both animations with Reduce Motion.
 - Keep focus and scroll locking with the top sheet through its exit. Ignore repeat dismissals.
   Restore focus to the opener only after closing, without taking focus from a newer sheet.
+- Return keyboard focus to the date field after selection, Clear or Escape. Let an outside click
+  move focus to the clicked control.
 - Use a preview and See all for financial lists. Show important facts directly. Use a named
   sheet for secondary actions, setup and history. Use a labelled Info button for explanations.
   Avoid native disclosure triangles, accordion headings and rows that look like fake categories.

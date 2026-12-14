@@ -98,6 +98,7 @@ function CalendarDatePicker({
   const [focus, setFocus] = useState(value || (max && max < today ? max : today))
   const [vy, vm] = parts(focus)                                      // the month on screen
   const root = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
   const pop = useRef<HTMLDivElement>(null)
   const grid = useRef<HTMLDivElement>(null)
   const id = useId()
@@ -116,10 +117,15 @@ function CalendarDatePicker({
     }
     setOpen(true)
   }
-  const pick = (d: string) => {
-    if (!allowed(d)) return
-    onChange(d)
+  const dismissCalendar = () => {
     setOpen(false)
+    // The phone sheet restores focus itself once its exit finishes.
+    if (!phone) trigger.current?.focus({ preventScroll: true })
+  }
+  const pick = (d: string) => {
+    if (d && !allowed(d)) return
+    onChange(d)
+    dismissCalendar()
   }
 
   // the dropdown closes on a tap outside, a scroll or a resize (the phone sheet has its own backdrop)
@@ -149,7 +155,7 @@ function CalendarDatePicker({
     } else if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
-      setOpen(false)
+      dismissCalendar()
     }
   }
 
@@ -229,7 +235,7 @@ function CalendarDatePicker({
       )}
       {clearable && value && (
         <div className="mt-2 flex justify-end border-t border-line pt-2">
-          <button type="button" onClick={() => (onChange(''), setOpen(false))} className="pressable ink-2 rounded-full px-3 py-1.5 text-small font-semibold">
+          <button type="button" onClick={() => pick('')} className="pressable ink-2 rounded-full px-3 py-1.5 text-small font-semibold">
             Clear
           </button>
         </div>
@@ -240,6 +246,7 @@ function CalendarDatePicker({
   return (
     <div ref={root} className="relative">
       <button
+        ref={trigger}
         type="button"
         disabled={disabled}
         aria-haspopup="dialog"
