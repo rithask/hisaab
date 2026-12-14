@@ -22,8 +22,6 @@ function useChartColors() {
   return c
 }
 
-const ANIM = { isAnimationActive: true, animationDuration: 220, animationEasing: 'ease-out' as const }
-
 /**
  * Net worth over time: one series, so no legend. Real snapshots are a solid line; days rebuilt from transactions
  * (investments estimated) are dashed. Hover/tap shows the day's breakdown.
@@ -95,7 +93,8 @@ export function NetWorthChart({
           connectNulls={false}
           dot={false}
           activeDot={{ r: 4, strokeWidth: 2, stroke: c.surface }}
-          {...ANIM}
+          animationDuration={220}
+          animationEasing="ease-out"
         />
       </AreaChart>
     </ResponsiveContainer>
