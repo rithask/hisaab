@@ -1,5 +1,5 @@
 import { Info, CaretDown, CaretLeft, CaretRight, Check, MagnifyingGlass, X, type Icon as PhIcon } from '@phosphor-icons/react'
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useIsPresent } from 'motion/react'
 import {
   useEffect,
   useId,
@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type ComponentProps,
   type InputHTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
@@ -16,7 +17,7 @@ import {
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { money, money0 } from '../format'
-import { QUICK, BASE, MOVE, BACKDROP_FADE, DIALOG_POP, SHEET_SLIDE } from '../motion'
+import { useReducedMotion, QUICK, BASE, MOVE, BACKDROP_FADE, DIALOG_POP, SHEET_SLIDE } from '../motion'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -240,6 +241,7 @@ export function Textarea(p: TextareaHTMLAttributes<HTMLTextAreaElement>) {
 
 /** Segmented control. The selection pill is a shared-layout element, so it glides between options. */
 export function Segmented<T extends string>({ value, options, onChange, className }: { value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; className?: string }) {
+  const reducedMotion = useReducedMotion()
   const id = useId()
   return (
     <div className={cx('relative grid w-full max-w-lg rounded-full bg-control p-1', className)} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0,1fr))` }}>
@@ -251,7 +253,7 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
           onClick={() => onChange(o.value)}
           className={cx('tap min-h-9 rounded-full wrap-anywhere text-small font-semibold transition-[color,opacity] duration-quick active:opacity-60', o.value === value ? 'text-ink' : 'text-ink-2 hover:text-ink')}
         >
-          {o.value === value && <motion.span layoutId={`seg-${id}`} transition={MOVE} className="pointer-events-none absolute inset-0 rounded-full bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.1)] dark:bg-white/12" />}
+          {o.value === value && <motion.span layoutId={reducedMotion ? undefined : `seg-${id}`} transition={MOVE} className="pointer-events-none absolute inset-0 rounded-full bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.1)] dark:bg-white/12" />}
           <span className="relative">{o.label}</span>
         </button>
       ))}
@@ -276,11 +278,12 @@ export function Chip({ active, children, onClick }: { active?: boolean; children
 }
 
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode }) {
+  const reducedMotion = useReducedMotion()
   return (
     <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="group tap flex w-full items-center justify-between gap-3 py-1 text-left text-body">
       <span>{label}</span>
       <span className={cx('flex h-7 w-12 shrink-0 rounded-full p-0.5 transition-[background-color,filter] duration-base group-hover:[filter:var(--hover-filter)] group-active:[filter:var(--press-filter)]', checked ? 'justify-end bg-positive' : 'justify-start bg-line-strong')}>
-        <motion.span layout transition={MOVE} className="h-6 w-6 rounded-full bg-white shadow" />
+        <motion.span layout={!reducedMotion} transition={MOVE} className="h-6 w-6 rounded-full bg-white shadow" />
       </span>
     </button>
   )
@@ -470,9 +473,9 @@ function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps,
       aria-modal="true"
       aria-label={title}
       className="fixed inset-0 z-[60] flex flex-col overflow-y-auto overflow-x-hidden overscroll-contain bg-surface px-5 pb-safe"
-      initial={{ opacity: 0, y: 8 }}
+      initial={reducedMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 8, transition: QUICK }}
+      exit={reducedMotion ? undefined : { opacity: 0, y: 8, transition: QUICK }}
       transition={BASE}
     >
       {/* kept in view while the window scrolls */}
@@ -512,6 +515,23 @@ export const pill = (on: boolean, className?: string) =>
   )
 
 export type DropdownOption<T> = { value: T; label: string; detail?: string; icon?: ReactNode; group?: string }
+
+/** Both pickers open toward their trigger. A closing panel must not accept a second choice. */
+export function PickerPanel({ above, zoom = false, ...props }: ComponentProps<typeof motion.div> & { above: boolean; zoom?: boolean }) {
+  const present = useIsPresent()
+  const reducedMotion = useReducedMotion()
+  const offset = above ? 4 : -4
+  return (
+    <motion.div
+      {...props}
+      inert={!present}
+      initial={reducedMotion ? false : { opacity: 0, y: offset, scale: zoom ? 0.97 : 1 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={reducedMotion ? undefined : { opacity: 0, y: zoom ? 0 : offset, scale: zoom ? 0.97 : 1, transition: QUICK }}
+      transition={zoom ? BASE : QUICK}
+    />
+  )
+}
 
 /**
  * A pill that opens a list of choices right under it (or above, when there's no room below): one tap to pick,
@@ -630,7 +650,11 @@ export function Dropdown<T extends string | number>({
     else if (e.key === 'Home') setActive(0)
     else if (e.key === 'End') setActive(shown.length - 1)
     else if (e.key === 'Enter' && shown[active]) pick(shown[active])
-    else if (e.key === 'Tab') close(false)
+    else if (e.key === 'Tab') {
+      // Resume native tab order at the trigger, not at the end of the portal.
+      close()
+      return
+    }
     else return
     e.preventDefault()
   }
@@ -658,14 +682,12 @@ export function Dropdown<T extends string | number>({
       {createPortal(
         <AnimatePresence>
           {open && place && (
-            <motion.div
+            <PickerPanel
+              zoom
+              above={place.bottom != null}
               ref={panel}
               className="fixed z-[70] flex flex-col overflow-hidden rounded-card border border-line bg-surface shadow-[var(--shadow-float)]"
-              style={{ left: place.left, top: place.top, bottom: place.bottom, width: place.width, maxHeight: place.maxHeight, transformOrigin: place.top != null ? 'top left' : 'bottom left' }}
-              initial={{ opacity: 0, scale: 0.97, y: place.top != null ? -4 : 4 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, transition: QUICK }}
-              transition={BASE}
+              style={{ ...place, transformOrigin: place.top != null ? 'top left' : 'bottom left' }}
               onKeyDown={onKeyDown}
             >
               {searchable && (
@@ -719,7 +741,7 @@ export function Dropdown<T extends string | number>({
                   )
                 })}
               </div>
-            </motion.div>
+            </PickerPanel>
           )}
         </AnimatePresence>,
         document.body,
@@ -946,13 +968,14 @@ export function Fold({ open, children }: { open: boolean; children: ReactNode })
 
 /** Keep the exit visible without letting focus move into the closing fields. */
 function FoldContent({ children }: { children: ReactNode }) {
+  const reducedMotion = useReducedMotion()
   const present = useIsPresent()
   return (
     <motion.div
       inert={!present}
-      initial={{ height: 0, opacity: 0, overflow: 'hidden' }}
+      initial={reducedMotion ? false : { height: 0, opacity: 0, overflow: 'hidden' }}
       animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
-      exit={{ height: 0, opacity: 0, overflow: 'hidden' }}
+      exit={reducedMotion ? undefined : { height: 0, opacity: 0, overflow: 'hidden' }}
       transition={BASE}
     >
       {children}

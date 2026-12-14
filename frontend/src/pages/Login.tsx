@@ -4,7 +4,7 @@ import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { Button, ErrorText, Field, Input } from '../components/ui'
-import { MOVE } from '../motion'
+import { MOVE, useReducedMotion } from '../motion'
 
 interface Options {
   passwordLogin: boolean
@@ -24,6 +24,7 @@ const flag = (k: string) => {
 }
 
 export default function Login() {
+  const reducedMotion = useReducedMotion()
   const qc = useQueryClient()
   const opts = useQuery({ queryKey: ['auth-options'], queryFn: () => api<Options>('/auth/options'), retry: 1 })
   const [username, setUsername] = useState('')
@@ -75,7 +76,7 @@ export default function Login() {
 
   return (
     <div className="flex min-h-dvh items-center justify-center p-6">
-      <motion.div className="w-full max-w-sm" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={MOVE}>
+      <motion.div className="w-full max-w-sm" initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={MOVE}>
         <div className="mb-8 text-center">
           <img src="/icon.svg" alt="" className="mx-auto mb-5 h-16 w-16 rounded-card" />
           <h1 className="text-heading font-bold tracking-[-0.02em]">Hisaab</h1>
@@ -86,8 +87,8 @@ export default function Login() {
 
         {!linking && !redirecting && o && (
           <div className="surface space-y-4 rounded-card p-5">
-            {loginError && <p className="anim-pop rounded-field bg-[color-mix(in_oklab,var(--negative)_12%,transparent)] px-4 py-3 text-label text-negative">{loginError}</p>}
-            {flag(SIGNED_OUT_KEY) && !loginError && <p className="ink-2 text-center text-label">You're signed out.</p>}
+            {loginError && <p role="alert" className="anim-pop rounded-field bg-[color-mix(in_oklab,var(--negative)_12%,transparent)] px-4 py-3 text-label text-negative">{loginError}</p>}
+            {flag(SIGNED_OUT_KEY) && !loginError && <p role="status" className="ink-2 text-center text-label">You're signed out.</p>}
 
             {o.oidc && (
               <Button className="w-full" onClick={startOidc}>

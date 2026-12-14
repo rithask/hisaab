@@ -108,6 +108,8 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
 - Follow [Apple’s motion guidance](https://developer.apple.com/design/human-interface-guidelines/motion).
   Preserve intentional fades, scaling and vertical movement. Change them only to fix a specific issue.
 - Keep full-width presses at 99% scale and compact controls at 97%. Keep tint feedback with Reduce Motion.
+- Respond to system motion changes without reloading or resetting an open form. Closing pickers
+  stay visible during their exit but cannot accept another choice.
 - Use `motion-safe:` for looping CSS animations. Shortening a loop to 1ms still leaves it running.
 - With Reduce Motion enabled, show inline feedback fully visible from the start. Skip the pop-in effect.
 - With Reduce Motion enabled, show current meter and chart values immediately on first load and updates.
