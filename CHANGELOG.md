@@ -13,6 +13,7 @@ must do when upgrading (marked **Upgrade:**).
 - Open Bill history on a credit card to see one statement per month. Matching alerts and PDFs never add another charge.
 
 ### Changed
+- Show list rows together when opening a screen, changing filters or loading more results.
 - Keep API tokens restricted when the last allowed account or category is deleted.
 - Reject invalid financial entries and prevent a payment from being linked to multiple transfers.
 - Archive settled people and restore them from Splits. Existing shares stay editable. Accounts and people with financial history cannot be deleted.

@@ -104,6 +104,9 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
 - Give each choice one obvious place. Avoid repeating the same presets, chart or status controls.
   Show short facts next to the decision they inform. Reserve sheets for longer explanations,
   additional lists or actions that need focus.
+- Follow [Apple’s motion guidance](https://developer.apple.com/design/human-interface-guidelines/motion).
+  Show list rows together as soon as their data is ready. Skip row entrances and staggered delays on
+  first load, search, filtering, refresh and pagination. Keep press feedback on the row the user touches.
 - Use a preview and See all for financial lists. Show important facts directly. Use a named
   sheet for secondary actions, setup and history. Use a labelled Info button for explanations.
   Avoid native disclosure triangles, accordion headings and rows that look like fake categories.
