@@ -94,6 +94,7 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
 
 - Distinguish controls from the canvas in both themes. Use the control surface for segmented
   tracks, visible boundaries for filters and search, and one highlight for the current selection.
+  Moving highlights must ignore pointer events so every option stays tappable throughout the animation.
   Keep the segments equal, give the selector its own row and cap its width on desktop.
 - Use a 4px spacing scale. Allow 8px between related controls, 12px from search to filters,
   16px page gutters and card padding, 20px for summary cards, 24px between sections and 8px
