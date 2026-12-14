@@ -42,11 +42,32 @@ class DatabaseMigrationIT {
                         values ('Scoped','READ_TRANSACTIONS','test1','test','901,99999','none'),
                                ('Empty','READ_TOTALS','test2','test','',''),('All','READ_TOTALS','test3','test',null,null);
                         """);
+                // A sub-paisa value could previously round to zero. Preserve it for review.
+                db.execute("insert into txn(id,account_id,direction,amount,occurred_at,source) values (904,901,'DEBIT',0,now(),'MANUAL')");
+                db.execute("""
+                        insert into account(id,name,type,opening_date) values (905,'Test bank','BANK',now());
+                        insert into txn(id,account_id,direction,amount,occurred_at,source,transfer,linked_txn_id)
+                        values (906,901,'CREDIT',10,now(),'MANUAL',true,907),(907,905,'DEBIT',10,now(),'MANUAL',true,906);
+                        """);
                 String ledger = "select to_jsonb(t)::text from txn t where id=902";
                 String before = db.queryForObject(ledger, String.class);
                 var latest = migrations("latest");
                 latest.migrate();
                 latest.validate();
+                assertThat(db.queryForObject("select amount from txn where id=904", Integer.class)).isZero();
+                for (String sql : new String[] {
+                        "update txn set amount=0 where id=902",
+                        "update txn set direction='BAD' where id=902",
+                        "update txn set transfer=true, linked_txn_id=id where id=902",
+                        "update txn set amount=11 where id=906",
+                        "update txn set linked_txn_id=null where id=907",
+                        "update txn set linked_txn_id=906, transfer=true where id=902",
+                        "update settlement set amount=-1",
+                        "update account set due_day=32 where id=901",
+                        "update account set bill_minimum=100 where id=901"
+                }) assertThatThrownBy(() -> db.update(sql)).isInstanceOf(DataIntegrityViolationException.class);
+                assertThat(db.update("update txn set amount=11 where id in (906,907)")).isEqualTo(2);
+                assertThat(db.update("update txn set linked_txn_id=null,transfer=false where id in (906,907)")).isEqualTo(2);
                 assertThatThrownBy(() -> db.update("delete from account where id=901"))
                         .isInstanceOf(DataIntegrityViolationException.class);
                 assertThatThrownBy(() -> db.update("delete from person where id=903"))

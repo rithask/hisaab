@@ -87,7 +87,7 @@ public class HoldingService {
     private Holding save(Holding holding, HoldingRequest in) {
         if (in.assetType() == null) throw new BadRequestException("Asset type is required");
         if (in.symbol() == null || in.symbol().isBlank()) throw new BadRequestException("Symbol is required");
-        if (in.quantity() == null || in.quantity().signum() <= 0) throw new BadRequestException("Quantity must be positive");
+        if (in.quantity() == null || in.quantity().setScale(4, java.math.RoundingMode.HALF_UP).signum() <= 0) throw new BadRequestException("Quantity must be positive");
         if (in.avgPrice() == null || in.avgPrice().signum() < 0) throw new BadRequestException("Average price is required");
         holding.setAssetType(in.assetType());
         holding.setSymbol(in.assetType() == AssetType.STOCK ? in.symbol().trim().toUpperCase(Locale.ROOT) : in.symbol().trim());

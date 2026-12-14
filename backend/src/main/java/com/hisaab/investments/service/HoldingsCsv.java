@@ -36,7 +36,7 @@ record HoldingsCsv(Map<String, Stock> rows, List<String> skipped) {
                     if (symbol.isEmpty() || symbol.equals("TOTAL")) continue;
                     var quantity = num(r.get(qty));
                     var average = num(r.get(avg));
-                    if (quantity.signum() <= 0 || average.signum() < 0) {
+                    if (quantity.setScale(4, java.math.RoundingMode.HALF_UP).signum() <= 0 || average.signum() < 0) {
                         skipped.add("Row " + r.getRecordNumber() + " has an invalid quantity or cost");
                     } else if (rows.putIfAbsent(symbol, new Stock(quantity, average)) != null) {
                         skipped.add("Duplicate " + symbol);

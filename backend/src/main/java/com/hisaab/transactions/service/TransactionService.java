@@ -369,8 +369,8 @@ public class TransactionService {
     private void applyPaidBy(Transaction t, PaidByRequest in) {
         Person who = in.personId() == null ? null : people.findById(in.personId()).orElse(null);
         if (who == null) throw new BadRequestException("Choose who paid");
-        if (in.total() == null || in.total().signum() <= 0) throw new BadRequestException("Enter what they paid");
-        if (in.share() == null || in.share().signum() <= 0) throw new BadRequestException("Your share must be more than zero");
+        if (in.total() == null || Money.r2(in.total()).signum() <= 0) throw new BadRequestException("Enter what they paid");
+        if (in.share() == null || Money.r2(in.share()).signum() <= 0) throw new BadRequestException("Your share must be more than zero");
         BigDecimal total = Money.r2(in.total()), share = Money.r2(in.share());
         if (share.compareTo(total) > 0) throw new BadRequestException("Your share can't be more than they paid");
         t.setPaidBy(who);
@@ -506,7 +506,7 @@ public class TransactionService {
         if (Boolean.TRUE.equals(u.transfer())) throw new BadRequestException("Someone else paid for this, so it isn't a transfer");
         if (u.counterparty() != null) t.setCounterparty(blankToNull(u.counterparty()));
         if (u.amount() != null) {
-            if (u.amount().signum() <= 0) throw new BadRequestException("Amount must be positive");
+            if (Money.r2(u.amount()).signum() <= 0) throw new BadRequestException("Amount must be positive");
             if (u.amount().compareTo(t.getPaidTotal()) > 0) throw new BadRequestException("Your share can't be more than they paid");
             t.setAmount(Money.r2(u.amount()));
         }

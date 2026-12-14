@@ -23,6 +23,7 @@ import com.hisaab.transactions.dto.TransferLinkRequest;
 import com.hisaab.transactions.dto.TransferToRequest;
 import com.hisaab.transactions.model.Transaction;
 import java.math.BigDecimal;
+import static com.hisaab.common.exception.NotFound.notFound;
 import java.util.List;
 import java.util.Map;
 import org.springframework.data.domain.Page;
@@ -145,7 +146,14 @@ public class TransactionFacade {
 
     @Transactional
     public TransactionResponse link(Long id, TransferLinkRequest req) {
-        Transaction t = transactions.get(id), other = transactions.get(req.otherId());
+        if (req == null || req.otherId() == null || id.equals(req.otherId()))
+            throw new BadRequestException("Choose two different transactions");
+        long firstId = Math.min(id, req.otherId());
+        long secondId = Math.max(id, req.otherId());
+        var first = ledger.findLockedById(firstId).orElseThrow(notFound("Transaction"));
+        var second = ledger.findLockedById(secondId).orElseThrow(notFound("Transaction"));
+        Transaction t = id == firstId ? first : second;
+        Transaction other = id == firstId ? second : first;
         if (t.isPaidByPerson() || other.isPaidByPerson()) throw new BadRequestException("Someone else paid for this, so it isn't a transfer");
         transfers.link(t, other);
         return dto(t);
