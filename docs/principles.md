@@ -108,7 +108,8 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
 - Follow [Apple’s motion guidance](https://developer.apple.com/design/human-interface-guidelines/motion).
   Preserve intentional fades, scaling and vertical movement. Change them only to fix a specific issue.
 - Use `motion-safe:` for looping CSS animations. Shortening a loop to 1ms still leaves it running.
-- With Reduce Motion enabled, render meters at their current value immediately on first load and updates.
+- With Reduce Motion enabled, show current meter and chart values immediately on first load and updates.
+  Let Recharts follow the system preference for animated series.
 - List rows rise and fade in with a 20ms stagger capped at 180ms. Respect Reduce Motion.
 - Pages rise 6px and fade in over 180ms. Skip the entrance with Reduce Motion.
 - Slide mobile bottom sheets up and down by 36px regardless of height. Keep the backdrop still.
