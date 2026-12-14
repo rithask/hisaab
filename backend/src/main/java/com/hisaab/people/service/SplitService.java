@@ -295,7 +295,7 @@ public class SplitService {
     @Transactional
     public Recorded record(Person p, SettlementDirection direction, BigDecimal amount, Instant at, Transaction txn, String note) {
         direction = direction == null ? SettlementDirection.IN : direction;
-        if (amount == null || amount.signum() <= 0) throw new BadRequestException("Amount must be positive");
+        if (amount == null || Money.r2(amount).signum() <= 0) throw new BadRequestException("Amount must be positive");
         if (txn != null) {
             if (txn.isTransfer() || txn.isPaidByPerson() || txn.getAccount() == null) {
                 throw new BadRequestException("Only money in or out of your accounts can be a repayment");
@@ -327,7 +327,10 @@ public class SplitService {
     /** I confirmed a suggested repayment: as for {@link #record}, remember the name it came from. */
     @Transactional
     public String confirm(Settlement s, BigDecimal amount) {
-        if (amount != null && amount.signum() > 0) s.setAmount(Money.r2(amount));
+        if (amount != null) {
+            if (Money.r2(amount).signum() <= 0) throw new BadRequestException("Enter at least one paisa");
+            s.setAmount(Money.r2(amount));
+        }
         if (s.getStatus() != SettlementStatus.SUGGESTED)
             throw new BadRequestException("This suggestion has already been reviewed");
         if (s.getTxn() != null) {

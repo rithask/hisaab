@@ -116,6 +116,8 @@ public class AccountService {
         if (in.dueDay() != null && (in.dueDay() < 1 || in.dueDay() > 31)) {
             throw new BadRequestException("Due day must be 1-31");
         }
+        if (in.type() == AccountType.CREDIT_CARD && in.creditLimit() != null && in.creditLimit().signum() < 0)
+            throw new BadRequestException("Enter a credit limit of zero or more");
         a.setName(in.name().trim());
         a.setType(in.type());
         a.setInstitution(in.institution() == null ? Institution.OTHER : in.institution());
