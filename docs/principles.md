@@ -105,14 +105,15 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
   Show short facts next to the decision they inform. Reserve sheets for longer explanations,
   additional lists or actions that need focus.
 - Follow [Apple’s motion guidance](https://developer.apple.com/design/human-interface-guidelines/motion).
+  Preserve intentional fades, scaling and vertical movement. Change them only to fix a specific issue.
   Show list rows together as soon as their data is ready. Skip row entrances and staggered delays on
   first load, search, filtering, refresh and pagination. Keep press feedback on the row the user touches.
 - Give a new destination one subtle 120ms opacity fade. Keep text in place and readable throughout.
   Skip the fade on direct loads, Back, Forward, same-page updates and when Reduce Motion is on.
 - Slide mobile bottom sheets up and down by 36px regardless of height. Keep the backdrop still.
   Fade both together over 120ms. With Reduce Motion, show and dismiss them immediately.
-- Keep centred dialogs at their final size and position. Fade the dialog and backdrop together
-  over 160ms on open and 120ms on close. Skip both fades with Reduce Motion.
+- Centred dialogs rise, scale and fade over 180ms on open and 120ms on close. Fade the backdrop
+  separately so it stays still. Skip both animations with Reduce Motion.
 - Keep focus and scroll locking with the top sheet through its exit. Ignore repeat dismissals.
   Restore focus to the opener only after closing, without taking focus from a newer sheet.
 - Use a preview and See all for financial lists. Show important facts directly. Use a named

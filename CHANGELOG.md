@@ -13,7 +13,7 @@ must do when upgrading (marked **Upgrade:**).
 - Open Bill history on a credit card to see one statement per month. Matching alerts and PDFs never add another charge.
 
 ### Changed
-- Centred dialogs fade in place so text and controls stay still.
+- Centred dialogs open and close instantly with Reduce Motion enabled.
 - Keep pages in place when navigating. New destinations fade in briefly and Back returns immediately.
 - Mobile bottom sheets slide a short distance as they fade and open instantly with Reduce Motion.
 - Keep the page still while a dialog closes and return keyboard focus when it disappears.

@@ -16,7 +16,7 @@ import {
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { money, money0 } from '../format'
-import { QUICK, BASE, MOVE, DIALOG_FADE, SHEET_SLIDE } from '../motion'
+import { QUICK, BASE, MOVE, BACKDROP_FADE, DIALOG_POP, SHEET_SLIDE } from '../motion'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -405,17 +405,19 @@ function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps,
   }
 
   return wide ? (
-    <motion.div
+    <div
       {...dialogProps}
-      {...(reducedMotion ? {} : DIALOG_FADE)}
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={title}
       className="fixed inset-0 z-[60] flex items-center justify-center p-6"
     >
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-dialog bg-surface px-5 pb-6 shadow-[var(--shadow-float)]">
+      <motion.div {...(reducedMotion ? {} : BACKDROP_FADE)} className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <motion.div
+        {...(reducedMotion ? {} : DIALOG_POP)}
+        className="relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-dialog bg-surface px-5 pb-6 shadow-[var(--shadow-float)]"
+      >
         <div className="sticky top-0 z-20 -mx-5 mb-3 rounded-t-dialog bg-surface px-5 pb-2 pt-4">
           <div className="flex items-center justify-between">
             <h3 className="text-subheading font-semibold">{title}</h3>
@@ -425,8 +427,8 @@ function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps,
           </div>
         </div>
         <div className="flex flex-1 flex-col">{children}</div>
-      </div>
-    </motion.div>
+      </motion.div>
+    </div>
   ) : half ? (
     <motion.div
       {...dialogProps}
