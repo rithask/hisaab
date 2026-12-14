@@ -21,6 +21,7 @@ test('one tappable row keeps usage, available credit and estimated dues together
   })
   assert.equal(row.match(/<button/g).length, 1)
   assert.match(row, /25% of limit used/)
+  assert.match(row, /scaleX\(0\.25\)/)
   assert.match(row, /₹3,750 available/)
   assert.match(row, /Est. ₹750.25 due tomorrow/)
   assert.doesNotMatch(row, /Edit bill|Record payment|Adjust outstanding/)

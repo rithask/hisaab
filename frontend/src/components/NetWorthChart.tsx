@@ -29,9 +29,11 @@ function useChartColors() {
 export function NetWorthChart({
   points,
   height = 200,
+  animate = true,
 }: {
   points: { day: string; netWorth: number; cash: number; cardDues: number; investments: number; estimated: boolean }[]
   height?: number
+  animate?: boolean
 }) {
   const c = useChartColors()
   // Two overlapping series so the estimated stretch can be dashed; the boundary point belongs to both.
@@ -55,6 +57,7 @@ export function NetWorthChart({
         <XAxis dataKey="day" tickFormatter={label} tickLine={false} axisLine={false} tick={{ fill: c.axis, fontSize: 11 }} minTickGap={40} />
         <YAxis tickFormatter={compact} tickLine={false} axisLine={false} tick={{ fill: c.axis, fontSize: 11 }} width={56} domain={['auto', 'auto']} />
         <Tooltip
+          isAnimationActive={false}
           cursor={{ stroke: c.axis, strokeWidth: 1 }}
           content={({ active, payload }) => {
             const p = active && payload?.[0]?.payload
@@ -93,6 +96,7 @@ export function NetWorthChart({
           connectNulls={false}
           dot={false}
           activeDot={{ r: 4, strokeWidth: 2, stroke: c.surface }}
+          isAnimationActive={animate ? 'auto' : false}
           animationDuration={220}
           animationEasing="ease-out"
         />

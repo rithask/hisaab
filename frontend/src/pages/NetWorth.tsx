@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { api, type NetWorthPoint } from '../api'
 import { NetWorthChart } from '../components/NetWorthChart'
-import { DetailAction, BigMoney, Card, Delta, Page, PageHeader, PageSkeleton, QueryError, Section, Segmented } from '../components/ui'
+import { DetailAction, BigMoney, Card, Delta, Page, PageHeader, PageSkeleton, QueryError, Section, Segmented, Skeleton } from '../components/ui'
 import { money0, shortDate } from '../format'
 
 type Range = '1m' | '3m' | '6m' | '1y' | 'all'
@@ -12,7 +12,12 @@ export default function NetWorth() {
   const [params, setParams] = useSearchParams()
   const range = (params.get('range') || '3m') as Range
   const setRange = (range: Range) => setParams({ range }, { replace: true })
-  const q = useQuery({ queryKey: ['networth', range], queryFn: () => api<NetWorthPoint[]>('/networth?range=' + range) })
+  const q = useQuery({
+    queryKey: ['networth', range],
+    queryFn: ({ signal }) => api<NetWorthPoint[]>('/networth?range=' + range, { signal }),
+    // Today's balance is common to every range. Hide the previous period's figures while switching.
+    placeholderData: keepPreviousData,
+  })
   const pts = q.data ?? []
   const first = pts[0], last = pts[pts.length - 1]
   const estimated = pts.filter((p) => p.estimated)
@@ -29,7 +34,7 @@ export default function NetWorth() {
           <>
             <p className="ink-2 text-body">Today</p>
             <BigMoney value={last.netWorth} className="block text-display-sm leading-tight" />
-            {first && first !== last && (
+            {q.isPlaceholderData ? <Skeleton className="mt-1 h-5 w-48" /> : first && first !== last && (
               <p className="mt-1 flex items-center gap-2 text-label">
                 <Delta now={last.netWorth} before={first.netWorth} />
                 <span className="ink-2">
@@ -51,9 +56,13 @@ export default function NetWorth() {
               ]}
             />
             <Card className="mt-3 p-3">
-              <NetWorthChart points={pts} height={220} />
+              {q.isPlaceholderData ? (
+                <Skeleton className="h-[220px]" />
+              ) : (
+                <NetWorthChart key={range} points={pts} height={220} animate={q.isFetchedAfterMount} />
+              )}
             </Card>
-            {estimated.length > 0 && (
+            {!q.isPlaceholderData && estimated.length > 0 && (
               <DetailAction title="Dashed line · Estimated values" info>
                 Missing balances use recorded transactions and the earliest available investment value.
               </DetailAction>
