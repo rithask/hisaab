@@ -106,6 +106,7 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
   additional lists or actions that need focus.
 - Follow [Apple’s motion guidance](https://developer.apple.com/design/human-interface-guidelines/motion).
   Preserve intentional fades, scaling and vertical movement. Change them only to fix a specific issue.
+- Use `motion-safe:` for looping CSS animations. Shortening a loop to 1ms still leaves it running.
 - List rows rise and fade in with a 20ms stagger capped at 180ms. Respect Reduce Motion.
 - Pages rise 6px and fade in over 180ms. Skip the entrance with Reduce Motion.
 - Slide mobile bottom sheets up and down by 36px regardless of height. Keep the backdrop still.
