@@ -10,6 +10,11 @@ active group totals with the underlying accounts. Check one card with a limit an
 Open a row, cancel an adjustment, inspect a recent entry and open the full filtered history.
 Archive and restore a mock account and verify both its balance and its history.
 
+## Quick tab changes
+
+On a phone and tablet, tap More from Home, then tap Activity while the highlight crosses it.
+Activity should open and stay selected. Repeat with Splits and check that the highlight still slides.
+
 ## First use
 
 Give someone unfamiliar with Hisaab a goal from the table without showing the expected result.
