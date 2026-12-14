@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-14
+
 ### Added
 - Open Bill history on a credit card to see one statement per month. Matching alerts and PDFs never add another charge.
 
