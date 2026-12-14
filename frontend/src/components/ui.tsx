@@ -60,7 +60,7 @@ export function Section({ title, action, children, className }: { title: string;
 
 /** Grouped list inside a card: rows separated by hairlines. */
 export function List({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx('surface overflow-hidden rounded-card [&>*+*]:border-t [&>*+*]:border-line', className)}>{children}</div>
+  return <div className={cx('motion-safe:list-enter surface overflow-hidden rounded-card [&>*+*]:border-t [&>*+*]:border-line', className)}>{children}</div>
 }
 
 type Parent = { to: string; label: string }
