@@ -107,6 +107,8 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
 - Follow [Apple’s motion guidance](https://developer.apple.com/design/human-interface-guidelines/motion).
   Show list rows together as soon as their data is ready. Skip row entrances and staggered delays on
   first load, search, filtering, refresh and pagination. Keep press feedback on the row the user touches.
+- Give a new destination one subtle 120ms opacity fade. Keep text in place and readable throughout.
+  Skip the fade on direct loads, Back, Forward, same-page updates and when Reduce Motion is on.
 - Use a preview and See all for financial lists. Show important facts directly. Use a named
   sheet for secondary actions, setup and history. Use a labelled Info button for explanations.
   Avoid native disclosure triangles, accordion headings and rows that look like fake categories.
