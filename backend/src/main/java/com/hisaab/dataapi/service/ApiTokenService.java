@@ -112,13 +112,13 @@ public class ApiTokenService {
         TokenJob job = token.getJob();
         boolean usesCategories = job == TokenJob.READ_TRANSACTIONS || job == TokenJob.ADD_TRANSACTIONS || job == TokenJob.READ_TOTALS;
         boolean usesAccounts = job != TokenJob.SEND_SMS;
-        token.setCategoryIds(usesCategories ? categoryLimit(in.categories()) : null);
-        token.setAccountIds(usesAccounts ? accountLimit(in.accounts()) : null);
+        token.limitCategories(usesCategories ? categoryLimit(in.categories()) : null);
+        token.limitAccounts(usesAccounts ? accountLimit(in.accounts()) : null);
         token.setMoneyIn(usesCategories && Boolean.TRUE.equals(in.moneyIn()));
         token.setIncludeNotes(job != TokenJob.READ_TRANSACTIONS || !Boolean.FALSE.equals(in.includeNotes()));
     }
 
-    private String categoryLimit(List<String> ids) {
+    private Set<String> categoryLimit(List<String> ids) {
         if (ids == null) return null;
         if (ids.isEmpty()) throw new BadRequestException("Pick at least one category, or All");
         Set<String> out = new LinkedHashSet<>();
@@ -136,10 +136,10 @@ public class ApiTokenService {
                 throw new BadRequestException("Unknown category");
             }
         }
-        return ApiToken.join(out);
+        return out;
     }
 
-    private String accountLimit(List<Long> ids) {
+    private Set<Long> accountLimit(List<Long> ids) {
         if (ids == null) return null;
         if (ids.isEmpty()) throw new BadRequestException("Pick at least one account, or All");
         Set<Long> out = new LinkedHashSet<>();
@@ -147,16 +147,14 @@ public class ApiTokenService {
             if (id == null || !accounts.existsById(id)) throw new BadRequestException("Unknown account");
             out.add(id);
         }
-        return ApiToken.join(out);
+        return out;
     }
 
     private TokenResponse view(ApiToken t) {
-        // limits name what exists now: a deleted category simply drops out (and allows nothing in its place)
-        Set<String> cats = t.categoryLimit();
-        Set<Long> accts = t.accountLimit();
-        List<String> c = cats == null ? null : cats.stream()
-                .filter(x -> x.equals(ApiToken.UNCATEGORISED) || categories.existsById(Long.valueOf(x))).toList();
-        List<Long> a = accts == null ? null : accts.stream().filter(accounts::existsById).toList();
+        var categories = t.categoryLimit();
+        var accounts = t.accountLimit();
+        List<String> c = categories == null ? null : List.copyOf(categories);
+        List<Long> a = accounts == null ? null : List.copyOf(accounts);
         return new TokenResponse(t.getId(), t.getName(), t.getJob(), t.getHint(), c, a, t.isMoneyIn(), t.isIncludeNotes(),
                 t.getCreatedAt(), t.getLastUsedAt());
     }

@@ -38,16 +38,16 @@ class ApiTokenFilterTest {
         ApiToken token = new ApiToken();
         assertThat(token.allowsCategory(5L)).isTrue();
         assertThat(token.allowsCategory(null)).isTrue();
-        token.setCategoryIds(ApiToken.join(Set.of("5")));
+        token.limitCategories(Set.of("5"));
         assertThat(token.allowsCategory(5L)).isTrue();
         assertThat(token.allowsCategory(6L)).isFalse();
         assertThat(token.allowsCategory(null)).isFalse();
-        token.setCategoryIds("5,none");
+        token.limitCategories(Set.of("5", "none"));
         assertThat(token.allowsCategory(null)).isTrue();
         // every chosen category gone: nothing, never everything
-        token.setCategoryIds("");
+        token.limitCategories(Set.of());
         assertThat(token.allowsCategory(5L)).isFalse();
-        token.setAccountIds("3");
+        token.limitAccounts(Set.of(3L));
         assertThat(token.allowsAccount(3L)).isTrue();
         assertThat(token.allowsAccount(4L)).isFalse();
     }

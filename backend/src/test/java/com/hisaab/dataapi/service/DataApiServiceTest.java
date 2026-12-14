@@ -35,7 +35,7 @@ class DataApiServiceTest {
     @Test
     void aTokenSeesOnlyWhatItsLimitsAllow() {
         ApiToken fuel = new ApiToken();
-        fuel.setCategoryIds("5");
+        fuel.limitCategories(java.util.Set.of("5"));
         assertThat(DataApiService.visible(fuel, txn(Direction.DEBIT, 5L, 1, false))).isTrue();
         assertThat(DataApiService.visible(fuel, txn(Direction.DEBIT, 1L, 1, false))).isFalse();
         assertThat(DataApiService.visible(fuel, txn(Direction.DEBIT, null, 1, false))).isFalse();
@@ -45,7 +45,7 @@ class DataApiServiceTest {
         all.setMoneyIn(true);
         assertThat(DataApiService.visible(all, txn(Direction.CREDIT, 16L, 1, false))).isTrue();
         assertThat(DataApiService.visible(all, txn(Direction.DEBIT, null, 1, true))).isFalse();
-        all.setAccountIds("2");
+        all.limitAccounts(java.util.Set.of(2L));
         assertThat(DataApiService.visible(all, txn(Direction.DEBIT, 5L, 1, false))).isFalse();
     }
 
