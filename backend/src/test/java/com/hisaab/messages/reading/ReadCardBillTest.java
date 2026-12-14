@@ -1,6 +1,10 @@
 package com.hisaab.messages.reading;
 
 import com.hisaab.accounts.model.Account;
+import com.hisaab.accounts.model.CardStatement;
+import com.hisaab.accounts.model.StatementTerms;
+import com.hisaab.accounts.repository.CardStatementRepository;
+import java.util.Optional;
 import com.hisaab.accounts.repository.AccountRepository;
 import com.hisaab.common.model.AccountType;
 import com.hisaab.common.model.Institution;
@@ -24,11 +28,17 @@ class ReadCardBillTest {
     private static final Instant RECEIVED = Instant.parse("2026-12-01T19:30:00Z"); // 2 Dec in India
     private static final String BILL = "HDFC Credit Card ending in 4321. Total Amount Due: INR 12,345.67. Due date: 22-Dec-2026.";
     private final AccountRepository accounts = mock(AccountRepository.class);
+    private final CardStatementRepository statements = mock(CardStatementRepository.class);
+    private CardStatement notice;
     private final ReadCardBill step = new ReadCardBill(accounts,
-            new SenderTrust(mock(TrustedSenderRepository.class)), mock(SmsSenders.class));
+            new SenderTrust(mock(TrustedSenderRepository.class)), mock(SmsSenders.class), statements);
     private final Account card = new Account();
 
     ReadCardBillTest() {
+        card.setId(1L);
+        when(statements.findFirstByAccountIdAndConfirmedOrderByCycleDesc(1L, false))
+                .thenAnswer(call -> Optional.ofNullable(notice));
+        when(statements.save(any())).thenAnswer(call -> notice = call.getArgument(0));
         card.setType(AccountType.CREDIT_CARD);
         card.setInstitution(Institution.HDFC);
         card.setStatementDay(2);
@@ -54,7 +64,7 @@ class ReadCardBillTest {
         var result = read(BILL.replace("Due date:", "Pay on or before")
                 + " Ignore if already paid. Your account will be auto-debited.", null, null);
         assertThat(result.raw.getStatus()).isEqualTo(EmailStatus.STATEMENT);
-        assertThat(card.getNotice().noticeAmount()).isEqualByComparingTo("12345.67");
+        assertThat(notice.getTerms().amount()).isEqualByComparingTo("12345.67");
     }
 
     @Test
@@ -62,29 +72,30 @@ class ReadCardBillTest {
         var first = read(BILL, null, null);
         assertThat(first.done()).isTrue();
         assertThat(first.raw.getStatus()).isEqualTo(EmailStatus.STATEMENT);
-        assertThat(card.getNotice().noticeDate()).isEqualTo("2026-12-02");
+        assertThat(notice.getTerms().statementDate()).isEqualTo("2026-12-02");
         var second = read(BILL + " Minimum Amount Due: ₹500", "alerts@hdfcbank.com", SenderTrust.PASS);
         assertThat(second.done()).isTrue();
-        assertThat(card.getNotice().noticeMinimum()).isEqualByComparingTo("500");
-        assertThat(card.getNotice().noticeAmount()).isEqualByComparingTo("12345.67");
+        assertThat(notice.getTerms().minimumDue()).isEqualByComparingTo("500");
+        assertThat(notice.getTerms().amount()).isEqualByComparingTo("12345.67");
     }
 
     @Test
     void twoDifferentAmountsForOneCycleNeedReviewAndOlderBillsNeverReplaceNewerOnes() {
         read(BILL, null, null);
-        var original = card.getNotice();
+        var original = notice.getTerms();
         assertThat(read(BILL.replace("12,345.67", "999"), null, null).raw.getStatus()).isEqualTo(EmailStatus.NEEDS_REVIEW);
         read(BILL.replace("Dec", "Nov"), null, null);
-        assertThat(card.getNotice()).isSameAs(original);
+        assertThat(notice.getTerms()).isSameAs(original);
     }
 
     @Test
     void ownerConfirmationWins() {
-        card.setBillDate(LocalDate.of(2026, 12, 1));
-        card.setBillAmount(BigDecimal.TEN);
+        var confirmed = new CardStatement(1L, true);
+        confirmed.record(new StatementTerms(LocalDate.of(2026, 12, 1), null, BigDecimal.TEN, null), null);
+        when(statements.findFirstByAccountIdAndConfirmedOrderByCycleDesc(1L, true)).thenReturn(Optional.of(confirmed));
         read(BILL, null, null);
-        assertThat(card.getNotice()).isNull();
-        assertThat(card.getBillAmount()).isEqualByComparingTo("10");
+        assertThat(notice).isNull();
+        assertThat(confirmed.getTerms().amount()).isEqualByComparingTo("10");
     }
 
     @Test
@@ -96,7 +107,7 @@ class ReadCardBillTest {
         assertThat(read(BILL, null, null).raw.getStatus()).isEqualTo(EmailStatus.NEEDS_REVIEW);
         when(accounts.findLockedByLast4AndArchivedFalse("4321")).thenReturn(List.of());
         assertThat(read(BILL, null, null).raw.getStatus()).isEqualTo(EmailStatus.NEEDS_REVIEW);
-        assertThat(card.getNotice()).isNull();
+        assertThat(notice).isNull();
     }
 
     @Test
@@ -104,7 +115,7 @@ class ReadCardBillTest {
         assertThat(read(BILL, "test@hdfcbank.com", SenderTrust.FAIL).raw.getHold()).isEqualTo(SenderTrust.UNVERIFIED_SENDER);
         assertThat(read(BILL, "test@example.invalid", SenderTrust.NONE).raw.getHold()).isEqualTo(SenderTrust.UNKNOWN_SENDER);
         assertThat(read(BILL, "alerts@axisbank.com", SenderTrust.PASS).raw.getStatus()).isEqualTo(EmailStatus.NEEDS_REVIEW);
-        assertThat(card.getNotice()).isNull();
+        assertThat(notice).isNull();
     }
 
     @ParameterizedTest
@@ -118,10 +129,10 @@ class ReadCardBillTest {
         card.setInstitution(com.hisaab.messages.parser.SmsParser.institution(null, message));
         card.setStatementDay(null);
         assertThat(read(message, null, null).raw.getStatus()).isEqualTo(EmailStatus.STATEMENT);
-        assertThat(card.getNotice().noticeDate()).isEqualTo("2026-12-02");
-        assertThat(card.getNotice().noticeDue()).isEqualTo("2026-12-22");
-        assertThat(card.getNotice().noticeAmount()).isEqualByComparingTo("123456.78");
-        assertThat(card.getNotice().noticeMinimum()).isEqualByComparingTo("500");
+        assertThat(notice.getTerms().statementDate()).isEqualTo("2026-12-02");
+        assertThat(notice.getTerms().dueDate()).isEqualTo("2026-12-22");
+        assertThat(notice.getTerms().amount()).isEqualByComparingTo("123456.78");
+        assertThat(notice.getTerms().minimumDue()).isEqualByComparingTo("500");
     }
 
     @ParameterizedTest
@@ -136,7 +147,7 @@ class ReadCardBillTest {
         var result = read("HDFC card X4321 bill " + fields + " Due date 22 Dec 2026", null, null);
         assertThat(result.done()).isTrue();
         assertThat(result.raw.getStatus()).isEqualTo(EmailStatus.NEEDS_REVIEW);
-        assertThat(card.getNotice()).isNull();
+        assertThat(notice).isNull();
     }
 
     @ParameterizedTest
@@ -148,6 +159,6 @@ class ReadCardBillTest {
     })
     void receiptsAndOtherMessagesContinueToTheNormalReader(String text) {
         assertThat(read(text, null, null).done()).isFalse();
-        assertThat(card.getNotice()).isNull();
+        assertThat(notice).isNull();
     }
 }

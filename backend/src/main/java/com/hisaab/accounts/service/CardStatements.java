@@ -2,7 +2,7 @@ package com.hisaab.accounts.service;
 
 import com.hisaab.accounts.dto.CardInfoResponse;
 import com.hisaab.accounts.model.Account;
-import com.hisaab.accounts.model.CardNotice;
+import com.hisaab.accounts.dto.CardBillResponse;
 import com.hisaab.accounts.util.CardCycle;
 import com.hisaab.common.util.Money;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
@@ -25,34 +27,40 @@ class CardStatements {
         this.jdbc = jdbc;
     }
 
-    private record Bill(LocalDate date, BigDecimal total, LocalDate due, BigDecimal minimum, String source) {}
+    private static CardBillResponse bill(ResultSet row) throws SQLException {
+        return new CardBillResponse(row.getObject("statement_date", LocalDate.class), row.getBigDecimal("amount"),
+                row.getObject("due_date", LocalDate.class), row.getBigDecimal("minimum_due"), row.getString("source"));
+    }
+
+    List<CardBillResponse> history(Long accountId) {
+        return jdbc.query("select * from card_bill where account_id=:id order by cycle desc",
+                Map.of("id", accountId), (row, index) -> bill(row));
+    }
 
     Map<Long, CardInfoResponse> details(List<Account> accounts, Map<Long, BigDecimal> balances) {
         var cards = accounts.stream().filter(Account::isCard).toList();
         if (cards.isEmpty()) return Map.of();
         LocalDate today = LocalDate.now(Money.INDIA);
-        var bills = new HashMap<Long, Bill>();
+        var bills = new HashMap<Long, CardBillResponse>();
         jdbc.query("""
-                select distinct on (account_id) account_id, period_to, closing_balance
-                from statement_import where status='IMPORTED' and closing_balance is not null
-                and period_to <= :today and account_id in (:ids)
-                order by account_id, period_to desc, id desc
-                """, Map.of("today", today, "ids", cards.stream().map(Account::getId).toList()), rs -> {
-            bills.put(rs.getLong(1), new Bill(rs.getDate(2).toLocalDate(), rs.getBigDecimal(3), null, null, "Imported"));
+                select distinct on (account_id) * from card_bill
+                where account_id in (:ids) order by account_id, cycle desc
+                """, Map.of("ids", cards.stream().map(Account::getId).toList()), row -> {
+            bills.put(row.getLong("account_id"), bill(row));
         });
         for (Account a : cards) {
-            Bill bill = choose(a, bills.get(a.getId()));
+            CardBillResponse bill = bills.get(a.getId());
             if (a.getStatementDay() != null) {
                 LocalDate last = CardCycle.of(a.getStatementDay(), 1, today).lastStatement();
                 // Keep an actual statement for this billing month even if the bank issued it early.
                 if (bill == null || YearMonth.from(bill.date()).isBefore(YearMonth.from(last)))
-                    bill = new Bill(last, null, null, null, "Estimated");
+                    bill = new CardBillResponse(last, null, null, null, "Estimated");
             }
             if (bill != null) bills.put(a.getId(), bill);
         }
         Map<Long, BigDecimal> spent = new HashMap<>(), credits = new HashMap<>(), movement = new HashMap<>();
         if (!bills.isEmpty()) {
-            LocalDate earliest = bills.values().stream().map(Bill::date).min(LocalDate::compareTo).orElseThrow();
+            LocalDate earliest = bills.values().stream().map(CardBillResponse::date).min(LocalDate::compareTo).orElseThrow();
             jdbc.query("""
                     select t.account_id, (t.occurred_at at time zone :zone)::date, t.direction, t.source='ADJUSTMENT',
                            sum(t.amount) from txn t join account a on a.id=t.account_id
@@ -78,23 +86,7 @@ class CardStatements {
         return result;
     }
 
-    /** Use one opening bill per cycle. A notice can fill missing dates on a matching PDF, never add to it. */
-    private static Bill choose(Account a, Bill imported) {
-        CardNotice notice = a.getNotice();
-        Bill bill = imported;
-        if (notice != null) {
-            if (imported == null || YearMonth.from(notice.noticeDate()).isAfter(YearMonth.from(imported.date()))) {
-                bill = new Bill(notice.noticeDate(), notice.noticeAmount(), notice.noticeDue(), notice.noticeMinimum(), "Notified");
-            } else if (notice.noticeDate().equals(imported.date()) && notice.noticeAmount().compareTo(imported.total()) == 0) {
-                bill = new Bill(imported.date(), imported.total(), notice.noticeDue(), notice.noticeMinimum(), imported.source());
-            }
-        }
-        if (a.getBillDate() != null && (bill == null || !YearMonth.from(a.getBillDate()).isBefore(YearMonth.from(bill.date()))))
-            return new Bill(a.getBillDate(), a.getBillAmount(), a.getBillDue(), a.getBillMinimum(), "Confirmed");
-        return bill;
-    }
-
-    private CardInfoResponse info(Account a, LocalDate today, BigDecimal balance, Bill bill,
+    private CardInfoResponse info(Account a, LocalDate today, BigDecimal balance, CardBillResponse bill,
                                   BigDecimal spent, BigDecimal credits, BigDecimal movement) {
         BigDecimal limit = a.getCreditLimit();
         BigDecimal available = limit == null ? null : limit.subtract(balance);

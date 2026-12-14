@@ -1,13 +1,13 @@
-import { PencilSimple, Receipt, SlidersHorizontal } from '@phosphor-icons/react'
+import { ClockCounterClockwise, PencilSimple, Receipt, SlidersHorizontal } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { api, qs, type Account, type Page, type Txn } from '../api'
-import { money } from '../format'
+import { api, qs, type Account, type CardBill, type Page, type Txn } from '../api'
+import { formatDay, money, shortDate } from '../format'
 import { DueSummary } from './DueSummary'
 import TxnRow from './TxnRow'
 import { Button, ErrorText, List, MoreRow, Section, Skeleton } from './ui'
 
-export type AccountScreen = 'details' | 'edit' | 'adjust' | 'payment' | 'statement' | Txn
+export type AccountScreen = 'details' | 'edit' | 'adjust' | 'payment' | 'statement' | 'history' | Txn
 
 export function AccountDetails({ account, onSelect }: {
   account: Account
@@ -40,6 +40,7 @@ export function AccountDetails({ account, onSelect }: {
           </MoreRow>
         )}
         {card && !archived && <MoreRow icon={Receipt} onClick={() => onSelect('statement')}>Edit bill</MoreRow>}
+        {card && <MoreRow icon={ClockCounterClockwise} onClick={() => onSelect('history')}>Bill history</MoreRow>}
         <MoreRow icon={PencilSimple} onClick={() => onSelect('edit')}>Edit account</MoreRow>
       </List>
       <RecentActivity accountId={account.id} onOpen={onSelect} />
@@ -63,6 +64,36 @@ function RecentActivity({ accountId, onOpen }: { accountId: number; onOpen: (tra
         <List>
           {recent.data.items.map((transaction) => (
             <TxnRow key={transaction.id} t={transaction} showDate onClick={() => onOpen(transaction)} />
+          ))}
+        </List>
+      )}
+    </Section>
+  )
+}
+
+export function BillHistory({ account }: { account: Account }) {
+  const bills = useQuery({
+    queryKey: ['accounts', account.id, 'statements'],
+    queryFn: () => api<CardBill[]>(`/accounts/${account.id}/statements`),
+  })
+  return (
+    <Section title={account.name}>
+      {bills.isLoading && <Skeleton className="h-16" />}
+      <ErrorText error={bills.error} />
+      {bills.data?.length === 0 && <p className="ink-2 text-label">No statements yet</p>}
+      {!!bills.data?.length && (
+        <List>
+          {bills.data.map((bill) => (
+            <div key={bill.date} className="flex flex-wrap justify-between gap-2 p-4">
+              <div>
+                <p className="font-semibold">{formatDay(bill.date, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                <p className="ink-2 text-small">{bill.source}{bill.due && ` · Due ${shortDate(bill.due)}`}</p>
+              </div>
+              <div className="tabular text-right">
+                <p className="font-semibold">{money(bill.total)}</p>
+                {bill.minimum != null && <p className="ink-2 text-small">Minimum {money(bill.minimum)}</p>}
+              </div>
+            </div>
           ))}
         </List>
       )}

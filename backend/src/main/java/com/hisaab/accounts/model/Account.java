@@ -8,7 +8,6 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDate;
 
 @Entity
 @Getter
@@ -38,15 +37,6 @@ public class Account {
     private Integer statementDay;
 
     private Integer dueDay;
-
-    /** Latest automatic notice, kept separate from the owner's statement correction. */
-    @Embedded
-    private CardNotice notice;
-
-    private LocalDate billDate;
-    private LocalDate billDue;
-    private BigDecimal billAmount;
-    private BigDecimal billMinimum;
 
     private boolean archived;
 

@@ -65,6 +65,14 @@ export type CardPaymentMatch = {
 
 export type Direction = 'DEBIT' | 'CREDIT'
 
+export interface CardBill {
+  date: string
+  total: number
+  due: string | null
+  minimum: number | null
+  source: string
+}
+
 export interface CardInfo {
   creditLimit?: number
   outstanding: number

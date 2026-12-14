@@ -98,6 +98,23 @@ class CardBillIT {
     }
 
     @Test
+    void historyKeepsOlderCyclesAndCorrectsOneWithoutCreatingPayments() {
+        imported("9500");
+        messages.processSms("VM-HDFCBK", text, Instant.now());
+        balances.statement(card, new CardStatementRequest(date, due, new BigDecimal("9100"), null));
+        balances.statement(card, new CardStatementRequest(date.minusMonths(1), due.minusMonths(1), BigDecimal.TEN, null));
+        em.flush();
+        em.clear();
+        balances.statement(card, new CardStatementRequest(date, due, new BigDecimal("9000"), null));
+        assertThat(details().remainingDue()).isEqualByComparingTo("9000");
+        var history = balances.history(card);
+        assertThat(history).hasSize(2);
+        assertThat(history.getFirst().total()).isEqualByComparingTo("9000");
+        assertThat(history.getLast().total()).isEqualByComparingTo("10");
+        assertThat(ledger.count()).isEqualTo(before);
+    }
+
+    @Test
     void paymentThenSmsEmailReplayAndPdfCountOnePayment() {
         pay("4000");
         var sms = messages.processSms("VM-HDFCBK", text, Instant.now());

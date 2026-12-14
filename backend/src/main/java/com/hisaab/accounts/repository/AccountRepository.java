@@ -20,6 +20,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     @Query(value = """
             select exists(select from txn where account_id = :id)
                 or exists(select from statement_import where account_id = :id)
+                or exists(select from card_statement where account_id = :id)
                 or exists(select from statement_file where account_id = :id)
             """, nativeQuery = true)
     boolean hasHistory(Long id);

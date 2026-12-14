@@ -8,6 +8,10 @@ import com.hisaab.accounts.dto.CardInfoResponse;
 import com.hisaab.common.model.AccountType;
 import com.hisaab.common.model.Institution;
 import com.hisaab.accounts.model.Account;
+import com.hisaab.accounts.dto.CardBillResponse;
+import com.hisaab.accounts.model.CardStatement;
+import com.hisaab.accounts.model.StatementTerms;
+import com.hisaab.accounts.repository.CardStatementRepository;
 import com.hisaab.accounts.repository.AccountRepository;
 import com.hisaab.auth.util.AuthLog;
 import com.hisaab.common.util.Audit;
@@ -30,7 +34,11 @@ public class AccountService {
     private final CardStatements cards;
     private final BalanceService balances;
 
-    public AccountService(AccountRepository accounts, CardStatements cards, BalanceService balances) {
+    private final CardStatementRepository statements;
+
+    public AccountService(AccountRepository accounts, CardStatements cards, BalanceService balances,
+                          CardStatementRepository statements) {
+        this.statements = statements;
         this.accounts = accounts;
         this.cards = cards;
         this.balances = balances;
@@ -39,7 +47,7 @@ public class AccountService {
     @Transactional
     public void delete(Long id) {
         Account account = accounts.findLockedById(id).orElseThrow(notFound("Account"));
-        if (account.getBillDate() != null || account.getNotice() != null || accounts.hasHistory(id))
+        if (accounts.hasHistory(id))
             throw new BadRequestException("This account has history. Archive it instead.");
         accounts.delete(account);
         Audit.log("Unused account deleted id={} name={}", id, AuthLog.clean(account.getName(), 60));
@@ -88,7 +96,7 @@ public class AccountService {
 
     @Transactional
     public void statement(Long id, CardStatementRequest request) {
-        Account a = get(id);
+        Account a = accounts.findLockedById(id).orElseThrow(notFound("Account"));
         if (!a.isCard() || a.isArchived()) throw new BadRequestException("Choose an active credit card");
         if (request.date() == null || request.date().isAfter(LocalDate.now(Money.INDIA))
                 || request.due() == null || !request.due().isAfter(request.date()))
@@ -97,10 +105,15 @@ public class AccountService {
                 || (request.minimum() != null && (request.minimum().signum() < 0 || request.minimum().scale() > 2
                 || request.minimum().compareTo(request.amount()) > 0)))
             throw new BadRequestException("Check the statement amount and minimum due");
-        a.setBillDate(request.date());
-        a.setBillDue(request.due());
-        a.setBillAmount(request.amount());
-        a.setBillMinimum(request.minimum());
+        var statement = statements.findByAccountIdAndCycleAndConfirmed(id, request.date().withDayOfMonth(1), true)
+                .orElseGet(() -> new CardStatement(id, true));
+        statement.record(new StatementTerms(request.date(), request.due(), request.amount(), request.minimum()), null);
+        statements.save(statement);
+    }
+
+    public List<CardBillResponse> history(Long id) {
+        if (!get(id).isCard()) throw new BadRequestException("Choose a credit card");
+        return cards.history(id);
     }
 
     @Transactional
