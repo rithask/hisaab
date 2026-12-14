@@ -1,12 +1,26 @@
+import { useSyncExternalStore } from 'react'
+
+const reducedMotion = typeof window === 'undefined' ? null : window.matchMedia('(prefers-reduced-motion: reduce)')
+
+function subscribe(listener: () => void) {
+  reducedMotion?.addEventListener('change', listener)
+  return () => reducedMotion?.removeEventListener('change', listener)
+}
+
+/** Update mounted controls too when the system preference changes. */
+export function useReducedMotion() {
+  return useSyncExternalStore(subscribe, () => !!reducedMotion?.matches, () => true)
+}
+
 /**
- * The app's motion, in one place (docs/principles.md §2.1). The CSS side is duration-quick / duration-base and
+ * The app's motion, in one place (docs/principles.md §2). The CSS side is duration-quick / duration-base and
  * ease-standard in index.css; these are the same values for motion components.
  */
 
 /** Starts fast, settles gently: for everything that appears, fades or folds. */
 export const EASE = [0.22, 1, 0.36, 1] as const
 
-/** 120ms: press feedback, colour changes, things leaving. */
+/** 120ms: colour changes and dismissals. */
 export const QUICK = { duration: 0.12, ease: EASE }
 
 /** 180ms: things appearing (windows, folds, notices). */

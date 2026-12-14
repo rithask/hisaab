@@ -1,11 +1,10 @@
 import { CalendarBlank, CaretLeft, CaretRight } from '@phosphor-icons/react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence } from 'motion/react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { formatDay, ymd } from '../format'
 import { isIos } from '../pwa'
-import { cx, Input, Sheet, IconButton } from './ui'
-import { QUICK } from '../motion'
+import { cx, Input, Sheet, IconButton, PickerPanel } from './ui'
 
 /** yyyy-mm-dd arithmetic on calendar dates (no time zone involved). */
 const key = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10)
@@ -149,9 +148,10 @@ function CalendarDatePicker({
 
   const onKey = (e: KeyboardEvent) => {
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]
-    if (step) {
+    if (step && !years) {
       e.preventDefault()
-      setFocus((f) => addDays(f, step))
+      const next = addDays(focus, step)
+      if (allowed(next)) setFocus(next)
     } else if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
@@ -272,21 +272,18 @@ function CalendarDatePicker({
         createPortal(
           <AnimatePresence>
             {open && (
-            <motion.div
-              ref={pop}
-              id={id}
-              role="dialog"
-              aria-label="Choose a date"
-              initial={{ opacity: 0, y: pos.bottom != null ? 4 : -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: pos.bottom != null ? 4 : -4 }}
-              transition={QUICK}
-              onKeyDown={onKey}
-              style={pos}
-              className="surface fixed z-[70] w-[20rem] rounded-box p-3 shadow-[var(--shadow-float)] ring-1 ring-line"
-            >
-              {calendar}
-            </motion.div>
+              <PickerPanel
+                ref={pop}
+                above={pos.bottom != null}
+                id={id}
+                role="dialog"
+                aria-label="Choose a date"
+                onKeyDown={onKey}
+                style={pos}
+                className="surface fixed z-[70] w-[20rem] rounded-box p-3 shadow-[var(--shadow-float)] ring-1 ring-line"
+              >
+                {calendar}
+              </PickerPanel>
             )}
           </AnimatePresence>,
           document.body,

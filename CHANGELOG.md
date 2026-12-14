@@ -13,6 +13,7 @@ must do when upgrading (marked **Upgrade:**).
 - Open Bill history on a credit card to see one statement per month. Matching alerts and PDFs never add another charge.
 
 ### Changed
+- Menus, forms and tabs follow Reduce Motion changes without a reload. Tab continues from the dropdown field.
 - Review cards keep a steady background. Saving forms show progress and prevent duplicate submissions.
 - Updated split balances and investment values highlight briefly. Desktop details ease into view.
 - Progress bars start at the current value and move as it changes. Net worth keeps range controls available while loading.

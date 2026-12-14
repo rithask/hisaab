@@ -5,7 +5,7 @@ import { NavLink, Outlet, useOutletContext, useLocation, useNavigationType } fro
 import type { Feature } from '../api'
 import { useSettings } from '../hooks'
 import { useOnline } from '../pwa'
-import { MOVE } from '../motion'
+import { MOVE, useReducedMotion } from '../motion'
 import { AddTxnSheet } from './TxnSheet'
 import { cx, IconButton, PageSkeleton } from './ui'
 
@@ -135,9 +135,10 @@ function usePageScroll(pathname: string) {
 
 /** A section in the tab bar: a pill marks the one you're in, and glides to the next one you open. */
 function TabLink({ item: { to, label, icon: Icon }, on }: { item: Item; on: boolean }) {
+  const reducedMotion = useReducedMotion()
   return (
     <NavLink to={to} className={cx('relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full transition-[color,opacity] duration-quick active:opacity-60', on ? 'text-ink' : 'text-ink-2 hover:text-ink')}>
-      {on && <motion.span layoutId="tab-pill" transition={MOVE} className="pointer-events-none absolute inset-0 rounded-full bg-press" />}
+      {on && <motion.span layoutId={reducedMotion ? undefined : 'tab-pill'} transition={MOVE} className="pointer-events-none absolute inset-0 rounded-full bg-press" />}
       <Icon size={26} weight={on ? 'fill' : 'regular'} className="relative" />
       <span className="relative text-caption font-medium">{label}</span>
     </NavLink>
