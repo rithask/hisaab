@@ -73,3 +73,19 @@ heuristic based on short and long ranges. Recheck with different allocation dens
   visit Home and Activity online, reopen offline and verify sign-out clears saved responses.
 - Use controlled quotes for concurrency and failure tests. Live market services, physical
   phones and production traffic were outside this run.
+
+## Database index review after v0.22.0
+
+On PostgreSQL 17, populate a disposable table with 100,000 synthetic messages,
+one every hour, 300 characters of body text and every 40th message awaiting review.
+After ANALYZE, select the newest 50 awaiting review. Compare EXPLAIN (ANALYZE,
+TIMING OFF) with one warmup and seven measured reads per plan.
+
+The median fell from 6.445 ms with the status index to 0.010 ms with the combined
+status and received time index. The original plan read 2,500 matching rows to sort
+them. The new plan stopped after 50. This measures SQL execution on the fixture.
+The index replaces the previous status index.
+
+Other candidate indexes for Activity, account and category filters, repayments and
+statement imports saved less than 0.02 ms each on the same machine with 100,000
+transactions, 10,000 repayments and 1,200 imports. Keep the existing indexes there.
