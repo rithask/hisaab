@@ -68,3 +68,30 @@ due and paying the bank. Hisaab only records payments.
   Scroll to the last row. Verify that text and actions remain readable and tappable.
 - Open information, setup and history with the keyboard. Close with Escape. Check the previous
   focus, filter and scroll position. Verify that cancelling a sheet keeps the underlying draft.
+
+## Motion regression checks
+
+Run against mock data with at least 100 Activity entries. Repeat at phone and desktop widths.
+Switch Reduce Motion on and off while the app is open.
+
+- Open Activity and change Transfers. Check the summary, search position and first group. Only
+  the first eight rows of that group may rise. Load more must append results without replaying
+  entrances. Check that closing a transaction farther down returns to the same row.
+- Add one transaction matching the current results. Only the new row should highlight. Repeat a
+  search or switch filters and verify existing results do not highlight as new.
+- Open Date and press Tab. Focus should land on Account. Escape should close only the top
+  picker. Try a second tap during dismissal and verify that it cannot change the previous choice.
+- In Add account, enter four digits under More details and change Reduce Motion. Check the draft
+  and focus. Collapse and press Tab immediately. Focus must skip closing fields.
+- On Home, choose Later. The review surface should stay in place while the question changes.
+  Check a failed save with a delayed response. The draft and inline error should remain, and only
+  one request should be sent. Never simulate a failure by interrupting a live payment.
+- Check normal and over-limit cards. The initial fill should agree with the displayed percentage,
+  capped at a full track. Change a value and check the amount updates before the bar settles.
+  With Reduce Motion, both should change immediately.
+- Switch net worth ranges rapidly with network throttling. Controls should stay available and
+  the last range chosen should win. Check Insights labels and bar selection, settlement feedback,
+  and investment refreshes with unchanged and changed prices.
+- In a production build, count CSS animation starts during filtering and pagination. Inspect
+  layout shifts separately from expected movement of the Load more button. Test frame pacing on
+  a physical phone before claiming a device frame rate.
