@@ -112,7 +112,8 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
 - With Reduce Motion enabled, show inline feedback fully visible from the start. Skip the pop-in effect.
 - With Reduce Motion enabled, show current meter and chart values immediately on first load and updates.
   Let Recharts follow the system preference for animated series.
-- List rows rise and fade in with a 20ms stagger capped at 180ms. Respect Reduce Motion.
+- Keep the rise and fade on the first eight rows with a 10ms stagger. Limit Activity to its first group.
+  Count delays toward the 250ms limit. Load later rows immediately and respect Reduce Motion.
 - Pages rise 6px and fade in over 180ms. Skip the entrance with Reduce Motion.
 - Slide mobile bottom sheets up and down by 36px regardless of height. Keep the backdrop still.
   Fade both together over 120ms. With Reduce Motion, show and dismiss them immediately.

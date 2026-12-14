@@ -112,6 +112,12 @@ export default function Transactions() {
               <h1 className="min-w-0 break-words text-heading font-bold leading-tight tracking-[-0.02em]">{account ? account.name : 'Activity'}</h1>
               <AddTransactionButton />
             </div>
+            {list.isLoading && (
+              <div aria-hidden="true">
+                <Skeleton className="mt-1.5 h-5 w-32" />
+                <Skeleton className="mt-3 h-11 w-60 max-w-full" />
+              </div>
+            )}
             {total != null && (
               <p className="ink-2 mt-1.5 text-label">
                 {total} transaction{total === 1 ? '' : 's'}
@@ -215,13 +221,14 @@ export default function Transactions() {
                 {active.length > 0 || filters.q ? 'Nothing matches. Try another search, or clear a filter.' : 'Add a transaction or wait for a bank alert.'}
               </Empty>
             )}
-            {groups.map((group) => (
+            {groups.map((group, index) => (
               <section key={group.key}>
                 <div className="mb-2 flex items-baseline justify-between px-1">
                   <span className="text-small font-semibold ink-2">{group.label}</span>
                   {group.out > 0 && <span className="tabular ink-3 text-caption font-medium">Spent {money(group.out)}</span>}
                 </div>
-                <List>
+                {/* Keep the stagger on the leading group without replaying it down the page. */}
+                <List animate={index === 0}>
                   {group.items.map((t) => (
                     <ActivityRow key={t.id} txn={t} onOpen={setOpen} showDate={group.key === 'all'} />
                   ))}
