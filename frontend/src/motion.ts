@@ -12,12 +12,19 @@ export const QUICK = { duration: 0.12, ease: EASE }
 /** 180ms: things appearing (windows, folds, notices). */
 export const BASE = { duration: 0.18, ease: EASE }
 
-/** Centred dialogs share one fade with their backdrop. */
-export const DIALOG_FADE = {
+/** The backdrop fades while the centred dialog rises into place. */
+export const BACKDROP_FADE = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },
-  transition: { duration: 0.16, ease: EASE },
+  transition: BASE,
   exit: { opacity: 0, transition: QUICK },
+}
+
+export const DIALOG_POP = {
+  initial: { opacity: 0, y: 16, scale: 0.98 },
+  animate: { opacity: 1, y: 0, scale: 1 },
+  transition: BASE,
+  exit: { opacity: 0, y: 8, scale: 0.98, transition: QUICK },
 }
 
 /** Limit travel independently of sheet height. Ease away as the sheet fades out. */
