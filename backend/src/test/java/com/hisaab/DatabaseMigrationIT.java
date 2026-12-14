@@ -38,8 +38,9 @@ class DatabaseMigrationIT {
                         insert into person(id,name) values (903,'Test person');
                         insert into split_share(txn_id,person_id,method,amount) values (902,903,'EXACT',10);
                         insert into settlement(person_id,amount,settled_at,status) values (903,5,now(),'CONFIRMED');
+                        insert into category(id,name,kind) values (9901,'Test category','EXPENSE');
                         insert into api_token(name,job,token_hash,hint,account_ids,category_ids)
-                        values ('Scoped','READ_TRANSACTIONS','test1','test','901,99999','none'),
+                        values ('Scoped','READ_TRANSACTIONS','test1','test','901,99999','9901,none,9901,99999'),
                                ('Empty','READ_TOTALS','test2','test','',''),('All','READ_TOTALS','test3','test',null,null);
                         """);
                 // A sub-paisa value could previously round to zero. Preserve it for review.
@@ -54,6 +55,16 @@ class DatabaseMigrationIT {
                 var latest = migrations("latest");
                 latest.migrate();
                 latest.validate();
+                assertThat(db.queryForList("select account_id from api_token_account", Long.class)).containsExactly(901L);
+                assertThat(db.queryForList("select category_id from api_token_category", Long.class)).containsExactly(9901L);
+                assertThat(db.queryForList("select name from api_token where include_uncategorised", String.class))
+                        .containsExactly("Scoped");
+                db.update("delete from category where id=9901");
+                assertThat(db.queryForObject("select count(*) from api_token_category", Integer.class)).isZero();
+                assertThat(db.queryForList("select name from api_token where accounts_restricted and categories_restricted",
+                        String.class)).containsExactlyInAnyOrder("Scoped", "Empty");
+                assertThat(db.queryForObject("select count(*) from api_token where not accounts_restricted and not categories_restricted",
+                        Integer.class)).isEqualTo(1);
                 assertThat(db.queryForList("select amount from card_bill where account_id=901 order by cycle", Integer.class))
                         .containsExactly(45, 90);
                 assertThat(db.queryForObject("select amount from txn where id=904", Integer.class)).isZero();
