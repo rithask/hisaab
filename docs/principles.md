@@ -110,7 +110,8 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
 - Give a new destination one subtle 120ms opacity fade. Keep text in place and readable throughout.
   Skip the fade on direct loads, Back, Forward, same-page updates and when Reduce Motion is on.
 - Move mobile bottom sheets and their backdrops together. Use 220ms to open and 160ms to dismiss,
-  with no bounce. With Reduce Motion, use a short fade in place for both.
+  with no bounce. Ease into the resting position and accelerate away on dismissal. Check both
+  directions for jumps and long pauses. With Reduce Motion, use a short fade in place for both.
 - Keep focus and scroll locking with the top sheet through its exit. Ignore repeat dismissals.
   Restore focus to the opener only after closing, without taking focus from a newer sheet.
 - Use a preview and See all for financial lists. Show important facts directly. Use a named
@@ -162,7 +163,7 @@ If something truly needs a new one, add it there, with a comment saying what it'
 | **Text** | `text-micro` 11 (badges) · `text-caption` 12 (notes, timestamps, tab labels) · `text-small` 13 (second line of a row, hints) · `text-label` 14 (buttons, chips) · `text-body` 16 (row titles, normal text) · `text-input` 16 (fields; less makes iPhone Safari zoom in) · `text-title` 17 · `text-subheading` 20 · `text-heading` 28 (page titles) · `text-display-sm` / `text-display` / `text-display-lg` 40 / 56 / 72 (big amounts only) |
 | **Corners** | `rounded-field` 12 (inputs, selects) · `rounded-box` 16 (boxes inside cards) · `rounded-card` 20 (cards, lists) · `rounded-dialog` 24 · `rounded-full` (buttons, chips, badges, icons) |
 | **Colour** | Ink: `text-ink`, `text-ink-2`, `text-ink-3`. Surfaces: `bg-bg`, `bg-control`, `bg-surface`, `bg-surface-2`, `border-line`, `border-line-strong`. Meaning: `positive`, `negative`, `attention`, `accent` as text, background or border colours, and `tint-positive` … `tint-accent` (and `tint-neutral`) for a soft wash with the colour on it; `accent-solid` (solid blue, white on it) for a primary creation action in the header. Components take a `tone` with the same names. |
-| **Motion** | `duration-quick` 120ms (press feedback, colour changes) · `duration-base` 180ms (things appearing) · the `MOVE` spring, 250ms (things moving: switches, tabs). One easing, `ease-standard`. In code, use the presets in `motion.ts`. |
+| **Motion** | `duration-quick` 120ms (press feedback, colour changes) · `duration-base` 180ms (things appearing) · the `MOVE` spring, 250ms (things moving: switches, tabs). Use `ease-standard` for controls and the directional curves in `BOTTOM_SHEET` for full sheet travel. In code, use the presets in `motion.ts`. |
 
 ## 3. Architecture principles
 

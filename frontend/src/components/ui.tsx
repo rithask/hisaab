@@ -1,5 +1,5 @@
 import { Info, CaretDown, CaretLeft, CaretRight, Check, MagnifyingGlass, X, type Icon as PhIcon } from '@phosphor-icons/react'
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Transition } from 'motion/react'
 import {
   useEffect,
   useId,
@@ -334,7 +334,7 @@ function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps,
   const present = useIsPresent()
   const reducedMotion = useReducedMotion()
   const timing = reducedMotion ? { enter: QUICK, exit: QUICK } : BOTTOM_SHEET
-  const hidden = reducedMotion ? { opacity: 0 } : { y: '100%' }
+  const hidden = reducedMotion ? { opacity: 0 } : { transform: 'translateY(100%)' }
   const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches
 
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -433,7 +433,7 @@ function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps,
       <motion.div
         className="relative flex max-h-[85dvh] flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-dialog bg-surface px-5 pb-safe shadow-[var(--shadow-float)]"
         initial={hidden}
-        animate={reducedMotion ? { opacity: 1 } : { y: '0%' }}
+        animate={reducedMotion ? { opacity: 1 } : { transform: 'translateY(0%)' }}
         exit={{ ...hidden, transition: timing.exit }}
         transition={timing.enter}
       >
@@ -466,7 +466,7 @@ function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps,
 }
 
 /** The dimmed page behind a dialog or a half sheet; a tap on it closes the window. */
-function Dim({ onClose, timing = { enter: BASE, exit: QUICK } }: { onClose: () => void; timing?: typeof BOTTOM_SHEET }) {
+function Dim({ onClose, timing = { enter: BASE, exit: QUICK } }: { onClose: () => void; timing?: { enter: Transition; exit: Transition } }) {
   return (
     <motion.div
       className="absolute inset-0 bg-black/40"
