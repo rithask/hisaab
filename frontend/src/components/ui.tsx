@@ -20,17 +20,9 @@ import { QUICK, BASE, MOVE } from '../motion'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
-// ---- Motion ---------------------------------------------------------------------------------------
-// Short and quiet: things fade or slide from where they come from, and everything settles within 250ms.
-
-
-/** Page root: a single short fade-in when the page opens. */
+/** Layout owns the route transition, including pages with nested content. */
 export function Page({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={BASE} className={className}>
-      {children}
-    </motion.div>
-  )
+  return <div className={className}>{children}</div>
 }
 
 /** Plain block (kept so pages can group content; no animation of its own). */
