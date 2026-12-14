@@ -54,6 +54,10 @@ export default function PersonDetail() {
   const d = useQuery({ queryKey: ['person', id], queryFn: () => api<Detail>(`/people/${id}`) })
   const [sheet, setSheet] = useState<'payment' | 'expense' | 'new' | 'theyPaid' | 'iPaid' | 'edit' | null>(null)
   const [open, setOpen] = useState<Txn | null>(null)
+  const archive = useMoneyMutation('ledger',
+    (archived: boolean) => api(`/people/${id}/archive?archived=${archived}`, { method: 'PUT' }),
+    () => nav('/people'),
+  )
   const remove = useMoneyMutation('ledger',
     () => api(`/people/${id}`, { method: 'DELETE' }),
     () => nav('/people'),
@@ -127,9 +131,11 @@ export default function PersonDetail() {
               Settle up
             </Button>
           )}
-          <Button className="mt-2 w-full" variant="secondary" onClick={() => setSheet('expense')}>
-            Add expense
-          </Button>
+          {!p.archived && (
+            <Button className="mt-2 w-full" variant="secondary" onClick={() => setSheet('expense')}>
+              Add expense
+            </Button>
+          )}
         </Card>
 
         <Section title="History">
@@ -190,14 +196,22 @@ export default function PersonDetail() {
           )}
         </Section>
 
-        <Confirm className="mt-8" ask={`Delete ${p.name} and their split history?`} yes="Delete" busy={remove.isPending} onYes={() => remove.mutate(undefined)}>
-          {(ask) => (
-            <Button variant="danger" className="mt-8 w-full" onClick={ask}>
-              Delete person
-            </Button>
-          )}
-        </Confirm>
-        <ErrorText error={remove.error} />
+        {p.archived ? (
+          <Button variant="secondary" className="mt-8 w-full" disabled={archive.isPending} onClick={() => archive.mutate(false)}>
+            Unarchive
+          </Button>
+        ) : shares.length || paidForMe.length || settlements.length ? (
+          v === 0 && (
+            <Confirm ask="Hide this person and keep their history?" yes="Archive" busy={archive.isPending} onYes={() => archive.mutate(true)}>
+              {(ask) => <Button variant="secondary" className="mt-8 w-full" onClick={ask}>Archive person</Button>}
+            </Confirm>
+          )
+        ) : (
+          <Confirm ask={`Delete ${p.name}?`} yes="Delete" busy={remove.isPending} onYes={() => remove.mutate(undefined)}>
+            {(ask) => <Button variant="danger" className="mt-8 w-full" onClick={ask}>Delete person</Button>}
+          </Confirm>
+        )}
+        <ErrorText error={remove.error ?? archive.error} />
 
         <SettlementSheet person={sheet === 'payment' ? p : null} onClose={() => setSheet(null)} />
         <Sheet half open={sheet === 'expense'} title="Add expense" onClose={() => setSheet(null)}>

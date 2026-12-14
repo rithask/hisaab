@@ -11,4 +11,4 @@ import java.math.BigDecimal;
  */
 public record PersonResponse(Long id, String name, String upiName, String phone, String notes,
                              BigDecimal owed, BigDecimal paid, BigDecimal paidForMe, BigDecimal paidBack,
-                             BigDecimal outstanding) {}
+                             BigDecimal outstanding, boolean archived) {}

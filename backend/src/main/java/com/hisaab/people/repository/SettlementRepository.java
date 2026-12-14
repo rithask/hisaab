@@ -14,6 +14,8 @@ import java.util.Collection;
 import java.util.List;
 
 public interface SettlementRepository extends JpaRepository<Settlement, Long> {
+    boolean existsByPerson(Person person);
+
     List<Settlement> findByPersonOrderBySettledAtDesc(Person person);
 
     List<Settlement> findByStatusOrderBySettledAtDesc(SettlementStatus status);

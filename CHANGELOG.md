@@ -8,6 +8,8 @@ Write entries for the person running the app, not for developers: what they'll n
 must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
+### Changed
+- Archive settled people and restore them from Splits. Accounts and people with financial history cannot be deleted.
 
 **Upgrade:** Take a full backup before upgrading. To roll back, restore that backup with the previous image.
 

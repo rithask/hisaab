@@ -60,10 +60,12 @@ function BalanceGroup({ people, showDirection = false }: { people: Person[]; sho
 }
 
 export default function People({ compact = false }: { compact?: boolean }) {
-  const people = usePeople()
+  const people = usePeople(true)
+  const [archivedOpen, setArchivedOpen] = useExpansion('archived')
+  const archived = (people.data ?? []).filter(person => person.archived && !person.outstanding)
   const [settledOpen, setSettledOpen] = useExpansion('settled')
   const [adding, setAdding] = useState(false)
-  const list = [...(people.data ?? [])].sort((a, b) => Math.abs(b.outstanding) - Math.abs(a.outstanding))
+  const list = (people.data ?? []).filter(person => !person.archived || person.outstanding !== 0).sort((a, b) => Math.abs(b.outstanding) - Math.abs(a.outstanding))
   const groups = [
     { label: 'You owe', people: list.filter((person) => person.outstanding < 0), tone: 'text-negative' },
     { label: 'Owed to you', people: list.filter((person) => person.outstanding > 0), tone: 'text-positive' },
@@ -79,7 +81,7 @@ export default function People({ compact = false }: { compact?: boolean }) {
       <QueryError error={people.error} retry={() => people.refetch()} />
       {people.isLoading && <PageSkeleton />}
       {people.data &&
-        (list.length === 0 ? (
+        (list.length === 0 && archived.length === 0 ? (
           <Empty icon={Users} title="No one here yet" action={<Button onClick={() => setAdding(true)}>Add a person</Button>}>
             Add someone to share expenses with.
           </Empty>
@@ -126,6 +128,14 @@ export default function People({ compact = false }: { compact?: boolean }) {
             )}
           </>
         ))}
+      {archived.length > 0 && (
+        <>
+          <HistoryButton label="Archived" count={archived.length} onClick={() => setArchivedOpen(true)} />
+          <Sheet view title="Archived" open={archivedOpen} onClose={() => setArchivedOpen(false)}>
+            <BalanceGroup people={archived} />
+          </Sheet>
+        </>
+      )}
       <PersonSheet open={adding} onClose={() => setAdding(false)} />
     </Page>
   )

@@ -12,7 +12,7 @@ import { Button, Confirm, ErrorText, MoreRow, Sheet, TextButton } from './ui'
  * payment, with "Paid by" left out (it came from my account). Leaving only me in it removes the split.
  */
 export function SplitEditor({ txn }: { txn: Txn }) {
-  const people = usePeople()
+  const people = usePeople(true)
   const split = useQuery({ queryKey: ['split', txn.id], queryFn: () => api<Split>(`/transactions/${txn.id}/split`) })
   const [editing, setEditing] = useState(false)
   const [shared, setShared] = useState<Shared>(NOT_SHARED)

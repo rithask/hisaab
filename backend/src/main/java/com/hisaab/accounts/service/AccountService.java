@@ -36,11 +36,13 @@ public class AccountService {
         this.balances = balances;
     }
 
+    @Transactional
     public void delete(Long id) {
-        Account account = get(id);
+        Account account = accounts.findLockedById(id).orElseThrow(notFound("Account"));
+        if (account.getBillDate() != null || account.getNotice() != null || accounts.hasHistory(id))
+            throw new BadRequestException("This account has history. Archive it instead.");
         accounts.delete(account);
-        // deleting an account deletes its transactions too
-        Audit.log("Account deleted id={} name=\"{}\" with its transactions", id, AuthLog.clean(account.getName(), 60));
+        Audit.log("Unused account deleted id={} name={}", id, AuthLog.clean(account.getName(), 60));
     }
 
     public Account get(Long id) {
