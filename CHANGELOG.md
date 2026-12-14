@@ -13,6 +13,7 @@ must do when upgrading (marked **Upgrade:**).
 - Open Bill history on a credit card to see one statement per month. Matching alerts and PDFs never add another charge.
 
 ### Changed
+- With Reduce Motion enabled, notices, errors and confirmations appear without a pop-in animation.
 - With Reduce Motion enabled, progress bars and the net worth chart show current values immediately.
 - Quick taps on bottom tabs and segmented controls now select the option under your finger while the highlight moves.
 - On desktop, keyboard focus returns to the date field after choosing a date, clearing it or pressing Escape.

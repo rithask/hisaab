@@ -329,7 +329,9 @@ select:disabled {
   }
 }
 @utility anim-pop {
-  animation: pop-in var(--duration-base) var(--ease-standard) both;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pop-in var(--duration-base) var(--ease-standard) both;
+  }
 }
 
 /* A list's rows rise in once, one just after another, when the list first appears. React keeps the rows when data
