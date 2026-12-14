@@ -129,6 +129,7 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
 - Make collapsing fields inert as soon as closing starts. Skip them when cycling keyboard focus.
 - Return keyboard focus to the date field after selection, Clear or Escape. Let an outside click
   move focus to the clicked control.
+- Tie form resets to dismissal and success feedback to confirmed results. Never guess when an exit finishes with a timer.
 - Keep a steady surface when replacing a review item. Announce the result of an action and keep
   Save in place while pending. Highlight changed figures briefly without counting up or delaying the value.
 - Use a preview and See all for financial lists. Show important facts directly. Use a named
