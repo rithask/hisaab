@@ -12,6 +12,16 @@ export function useReducedMotion() {
   return useSyncExternalStore(subscribe, () => !!reducedMotion?.matches, () => true)
 }
 
+/** A brief tint draws attention to new information without delaying it. */
+export function highlightChange(element: HTMLElement | null) {
+  if (!element || reducedMotion?.matches) return
+  const animation = element.animate(
+    [{ backgroundColor: 'var(--accent-soft)' }, { backgroundColor: 'transparent' }],
+    { duration: 250, easing: 'ease-out' },
+  )
+  return () => animation.cancel()
+}
+
 /**
  * The app's motion, in one place (docs/principles.md §2). The CSS side is duration-quick / duration-base and
  * ease-standard in index.css; these are the same values for motion components.

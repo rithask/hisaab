@@ -17,7 +17,7 @@ import {
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { money, money0 } from '../format'
-import { useReducedMotion, QUICK, BASE, MOVE, BACKDROP_FADE, DIALOG_POP, SHEET_SLIDE } from '../motion'
+import { highlightChange, useReducedMotion, QUICK, BASE, MOVE, BACKDROP_FADE, DIALOG_POP, SHEET_SLIDE } from '../motion'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -29,11 +29,6 @@ export function Page({ children, className }: { children: ReactNode; className?:
       {children}
     </motion.div>
   )
-}
-
-/** Plain block (kept so pages can group content; no animation of its own). */
-export function Rise({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={className}>{children}</div>
 }
 
 // ---- Surfaces -----------------------------------------------------------------------------------
@@ -844,12 +839,7 @@ export function ChangedValue({ value, children }: { value: number; children: Rea
   useEffect(() => {
     const changed = value !== previous.current
     previous.current = value
-    if (!changed || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const flash = target.current?.animate(
-      [{ backgroundColor: 'var(--accent-soft)' }, { backgroundColor: 'transparent' }],
-      { duration: 250, easing: 'ease-out' },
-    )
-    return () => flash?.cancel()
+    if (changed) return highlightChange(target.current)
   }, [value])
   return <span ref={target} className="rounded-field">{children}</span>
 }

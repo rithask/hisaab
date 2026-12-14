@@ -29,7 +29,7 @@ export default function TxnRow({ t, onClick, showDate }: { t: Txn; onClick: () =
         ? `Between my accounts${t.linkedAccount ? ` · ${t.linkedAccount.name}` : ''}`
         : (settledLabel(t) ?? t.category?.name ?? 'No category')
   return (
-    <button onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left row">
+    <button data-transaction-id={t.id} onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left row">
       <IconBadge icon={Icon} color={color} />
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 wrap-anywhere text-body font-medium">{title}</span>

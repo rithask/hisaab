@@ -1,7 +1,7 @@
 import { AddTransactionButton } from '../components/Layout'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Receipt, Sliders, X } from '@phosphor-icons/react'
-import { memo, useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, qs, type ActivityPage, type Txn } from '../api'
 import TxnRow from '../components/TxnRow'
@@ -9,14 +9,32 @@ import { TxnDetail } from '../components/TxnDetail'
 import { ActivityFilters, byText } from '../components/ActivityFilters'
 import { DetailPanel } from '../components/DetailPanel'
 import { accountOptions } from '../components/options'
-import { Button, QueryError, Chip, SearchField, Dropdown, Empty, List, Sheet, Skeleton, Page, Rise } from '../components/ui'
+import { Button, QueryError, Chip, SearchField, Dropdown, Empty, List, Sheet, Skeleton, Page } from '../components/ui'
 import { dateLabel, dayKey, money, zonedInstant } from '../format'
 import { useAccounts, useCategories } from '../hooks'
+import { highlightChange } from '../motion'
 import { activityRanges, addDays } from '../period'
 
 const ActivityRow = memo(function ActivityRow({ txn, showDate, onOpen }: { txn: Txn; showDate: boolean; onOpen: (txn: Txn) => void }) {
   return <TxnRow t={txn} onClick={() => onOpen(txn)} showDate={showDate} />
 })
+
+/** Compare first pages only, so changing filters or loading older rows never signals a new entry. */
+function useNewTransactionHighlight(filter: string, page?: ActivityPage) {
+  const results = useRef<HTMLDivElement>(null)
+  const previous = useRef<{ filter: string; page: ActivityPage } | null>(null)
+  useEffect(() => {
+    const before = previous.current
+    previous.current = page ? { filter, page } : null
+    if (!page || before?.filter !== filter || before.page.total == null || page.total !== before.page.total + 1) return
+    const existing = new Set(before.page.items.map(item => item.id))
+    const added = page.items.filter(item => !existing.has(item.id))
+    if (added.length === 1 && results.current) {
+      return highlightChange(results.current.querySelector(`[data-transaction-id="${added[0].id}"]`))
+    }
+  }, [filter, page])
+  return results
+}
 
 export default function Transactions() {
   const [params, setParams] = useSearchParams()
@@ -76,6 +94,7 @@ export default function Transactions() {
   })
 
   const summary = list.data?.pages[0]
+  const results = useNewTransactionHighlight(params.toString(), summary)
   const groups = useMemo(() => {
     const items = list.data?.pages.flatMap((p) => p.items) ?? []
     const groups: { key: string; label: string; items: Txn[]; out: number }[] = []
@@ -107,7 +126,7 @@ export default function Transactions() {
     <Page>
       <div className="group grid grid-cols-1 gap-x-6 xl:has-[[data-detail]]:grid-cols-2">
         <div className="min-w-0">
-          <Rise className="mb-3 pt-2">
+          <div className="mb-3 pt-2">
             <div className="flex items-center justify-between gap-2">
               <h1 className="min-w-0 break-words text-heading font-bold leading-tight tracking-[-0.02em]">{account ? account.name : 'Activity'}</h1>
               <AddTransactionButton />
@@ -135,7 +154,7 @@ export default function Transactions() {
                 </div>
               </div>
             )}
-          </Rise>
+          </div>
 
           {/* Keep search reachable without pinning a long list of active filters */}
           <div className="sticky top-0 z-30 -mx-4 px-4 bg-bg pb-3 pt-[max(env(safe-area-inset-top),0.5rem)] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
@@ -208,7 +227,7 @@ export default function Transactions() {
             <p className="ink-2 mt-1 rounded-box bg-surface-2 px-4 py-3 text-label leading-relaxed">Choose a category to sort future payments too.</p>
           )}
 
-          <div className="mt-2 space-y-5">
+          <div ref={results} className="mt-2 space-y-5">
             {list.isLoading && (
               <div className="space-y-3">
                 <Skeleton className="h-4 w-24" />

@@ -102,6 +102,7 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
 - Aim for 44px search, segmented and icon controls, 48px inputs and primary buttons.
   Compact buttons and filter chips can look 36px tall with 44px tap targets. Keep targets
   distinct. Allow labels to wrap at larger text sizes. Align controls across each row.
+- Highlight a newly added Activity entry only within the same results. Filtering and pagination are navigation.
 - Give each choice one obvious place. Avoid repeating the same presets, chart or status controls.
   Show short facts next to the decision they inform. Reserve sheets for longer explanations,
   additional lists or actions that need focus.
