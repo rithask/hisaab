@@ -13,6 +13,7 @@ must do when upgrading (marked **Upgrade:**).
 - Open Bill history on a credit card to see one statement per month. Matching alerts and PDFs never add another charge.
 
 ### Changed
+- Activity keeps the first rows’ entrance animation and shows additional results immediately.
 - Full-width buttons shrink less when pressed. Reduce Motion keeps buttons at their normal size.
 - Tab skips fields as soon as you collapse them, keeping keyboard focus in the form.
 - With Reduce Motion enabled, notices, errors and confirmations appear without a pop-in animation.
