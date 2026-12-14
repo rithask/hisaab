@@ -64,3 +64,32 @@ test('pending save keeps the same button disabled and exposes progress', async (
   assert.match(button, /Saving…/)
   assert.match(render(element(Notice, null, 'Saved')), /role="status"/)
 })
+
+test('meters render the actual amount immediately and clamp the fill to the track', async () => {
+  const { Meter } = await vite.ssrLoadModule('/src/components/ui.tsx')
+  for (const [pct, scale, tone] of [[-3, 0, 'positive'], [40, 0.4, 'attention'], [75, 0.75, 'negative'], [140, 1, 'negative']]) {
+    const html = render(element(Meter, { pct, status: true }))
+    assert.ok(html.includes(`scaleX(${scale})`))
+    assert.ok(html.includes(`var(--${tone})`))
+  }
+})
+
+test('period bars keep labels and selection independent of visual scaling', async () => {
+  const { PeriodBars } = await vite.ssrLoadModule('/src/components/charts.tsx')
+  const items = [{ key: 'a', label: 'Mon', value: 50 }, { key: 'b', label: 'Tue', value: 100 }]
+  const html = render(element(PeriodBars, { items, selected: 'a', onSelect() {} }))
+  const [first, second] = html.split('</button>')
+  assert.match(first, /aria-pressed="true"/)
+  assert.match(first, /Mon: ₹50.00 spent/)
+  assert.match(first, /scaleY\(0.5\)/)
+  assert.match(second, /aria-pressed="false"/)
+  assert.match(second, /scaleY\(1\)/)
+})
+
+test('a list can skip its entrance without hiding any rows', async () => {
+  const { List } = await vite.ssrLoadModule('/src/components/ui.tsx')
+  const list = animate => render(element(List, { animate }, element('button', null, 'Entry')))
+  assert.match(list(true), /motion-safe:list-enter/)
+  assert.doesNotMatch(list(false), /list-enter/)
+  assert.match(list(false), /<button>Entry<\/button>/)
+})
