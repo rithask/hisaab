@@ -14,7 +14,7 @@ must do when upgrading (marked **Upgrade:**).
 
 ### Changed
 - Centred dialogs open and close instantly with Reduce Motion enabled.
-- Keep pages in place when navigating. New destinations fade in briefly and Back returns immediately.
+- Skip the page entrance animation when Reduce Motion is enabled.
 - Mobile bottom sheets slide a short distance as they fade and open instantly with Reduce Motion.
 - Keep the page still while a dialog closes and return keyboard focus when it disappears.
 - Show list rows together when opening a screen, changing filters or loading more results.
