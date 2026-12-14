@@ -7,7 +7,7 @@ import { BalanceForm } from '../components/BalanceForm'
 import { CardPaymentForm } from '../components/CardPaymentForm'
 import { TxnDetail } from '../components/TxnDetail'
 import { StatementForm } from '../components/StatementForm'
-import { AccountDetails, type AccountScreen } from '../components/AccountDetails'
+import { AccountDetails, BillHistory, type AccountScreen } from '../components/AccountDetails'
 import { AccountRow } from '../components/AccountRow'
 import { cx, HistoryButton, Empty, ErrorText, IconButton, List, PageHeader, PageSkeleton, Sheet, Page, MORE } from '../components/ui'
 import { moneyAuto } from '../format'
@@ -36,6 +36,7 @@ export default function Accounts() {
     edit: 'Edit account',
     payment: 'Record payment',
     statement: 'Edit bill',
+    history: 'Bill history',
     adjust: selected?.card ? 'Adjust outstanding' : 'Adjust balance',
   }
   const active = list.data.filter((a) => !a.archived)
@@ -79,7 +80,7 @@ export default function Accounts() {
 
       <Sheet
         open={selection === 'new' || !!selected}
-        view={screen === 'details' || !!transaction}
+        view={screen === 'details' || screen === 'history' || !!transaction}
         onClose={cancel}
         title={typeof screen === 'string' ? titles[screen] : transaction ? 'Transaction' : 'Add account'}
       >
@@ -87,6 +88,7 @@ export default function Accounts() {
         {selection === 'new' && <AccountForm onDone={close} />}
         {selected && screen === 'details' && <AccountDetails account={selected} onSelect={(screen) => setSelection({ id: selected.id, screen })} />}
         {selected?.card && screen === 'payment' && <CardPaymentForm account={selected} done={cancel} />}
+        {selected?.card && screen === 'history' && <BillHistory account={selected} />}
         {selected?.card && screen === 'statement' && <StatementForm account={selected} done={cancel} />}
         {selected && screen === 'edit' && <AccountForm account={selected} onDone={close} />}
         {selected && screen === 'adjust' && <BalanceForm account={selected} onDone={cancel} />}

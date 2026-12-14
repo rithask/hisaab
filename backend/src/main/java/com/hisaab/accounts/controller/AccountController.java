@@ -1,6 +1,7 @@
 package com.hisaab.accounts.controller;
 
 import com.hisaab.accounts.dto.AccountRequest;
+import com.hisaab.accounts.dto.CardBillResponse;
 import com.hisaab.accounts.dto.BalanceRequest;
 import com.hisaab.accounts.dto.CardStatementRequest;
 import com.hisaab.accounts.dto.AccountResponse;
@@ -38,6 +39,11 @@ public class AccountController {
     @PutMapping("/{id}")
     public AccountResponse update(@PathVariable Long id, @RequestBody AccountRequest in) {
         return service.view(service.save(service.get(id), in));
+    }
+
+    @GetMapping("/{id}/statements")
+    public List<CardBillResponse> history(@PathVariable Long id) {
+        return service.history(id);
     }
 
     @PutMapping("/{id}/statement")

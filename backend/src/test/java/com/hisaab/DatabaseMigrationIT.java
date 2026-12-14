@@ -54,6 +54,8 @@ class DatabaseMigrationIT {
                 var latest = migrations("latest");
                 latest.migrate();
                 latest.validate();
+                assertThat(db.queryForList("select amount from card_bill where account_id=901 order by cycle", Integer.class))
+                        .containsExactly(45, 90);
                 assertThat(db.queryForObject("select amount from txn where id=904", Integer.class)).isZero();
                 for (String sql : new String[] {
                         "update txn set amount=0 where id=902",

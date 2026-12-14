@@ -8,6 +8,9 @@ Write entries for the person running the app, not for developers: what they'll n
 must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
+### Added
+- Open Bill history on a credit card to see one statement per month. Matching alerts and PDFs never add another charge.
+
 ### Changed
 - Reject invalid financial entries and prevent a payment from being linked to multiple transfers.
 - Archive settled people and restore them from Splits. Accounts and people with financial history cannot be deleted.

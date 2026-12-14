@@ -1,7 +1,9 @@
 package com.hisaab.messages.reading;
 
 import com.hisaab.accounts.model.Account;
-import com.hisaab.accounts.model.CardNotice;
+import com.hisaab.accounts.model.StatementTerms;
+import com.hisaab.accounts.model.CardStatement;
+import com.hisaab.accounts.repository.CardStatementRepository;
 import com.hisaab.accounts.repository.AccountRepository;
 import com.hisaab.accounts.util.CardCycle;
 import com.hisaab.common.model.Institution;
@@ -24,7 +26,10 @@ class ReadCardBill implements ReadingStep {
     private final SenderTrust trust;
     private final SmsSenders senders;
 
-    ReadCardBill(AccountRepository accounts, SenderTrust trust, SmsSenders senders) {
+    private final CardStatementRepository statements;
+
+    ReadCardBill(AccountRepository accounts, SenderTrust trust, SmsSenders senders, CardStatementRepository statements) {
+        this.statements = statements;
         this.accounts = accounts;
         this.trust = trust;
         this.senders = senders;
@@ -73,7 +78,7 @@ class ReadCardBill implements ReadingStep {
             r.stop(EmailStatus.NEEDS_REVIEW, "Couldn’t confirm the billing cycle. Check the statement day in Accounts & cards.");
             return;
         }
-        record(r, card, new CardNotice(date, notice.due(), notice.amount(), notice.minimum()));
+        record(r, card, new StatementTerms(date, notice.due(), notice.amount(), notice.minimum()));
     }
 
     private Institution smsBank(String sender, Institution named) {
@@ -81,33 +86,38 @@ class ReadCardBill implements ReadingStep {
         return bank == Institution.OTHER ? senders.senderInstitution(sender).orElse(named) : bank;
     }
 
-    private static String describe(CardNotice notice) {
-        String minimum = notice.noticeMinimum() == null ? "" : ", minimum ₹" + notice.noticeMinimum();
-        return "₹" + notice.noticeAmount() + " due " + notice.noticeDue() + minimum;
+    private static String describe(StatementTerms notice) {
+        String minimum = notice.minimumDue() == null ? "" : ", minimum ₹" + notice.minimumDue();
+        return "₹" + notice.amount() + " due " + notice.dueDate() + minimum;
     }
 
-    private static void record(MessageReading r, Account card, CardNotice next) {
-        var previous = card.getNotice();
-        var cycle = YearMonth.from(next.noticeDate());
-        if (card.getBillDate() != null && !cycle.isAfter(YearMonth.from(card.getBillDate()))) {
+    private void record(MessageReading r, Account card, StatementTerms next) {
+        var latest = statements.findFirstByAccountIdAndConfirmedOrderByCycleDesc(card.getId(), false);
+        var previous = latest.map(CardStatement::getTerms).orElse(null);
+        var confirmed = statements.findFirstByAccountIdAndConfirmedOrderByCycleDesc(card.getId(), true);
+        var cycle = YearMonth.from(next.statementDate());
+        if (confirmed.isPresent() && !cycle.isAfter(YearMonth.from(confirmed.get().getTerms().statementDate()))) {
             r.stop(EmailStatus.STATEMENT, "Kept your confirmed statement. No payment recorded.");
             return;
         }
-        if (previous != null && cycle.isBefore(YearMonth.from(previous.noticeDate()))) {
+        if (previous != null && cycle.isBefore(YearMonth.from(previous.statementDate()))) {
             r.stop(EmailStatus.STATEMENT, "A newer statement is already available.");
             return;
         }
-        if (previous != null && cycle.equals(YearMonth.from(previous.noticeDate()))) {
+        if (previous != null && cycle.equals(YearMonth.from(previous.statementDate()))) {
             if (previous.conflictsWith(next)) {
                 r.stop(EmailStatus.NEEDS_REVIEW, "Card bill mismatch. " + describe(previous)
                         + " on file. New alert " + describe(next) + ". Check the original statement.");
                 return;
             }
-            if (previous.noticeMinimum() == null && next.noticeMinimum() != null) card.setNotice(next);
+            if (previous.minimumDue() == null && next.minimumDue() != null)
+                latest.orElseThrow().record(next, r.raw.getId());
             r.stop(EmailStatus.STATEMENT, "Already covered by a statement. No payment recorded.");
             return;
         }
-        card.setNotice(next);
+        var statement = new CardStatement(card.getId(), false);
+        statement.record(next, r.raw.getId());
+        statements.save(statement);
         r.stop(EmailStatus.STATEMENT, "Card bill received. Check Accounts & cards for the remaining due. No payment recorded.");
     }
 }
