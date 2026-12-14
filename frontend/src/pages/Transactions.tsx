@@ -157,7 +157,7 @@ export default function Transactions() {
           </div>
 
           {/* Keep search reachable without pinning a long list of active filters */}
-          <div className="sticky top-0 z-30 -mx-4 px-4 bg-bg pb-3 pt-[max(env(safe-area-inset-top),0.5rem)] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+          <div className="sticky top-0 z-30 -mx-4 px-4 bg-bg pb-2 pt-[max(env(safe-area-inset-top),0.5rem)] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
             <SearchField label="Search transactions" value={search} onChange={setSearch}>
               <button
                 type="button"
@@ -170,7 +170,8 @@ export default function Transactions() {
               </button>
             </SearchField>
           </div>
-          <div className="pb-3">
+          {/* Keep the top 4px of the pills' tap targets clear of the sticky background. */}
+          <div className="pb-3 pt-1">
             <div className="flex flex-wrap items-stretch gap-2 [&>button]:grow">
               <Dropdown
                 compact
