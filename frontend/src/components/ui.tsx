@@ -786,11 +786,17 @@ export function PageSkeleton() {
 
 /** Thin horizontal meter that fills from zero. Pass `status` to colour by utilisation thresholds instead of the accent. */
 export function Meter({ pct, color, status, className }: { pct: number; color?: string; status?: boolean; className?: string }) {
-  const v = Math.max(0, Math.min(100, pct))
-  const c = status ? statusColor(v) : (color ?? 'var(--ink)')
+  const reducedMotion = useReducedMotion()
+  const percent = Math.max(0, Math.min(100, pct))
+  const width = `${percent}%`
+  const background = status ? statusColor(percent) : (color ?? 'var(--ink)')
   return (
     <div className={cx('h-1.5 w-full overflow-hidden rounded-full bg-surface-2', className)}>
-      <motion.div className="h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${v}%` }} transition={MOVE} style={{ background: c }} />
+      {reducedMotion ? (
+        <div className="h-full rounded-full transition-none" style={{ background, width }} />
+      ) : (
+        <motion.div className="h-full rounded-full" initial={{ width: 0 }} animate={{ width }} transition={MOVE} style={{ background }} />
+      )}
     </div>
   )
 }
