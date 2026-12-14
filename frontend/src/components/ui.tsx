@@ -96,9 +96,10 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'glass'
 export function Button({
   variant = 'primary',
   size = 'md',
+  pending = false,
   className,
   ...p
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md'; pending?: boolean }) {
   const v: Record<Variant, string> = {
     primary: 'accent-fill',
     secondary: 'bg-control text-ink',
@@ -109,13 +110,17 @@ export function Button({
   return (
     <button
       {...p}
+      disabled={pending || p.disabled}
+      aria-busy={pending || undefined}
       className={cx(
         'pressable inline-flex items-center justify-center gap-1.5 rounded-full font-semibold disabled:pointer-events-none disabled:opacity-40',
         size === 'sm' ? 'tap min-h-9 px-4 py-1 text-label' : 'min-h-12 px-5 py-2 text-body',
         v[variant],
         className,
       )}
-    />
+    >
+      {pending ? 'Saving…' : p.children}
+    </button>
   )
 }
 
@@ -810,6 +815,23 @@ export function Amount({ value, direction, className, muted }: { value: number; 
   )
 }
 
+/** Emphasise a changed figure without animating the number or flashing on mount. */
+export function ChangedValue({ value, children }: { value: number; children: ReactNode }) {
+  const target = useRef<HTMLSpanElement>(null)
+  const previous = useRef(value)
+  useEffect(() => {
+    const changed = value !== previous.current
+    previous.current = value
+    if (!changed || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const flash = target.current?.animate(
+      [{ backgroundColor: 'var(--accent-soft)' }, { backgroundColor: 'transparent' }],
+      { duration: 250, easing: 'ease-out' },
+    )
+    return () => flash?.cancel()
+  }, [value])
+  return <span ref={target} className="rounded-field">{children}</span>
+}
+
 /** Headline currency figure: big, tight, with quiet paise. Pass `paise={false}` for whole rupees. */
 export function BigMoney({ value, className, paise = true }: { value: number; className?: string; paise?: boolean }) {
   const abs = Math.abs(value)
@@ -855,7 +877,7 @@ export function ErrorText({ error }: { error: unknown }) {
 }
 
 export function Notice({ children, tone = 'positive' }: { children: ReactNode; tone?: Tone }) {
-  return <p className={cx('anim-pop rounded-box px-4 py-3 text-label', toneCls[tone])}>{children}</p>
+  return <p role="status" className={cx('anim-pop rounded-box px-4 py-3 text-label', toneCls[tone])}>{children}</p>
 }
 
 /**

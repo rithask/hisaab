@@ -193,11 +193,14 @@ export default function ToCheck({ d }: { d: Dashboard }) {
       ) : all ? (
         <div className="space-y-2">
           {ordered.map((i) => (
-            <ItemCard key={i.key} item={i} />
+            <Card key={i.key} className="p-4"><ItemContent item={i} /></Card>
           ))}
         </div>
       ) : (
-        <ItemCard key={shown.key} item={shown} onLater={queue.length > 1 ? putOff : undefined} />
+        <Card className="min-h-[148px] p-4">
+          <span role="status" className="sr-only">{shown.title}</span>
+          <ItemContent key={shown.key} item={shown} onLater={queue.length > 1 ? putOff : undefined} />
+        </Card>
       )}
       <TxnSheetById id={txn} onClose={() => setTxn(null)} />
       <Sheet view open={email != null} onClose={() => setEmail(null)} title="Message">
@@ -207,9 +210,9 @@ export default function ToCheck({ d }: { d: Dashboard }) {
   )
 }
 
-function ItemCard({ item, onLater }: { item: Item; onLater?: () => void }) {
+function ItemContent({ item, onLater }: { item: Item; onLater?: () => void }) {
   return (
-    <Card className="anim-pop p-4">
+    <div className="anim-pop">
       <div className="flex gap-3">
         <IconBadge icon={item.icon} tone={item.urgent ? 'negative' : 'neutral'} />
         <div className="min-w-0 flex-1">
@@ -221,7 +224,7 @@ function ItemCard({ item, onLater }: { item: Item; onLater?: () => void }) {
         <div className="min-w-0 grow">{item.body}</div>
         {onLater && <button className="link tap ink-2 min-h-11 min-w-11 text-small font-medium" onClick={onLater}>Later</button>}
       </div>
-    </Card>
+    </div>
   )
 }
 

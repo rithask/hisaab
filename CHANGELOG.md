@@ -13,6 +13,8 @@ must do when upgrading (marked **Upgrade:**).
 - Open Bill history on a credit card to see one statement per month. Matching alerts and PDFs never add another charge.
 
 ### Changed
+- Review cards keep a steady background. Saving forms show progress and prevent duplicate submissions.
+- Updated split balances and investment values highlight briefly. Desktop details ease into view.
 - Progress bars start at the current value and move as it changes. Net worth keeps range controls available while loading.
 - Activity keeps the first rows’ entrance animation and shows additional results immediately.
 - Full-width buttons shrink less when pressed. Reduce Motion keeps buttons at their normal size.

@@ -55,7 +55,7 @@ export function DetailPanel({
       onKeyDown={(event) => {
         if (event.key === 'Escape' && event.currentTarget.contains(event.target as Node)) onClose()
       }}
-      className="surface sticky top-5 max-h-[90dvh] min-w-0 self-start overflow-y-auto rounded-card px-5 pb-5"
+      className="anim-pop surface sticky top-5 max-h-[90dvh] min-w-0 self-start overflow-y-auto rounded-card px-5 pb-5"
     >
       <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-2 bg-surface py-3">
         <h2 className="min-w-0 break-words text-title font-semibold">{title}</h2>

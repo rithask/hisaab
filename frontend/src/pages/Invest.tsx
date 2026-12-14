@@ -11,6 +11,7 @@ import {
   Badge,
   Button,
   Card,
+  ChangedValue,
   cx,
   Empty,
   ErrorText,
@@ -71,7 +72,10 @@ export default function Invest() {
               <IconButton
                 icon={ArrowsClockwise}
                 label={refresh.isPending ? 'Refreshing…' : 'Refresh prices'}
-                onClick={() => refresh.mutate(undefined)}
+                onClick={() => {
+                  setMsg(null)
+                  refresh.mutate(undefined)
+                }}
                 disabled={refresh.isPending}
                 spinning={refresh.isPending}
               />
@@ -252,7 +256,9 @@ function HoldingList({ items, onPick, color }: { items: Holding[]; onPick: (h: H
               </span>
             </span>
             <span className="shrink-0 text-right">
-              <span className="tabular block text-body font-semibold">{money0(h.currentValue ?? h.invested)}</span>
+              <span className="tabular block text-body font-semibold">
+                <ChangedValue value={h.currentValue ?? h.invested}>{money0(h.currentValue ?? h.invested)}</ChangedValue>
+              </span>
               {h.pnl != null ? (
                 <span className={cx('tabular block text-caption font-semibold', up ? 'text-positive' : 'text-negative')}>
                   {up ? '+' : '−'}
