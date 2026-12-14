@@ -365,7 +365,7 @@ function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps,
       }
       if (event.key !== 'Tab') return
       const controls = Array.from(dialog.querySelectorAll<HTMLElement>('button, input, textarea, select, a[href], [tabindex]'))
-        .filter((element) => element.tabIndex >= 0 && !element.matches(':disabled') && element.getClientRects().length)
+        .filter((element) => element.tabIndex >= 0 && !element.closest('[inert]') && !element.matches(':disabled') && element.getClientRects().length)
       const first = controls[0]
       const last = controls.at(-1)
       const atEdge = document.activeElement === (event.shiftKey ? first : last)
@@ -948,17 +948,23 @@ export function Confirm({ ask, yes, onYes, busy, className, children }: { ask: R
 export function Fold({ open, children }: { open: boolean; children: ReactNode }) {
   return (
     <AnimatePresence initial={false}>
-      {open && (
-        // Clipped only while it moves, so focus rings inside aren't cut off once it's open.
-        <motion.div
-          initial={{ height: 0, opacity: 0, overflow: 'hidden' }}
-          animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
-          exit={{ height: 0, opacity: 0, overflow: 'hidden' }}
-          transition={BASE}
-        >
-          {children}
-        </motion.div>
-      )}
+      {open && <FoldContent>{children}</FoldContent>}
     </AnimatePresence>
+  )
+}
+
+/** Keep the exit visible without letting focus move into the closing fields. */
+function FoldContent({ children }: { children: ReactNode }) {
+  const present = useIsPresent()
+  return (
+    <motion.div
+      inert={!present}
+      initial={{ height: 0, opacity: 0, overflow: 'hidden' }}
+      animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
+      exit={{ height: 0, opacity: 0, overflow: 'hidden' }}
+      transition={BASE}
+    >
+      {children}
+    </motion.div>
   )
 }
