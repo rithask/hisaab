@@ -184,7 +184,7 @@ export default function ToCheck({ d }: { d: Dashboard }) {
         </Card>
       )}
       {loading ? (
-        <Card className="h-[148px] animate-pulse">{null}</Card>
+        <Card className="h-[148px] motion-safe:animate-pulse">{null}</Card>
       ) : !shown && failed.length ? null : !shown ? (
         <Card className="flex items-center gap-3 p-4">
           <CheckCircle size={22} weight="fill" className="text-positive" />
