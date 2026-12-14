@@ -26,6 +26,17 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: hisaab_test
+          POSTGRES_PASSWORD: ephemeral-test-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hisaab_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -38,7 +49,13 @@ jobs:
 
       - name: Backend tests
         working-directory: backend
-        run: ./mvnw -B -q test
+        env:
+          TZ: UTC
+          DB_USERNAME: postgres
+          DB_PASSWORD: ephemeral-test-only
+          APP_PASSWORD: ephemeral-test-only
+          HISAAB_TEST_DB_URL: jdbc:postgresql://localhost:${{ job.services.postgres.ports[5432] }}/hisaab_test
+        run: ./mvnw -B -q -Dtest='*Test,*IT' test
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -52,6 +69,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
+          npm test
 
   image:
     name: Build image
