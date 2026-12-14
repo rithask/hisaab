@@ -16,7 +16,7 @@ import {
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { money, money0 } from '../format'
-import { QUICK, BASE, MOVE } from '../motion'
+import { QUICK, BASE, MOVE, SHEET_SLIDE } from '../motion'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -435,17 +435,20 @@ function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps,
       className="fixed inset-0 z-[60] flex flex-col justify-end"
       initial={reducedMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      exit={{ opacity: 0, transition: reducedMotion ? { duration: 0 } : SHEET_SLIDE.exit.transition }}
       transition={reducedMotion ? { duration: 0 } : QUICK}
     >
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative flex max-h-[85dvh] flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-dialog bg-surface px-5 pb-safe shadow-[var(--shadow-float)]">
+      <motion.div
+        {...(reducedMotion ? {} : SHEET_SLIDE)}
+        className="relative flex max-h-[85dvh] flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-dialog bg-surface px-5 pb-safe shadow-[var(--shadow-float)]"
+      >
         <div className="sticky top-0 z-20 -mx-5 bg-surface px-5">
           <div className="mx-auto mt-2 h-1 w-9 rounded-full bg-line-strong" aria-hidden />
           <SheetBar title={title} onClose={onClose} view={view} />
         </div>
         <div className="flex flex-col pb-3">{children}</div>
-      </div>
+      </motion.div>
     </motion.div>
   ) : (
     <motion.div

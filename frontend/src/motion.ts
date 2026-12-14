@@ -12,5 +12,13 @@ export const QUICK = { duration: 0.12, ease: EASE }
 /** 180ms: things appearing (windows, folds, notices). */
 export const BASE = { duration: 0.18, ease: EASE }
 
+/** Limit travel independently of sheet height. Ease away as the sheet fades out. */
+export const SHEET_SLIDE = {
+  initial: { transform: 'translateY(36px)' },
+  animate: { transform: 'translateY(0px)' },
+  transition: { ...BASE, ease: [0.22, 0.45, 0.32, 1] as const },
+  exit: { transform: 'translateY(36px)', transition: { ...QUICK, ease: 'easeInOut' as const } },
+}
+
 /** 250ms spring without bounce: things moving from one place to another (a switch's knob, the selected tab). */
 export const MOVE = { type: 'spring', duration: 0.25, bounce: 0 } as const

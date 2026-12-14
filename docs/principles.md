@@ -109,8 +109,8 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
   first load, search, filtering, refresh and pagination. Keep press feedback on the row the user touches.
 - Give a new destination one subtle 120ms opacity fade. Keep text in place and readable throughout.
   Skip the fade on direct loads, Back, Forward, same-page updates and when Reduce Motion is on.
-- Keep mobile bottom sheets anchored. Fade the sheet and backdrop together over 120ms with
-  no sliding or scaling. With Reduce Motion, show and dismiss them immediately.
+- Slide mobile bottom sheets up and down by 36px regardless of height. Keep the backdrop still.
+  Fade both together over 120ms. With Reduce Motion, show and dismiss them immediately.
 - Keep focus and scroll locking with the top sheet through its exit. Ignore repeat dismissals.
   Restore focus to the opener only after closing, without taking focus from a newer sheet.
 - Use a preview and See all for financial lists. Show important facts directly. Use a named
