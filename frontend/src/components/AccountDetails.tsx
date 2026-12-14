@@ -57,16 +57,19 @@ function RecentActivity({ accountId, onOpen }: { accountId: number; onOpen: (tra
   const all = <Link className="link tap text-label font-semibold text-accent" to={'/transactions' + qs(filters)}>See all</Link>
   return (
     <Section title="Recent activity" action={all}>
-      {recent.isLoading && <Skeleton className="h-16" />}
-      <ErrorText error={recent.error} />
-      {recent.data?.items.length === 0 && <p className="ink-2 text-label">No transactions yet</p>}
-      {!!recent.data?.items.length && (
-        <List>
-          {recent.data.items.map((transaction) => (
-            <TxnRow key={transaction.id} t={transaction} showDate onClick={() => onOpen(transaction)} />
-          ))}
-        </List>
-      )}
+      {/* Reserve the three-row preview so the centred dialog stays put as data arrives. */}
+      <div className="sm:min-h-56">
+        {recent.isLoading && <Skeleton className="h-16 sm:h-56" />}
+        <ErrorText error={recent.error} />
+        {recent.data?.items.length === 0 && <p className="ink-2 text-label">No transactions yet</p>}
+        {!!recent.data?.items.length && (
+          <List>
+            {recent.data.items.map((transaction) => (
+              <TxnRow key={transaction.id} t={transaction} showDate onClick={() => onOpen(transaction)} />
+            ))}
+          </List>
+        )}
+      </div>
     </Section>
   )
 }

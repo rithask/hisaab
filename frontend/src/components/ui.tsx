@@ -16,7 +16,7 @@ import {
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { money, money0 } from '../format'
-import { QUICK, BASE, MOVE, SHEET_SLIDE } from '../motion'
+import { QUICK, BASE, MOVE, DIALOG_FADE, SHEET_SLIDE } from '../motion'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -405,15 +405,17 @@ function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps,
   }
 
   return wide ? (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-6" {...dialogProps} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}>
-      <Dim onClose={onClose} />
-      <motion.div
-        className="relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-dialog bg-surface px-5 pb-6 shadow-[var(--shadow-float)]"
-        initial={{ opacity: 0, y: 16, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 8, scale: 0.98, transition: QUICK }}
-        transition={BASE}
-      >
+    <motion.div
+      {...dialogProps}
+      {...(reducedMotion ? {} : DIALOG_FADE)}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-[60] flex items-center justify-center p-6"
+    >
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-dialog bg-surface px-5 pb-6 shadow-[var(--shadow-float)]">
         <div className="sticky top-0 z-20 -mx-5 mb-3 rounded-t-dialog bg-surface px-5 pb-2 pt-4">
           <div className="flex items-center justify-between">
             <h3 className="text-subheading font-semibold">{title}</h3>
@@ -423,8 +425,8 @@ function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps,
           </div>
         </div>
         <div className="flex flex-1 flex-col">{children}</div>
-      </motion.div>
-    </div>
+      </div>
+    </motion.div>
   ) : half ? (
     <motion.div
       {...dialogProps}
@@ -468,20 +470,6 @@ function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps,
       {/* fills the rest of the screen, so a form can keep its button at the bottom (mt-auto) */}
       <div className="flex flex-1 flex-col">{children}</div>
     </motion.div>
-  )
-}
-
-/** The desktop backdrop fades independently of the moving dialog. */
-function Dim({ onClose }: { onClose: () => void }) {
-  return (
-    <motion.div
-      className="absolute inset-0 bg-black/40"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: QUICK }}
-      transition={BASE}
-      onClick={onClose}
-    />
   )
 }
 
