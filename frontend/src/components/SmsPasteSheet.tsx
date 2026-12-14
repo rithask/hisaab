@@ -1,5 +1,5 @@
 import { ArrowDownLeft, ArrowUpRight, CheckCircle, Copy, WarningCircle } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, type SmsResult } from '../api'
 import { money } from '../format'
 import { useMoneyMutation } from '../hooks'
@@ -13,7 +13,10 @@ export default function SmsPasteSheet({ open, onClose, initialText }: { open: bo
   const send = useMoneyMutation('ledger', () => api<SmsResult>('/sms', { body: { text, sender: sender.trim() || undefined } }))
   const close = () => {
     onClose()
-    setTimeout(() => (send.reset(), setText(''), setSender('')), 200)
+    // Sheet keeps the exiting content mounted. A delayed reset could clear a newly opened draft.
+    send.reset()
+    setText('')
+    setSender('')
   }
   const r = send.data
 
@@ -97,24 +100,27 @@ function Detail({ k, v }: { k: string; v: string }) {
 }
 
 export function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
-  const [done, setDone] = useState(false)
+  const [copiedAt, setCopiedAt] = useState<number>()
+  useEffect(() => {
+    if (copiedAt == null) return
+    const timer = window.setTimeout(() => setCopiedAt(undefined), 1500)
+    return () => window.clearTimeout(timer)
+  }, [copiedAt])
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopiedAt(Date.now())
+    } catch {
+      // On plain HTTP the browser may only allow a manual copy.
+      setCopiedAt(undefined)
+      window.prompt('Copy this:', value)
+    }
+  }
+
   return (
-    <Button
-      size="sm"
-      variant="secondary"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value)
-        } catch {
-          // Clipboard API needs HTTPS on phones; fall back to a selectable prompt.
-          window.prompt('Copy this:', value)
-        }
-        setDone(true)
-        setTimeout(() => setDone(false), 1500)
-      }}
-    >
-      <Copy size={14} /> {done ? 'Copied' : label}
+    <Button type="button" size="sm" variant="secondary" onClick={copy} aria-live="polite">
+      {copiedAt == null ? <><Copy size={14} /> {label}</> : <><CheckCircle size={14} /> Copied</>}
     </Button>
   )
 }
-
