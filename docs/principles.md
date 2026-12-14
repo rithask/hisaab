@@ -109,6 +109,8 @@ The tokens and the short form of these rules are at the top of `frontend/src/ind
   first load, search, filtering, refresh and pagination. Keep press feedback on the row the user touches.
 - Give a new destination one subtle 120ms opacity fade. Keep text in place and readable throughout.
   Skip the fade on direct loads, Back, Forward, same-page updates and when Reduce Motion is on.
+- Keep focus and scroll locking with the top sheet through its exit. Ignore repeat dismissals.
+  Restore focus to the opener only after closing, without taking focus from a newer sheet.
 - Use a preview and See all for financial lists. Show important facts directly. Use a named
   sheet for secondary actions, setup and history. Use a labelled Info button for explanations.
   Avoid native disclosure triangles, accordion headings and rows that look like fake categories.

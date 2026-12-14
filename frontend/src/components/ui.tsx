@@ -1,5 +1,5 @@
 import { Info, CaretDown, CaretLeft, CaretRight, Check, MagnifyingGlass, X, type Icon as PhIcon } from '@phosphor-icons/react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useIsPresent } from 'motion/react'
 import {
   useEffect,
   useId,
@@ -302,7 +302,16 @@ export function HistoryButton({ label, count, onClick }: { label: string; count:
   )
 }
 
-const openSheets: object[] = []
+type SheetProps = {
+  open: boolean
+  onClose: () => void
+  title: string
+  children: ReactNode
+  half?: boolean
+  view?: boolean
+}
+
+const openSheets: { dialog: HTMLElement; trigger: Element | null }[] = []
 let originalOverflow = ''
 
 /**
@@ -312,24 +321,42 @@ let originalOverflow = ''
  * - a short choice or short form (`half`) rises from the bottom only as tall as it needs, over the dimmed page.
  * Escape, Cancel, Done and a tap on the dimmed page close it.
  */
-export function Sheet({ open, onClose, title, children, half, view }: { open: boolean; onClose: () => void; title: string; children: ReactNode; half?: boolean; view?: boolean }) {
+export function Sheet({ open, ...props }: SheetProps) {
+  if (typeof document === 'undefined') return null
+  return createPortal(
+    <AnimatePresence>{open && <SheetContent {...props} />}</AnimatePresence>,
+    document.body,
+  )
+}
+
+/** AnimatePresence keeps this component mounted until its last exit animation finishes. */
+function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps, 'open'>) {
+  const present = useIsPresent()
   const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches
 
   const dialogRef = useRef<HTMLDivElement>(null)
-  const closeRef = useRef(onClose)
-  closeRef.current = onClose
-  useEffect(() => {
-    if (!open) return
-    const me = {}
-    openSheets.push(me)
+  const closeRef = useRef<SheetProps['onClose'] | null>(onClose)
+  closeRef.current = present ? onClose : null
+
+  useLayoutEffect(() => {
     const dialog = dialogRef.current
-    const previous = document.activeElement
-    if (!dialog?.contains(previous)) dialog?.focus({ preventScroll: true })
+    if (!dialog) return
+    const sheet = { dialog, trigger: document.activeElement }
+    openSheets.push(sheet)
+    if (!dialog.contains(sheet.trigger)) dialog.focus({ preventScroll: true })
 
     // A picker can open over another sheet. Only the top sheet owns keyboard navigation.
     const onKey = (event: KeyboardEvent) => {
-      if (openSheets.at(-1) !== me || !dialog || event.defaultPrevented) return
-      if (event.key === 'Escape') closeRef.current()
+      if (openSheets.at(-1) !== sheet || event.defaultPrevented) return
+      if (!closeRef.current) {
+        if (event.key === 'Tab' || event.key === 'Escape') event.preventDefault()
+        return
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        closeRef.current()
+        return
+      }
       if (event.key !== 'Tab') return
       const controls = Array.from(dialog.querySelectorAll<HTMLElement>('button, input, textarea, select, a[href], [tabindex]'))
         .filter((element) => element.tabIndex >= 0 && !element.matches(':disabled') && element.getClientRects().length)
@@ -346,76 +373,92 @@ export function Sheet({ open, onClose, title, children, half, view }: { open: bo
     if (openSheets.length === 1) originalOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
-      openSheets.splice(openSheets.indexOf(me), 1)
       document.removeEventListener('keydown', onKey)
+      const index = openSheets.indexOf(sheet)
+      const successor = openSheets[index + 1]
+      openSheets.splice(index, 1)
       if (!openSheets.length) document.body.style.overflow = originalOverflow
-      if (previous instanceof HTMLElement && !dialog?.contains(previous)) previous.focus({ preventScroll: true })
-    }
-  }, [open])
 
-  if (typeof document === 'undefined') return null
-  return createPortal(
-    <AnimatePresence>
-      {open &&
-        (wide ? (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-6" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}>
-            <Dim onClose={onClose} />
-            <motion.div
-              className="relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-dialog bg-surface px-5 pb-6 shadow-[var(--shadow-float)]"
-              initial={{ opacity: 0, y: 16, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.98, transition: QUICK }}
-              transition={BASE}
-            >
-              <div className="sticky top-0 z-20 -mx-5 mb-3 rounded-t-dialog bg-surface px-5 pb-2 pt-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-subheading font-semibold">{title}</h3>
-                  <button type="button" onClick={onClose} className="pressable tap flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-ink-2 hover:text-ink" aria-label="Close">
-                    <X size={15} weight="bold" />
-                  </button>
-                </div>
-              </div>
-              <div className="flex flex-1 flex-col">{children}</div>
-            </motion.div>
+      // A new sheet may have opened from this one during its exit.
+      if (successor) {
+        if (dialog.contains(successor.trigger)) successor.trigger = sheet.trigger
+        return
+      }
+      const trigger = sheet.trigger
+      const parent = openSheets.at(-1)?.dialog
+      if (trigger instanceof HTMLElement && trigger.isConnected && !dialog.contains(trigger)
+          && (!parent || parent.contains(trigger))) {
+        trigger.focus({ preventScroll: true })
+      } else {
+        parent?.focus({ preventScroll: true })
+      }
+    }
+  }, [])
+
+  const dialogProps = {
+    ref: dialogRef,
+    onClickCapture: present ? undefined : (event: React.MouseEvent) => {
+      event.preventDefault()
+      event.stopPropagation()
+    },
+  }
+
+  return wide ? (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-6" {...dialogProps} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}>
+      <Dim onClose={onClose} />
+      <motion.div
+        className="relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-dialog bg-surface px-5 pb-6 shadow-[var(--shadow-float)]"
+        initial={{ opacity: 0, y: 16, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 8, scale: 0.98, transition: QUICK }}
+        transition={BASE}
+      >
+        <div className="sticky top-0 z-20 -mx-5 mb-3 rounded-t-dialog bg-surface px-5 pb-2 pt-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-subheading font-semibold">{title}</h3>
+            <button type="button" onClick={onClose} className="pressable tap flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-ink-2 hover:text-ink" aria-label="Close">
+              <X size={15} weight="bold" />
+            </button>
           </div>
-        ) : half ? (
-          <div className="fixed inset-0 z-[60] flex flex-col justify-end" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}>
-            <Dim onClose={onClose} />
-            <motion.div
-              className="relative flex max-h-[85dvh] flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-dialog bg-surface px-5 pb-safe shadow-[var(--shadow-float)]"
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%', transition: QUICK }}
-              transition={MOVE}
-            >
-              <div className="sticky top-0 z-20 -mx-5 bg-surface px-5">
-                <div className="mx-auto mt-2 h-1 w-9 rounded-full bg-line-strong" aria-hidden />
-                <SheetBar title={title} onClose={onClose} view={view} />
-              </div>
-              <div className="flex flex-col pb-3">{children}</div>
-            </motion.div>
-          </div>
-        ) : (
-          <motion.div
-            ref={dialogRef} tabIndex={-1} role="dialog"
-            aria-modal="true"
-            aria-label={title}
-            className="fixed inset-0 z-[60] flex flex-col overflow-y-auto overflow-x-hidden overscroll-contain bg-surface px-5 pb-safe"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8, transition: QUICK }}
-            transition={BASE}
-          >
-            {/* kept in view while the window scrolls */}
-            <div className="sticky top-0 z-20 -mx-5 bg-surface px-5 pt-[max(env(safe-area-inset-top),0.5rem)]">
-              <SheetBar title={title} onClose={onClose} view={view} />
-            </div>
-            {/* fills the rest of the screen, so a form can keep its button at the bottom (mt-auto) */}
-            <div className="flex flex-1 flex-col">{children}</div>
-          </motion.div>
-        ))}
-    </AnimatePresence>,
-    document.body,
+        </div>
+        <div className="flex flex-1 flex-col">{children}</div>
+      </motion.div>
+    </div>
+  ) : half ? (
+    <div className="fixed inset-0 z-[60] flex flex-col justify-end" {...dialogProps} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}>
+      <Dim onClose={onClose} />
+      <motion.div
+        className="relative flex max-h-[85dvh] flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-dialog bg-surface px-5 pb-safe shadow-[var(--shadow-float)]"
+        initial={{ y: '100%' }}
+        animate={{ y: 0 }}
+        exit={{ y: '100%', transition: QUICK }}
+        transition={MOVE}
+      >
+        <div className="sticky top-0 z-20 -mx-5 bg-surface px-5">
+          <div className="mx-auto mt-2 h-1 w-9 rounded-full bg-line-strong" aria-hidden />
+          <SheetBar title={title} onClose={onClose} view={view} />
+        </div>
+        <div className="flex flex-col pb-3">{children}</div>
+      </motion.div>
+    </div>
+  ) : (
+    <motion.div
+      {...dialogProps} tabIndex={-1} role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-[60] flex flex-col overflow-y-auto overflow-x-hidden overscroll-contain bg-surface px-5 pb-safe"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8, transition: QUICK }}
+      transition={BASE}
+    >
+      {/* kept in view while the window scrolls */}
+      <div className="sticky top-0 z-20 -mx-5 bg-surface px-5 pt-[max(env(safe-area-inset-top),0.5rem)]">
+        <SheetBar title={title} onClose={onClose} view={view} />
+      </div>
+      {/* fills the rest of the screen, so a form can keep its button at the bottom (mt-auto) */}
+      <div className="flex flex-1 flex-col">{children}</div>
+    </motion.div>
   )
 }
 
