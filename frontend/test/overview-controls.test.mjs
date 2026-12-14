@@ -17,6 +17,8 @@ test('each view can be selected and only one is marked active', () => {
     assert.equal(html.match(/aria-pressed="true"/g)?.length, 1)
     assert.equal(html.match(/aria-pressed="false"/g)?.length, 2)
     const selected = html.split('</button>').find(button => button.includes('aria-pressed="true"'))
+    // The sliding highlight must never intercept taps on the options it crosses.
+    assert.match(selected, /<span class="[^"]*pointer-events-none\b/)
     assert.ok(selected.endsWith(value + '</span>'))
   }
 })

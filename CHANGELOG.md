@@ -13,6 +13,7 @@ must do when upgrading (marked **Upgrade:**).
 - Open Bill history on a credit card to see one statement per month. Matching alerts and PDFs never add another charge.
 
 ### Changed
+- Quick taps on segmented controls now select the option under your finger while the highlight moves.
 - On desktop, keyboard focus returns to the date field after choosing a date, clearing it or pressing Escape.
 - The To review card stays still while loading when Reduce Motion is enabled.
 - Centred dialogs open and close instantly with Reduce Motion enabled.

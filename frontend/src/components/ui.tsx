@@ -246,7 +246,7 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
           onClick={() => onChange(o.value)}
           className={cx('tap min-h-9 rounded-full wrap-anywhere text-small font-semibold transition-[color,opacity] duration-quick active:opacity-60', o.value === value ? 'text-ink' : 'text-ink-2 hover:text-ink')}
         >
-          {o.value === value && <motion.span layoutId={`seg-${id}`} transition={MOVE} className="absolute inset-0 rounded-full bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.1)] dark:bg-white/12" />}
+          {o.value === value && <motion.span layoutId={`seg-${id}`} transition={MOVE} className="pointer-events-none absolute inset-0 rounded-full bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.1)] dark:bg-white/12" />}
           <span className="relative">{o.label}</span>
         </button>
       ))}
