@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Users } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { api, type Split, type Txn } from '../api'
+import { splitParticipants } from '../people'
 import { money } from '../format'
 import { useMoneyMutation, usePeople } from '../hooks'
 import { NOT_SHARED, outcomeOf, rememberShared, SharedPicker, type Shared } from './SharedPicker'
@@ -37,6 +38,7 @@ export function SplitEditor({ txn }: { txn: Txn }) {
   const has = (s?.shares.length ?? 0) > 0
   if (!s) return null
   const lent = has && s.myShare === 0
+  const participants = splitParticipants(people.data ?? [], s.shares.map(share => share.personId))
 
   return (
     <>
@@ -70,7 +72,7 @@ export function SplitEditor({ txn }: { txn: Txn }) {
         </MoreRow>
       )}
       <Sheet half open={editing} onClose={() => setEditing(false)} title={`Split ${money(txn.amount)}`}>
-        <SharedPicker total={txn.amount} value={shared} onChange={setShared} people={people.data ?? []} fixedPayer />
+        <SharedPicker total={txn.amount} value={shared} onChange={setShared} people={participants} fixedPayer />
         <div className="space-y-3 pt-6">
           <ErrorText error={save.error} />
           {outcome.kind === 'none' && has ? (

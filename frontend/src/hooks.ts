@@ -1,3 +1,4 @@
+import { splitParticipants } from './people'
 import { monthKey } from './format'
 import { needsRefresh, type Change } from './invalidate'
 import { useSearchParams } from 'react-router-dom'
@@ -14,7 +15,7 @@ export const useCategories = () => useQuery({ queryKey: ['categories'], queryFn:
 export const usePeople = (includeArchived = false) => useQuery({
   queryKey: ['people'],
   queryFn: () => api<Person[]>('/people'),
-  select: (people) => includeArchived ? people : people.filter(person => !person.archived || person.outstanding !== 0),
+  select: (people) => includeArchived ? people : splitParticipants(people),
 })
 
 export function useMoneyMutation<TVars, TData = unknown>(change: Change, fn: (v: TVars) => Promise<TData>, onSuccess?: (d: TData, v: TVars) => void) {

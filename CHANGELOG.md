@@ -15,7 +15,7 @@ must do when upgrading (marked **Upgrade:**).
 ### Changed
 - Keep API tokens restricted when the last allowed account or category is deleted.
 - Reject invalid financial entries and prevent a payment from being linked to multiple transfers.
-- Archive settled people and restore them from Splits. Accounts and people with financial history cannot be deleted.
+- Archive settled people and restore them from Splits. Existing shares stay editable. Accounts and people with financial history cannot be deleted.
 
 **Upgrade:** Take a full backup before upgrading. To roll back, restore that backup with the previous image.
 

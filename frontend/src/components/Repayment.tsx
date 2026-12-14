@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUUpLeft, Check, HandCoins, X } from '@phosphor-icons/react'
+import { showInBalances } from '../people'
 import { useState } from 'react'
 import { api, type Person, type Settlement, type Txn } from '../api'
 import { money, firstName } from '../format'
@@ -15,7 +16,7 @@ export type Recorded = { settlement: Settlement; rememberedName?: string }
  */
 export function RepaymentRow({ txn }: { txn: Txn }) {
   const incoming = txn.direction === 'CREDIT'
-  const people = usePeople()
+  const people = usePeople(true)
   const linked = useQuery({ queryKey: ['repayments', txn.id], queryFn: () => api<Settlement[]>(`/transactions/${txn.id}/repayments`) })
   const [picking, setPicking] = useState(false)
   // the sender's name the app now knows the person by, after a link
@@ -28,9 +29,10 @@ export function RepaymentRow({ txn }: { txn: Txn }) {
   if (!linked.data || !people.data) return null
   const list = linked.data
   // Money out is only offered as a repayment when I owe someone; otherwise the question is noise.
-  const someoneToPay = people.data.some((p) => p.outstanding < 0)
+  const available = people.data.filter(showInBalances)
+  const someoneToPay = available.some((p) => p.outstanding < 0)
   if (list.length === 0 && !incoming && !someoneToPay) return null
-  if (list.length === 0 && people.data.length === 0) return null
+  if (list.length === 0 && available.length === 0) return null
 
   return (
     <div className="space-y-2">
@@ -69,7 +71,7 @@ export function RepaymentRow({ txn }: { txn: Txn }) {
       )}
       <ErrorText error={confirm.error ?? reject.error ?? undo.error} />
       <Sheet half open={picking} onClose={() => setPicking(false)} title={incoming ? 'Who paid you back?' : 'Who are you paying back?'}>
-        {picking && <LinkForm txn={txn} people={people.data} onDone={(r) => (setPicking(false), learnt(r))} />}
+        {picking && <LinkForm txn={txn} people={available} onDone={(r) => (setPicking(false), learnt(r))} />}
       </Sheet>
     </div>
   )
