@@ -14,7 +14,7 @@ must do when upgrading (marked **Upgrade:**).
 
 ### Changed
 - Keep pages in place when navigating. New destinations fade in briefly and Back returns immediately.
-- Open and dismiss mobile bottom sheets in sync with the dimmed background.
+- Mobile bottom sheets fade in place and open instantly with Reduce Motion.
 - Keep the page still while a dialog closes and return keyboard focus when it disappears.
 - Show list rows together when opening a screen, changing filters or loading more results.
 - Keep API tokens restricted when the last allowed account or category is deleted.
