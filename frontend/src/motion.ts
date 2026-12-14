@@ -12,5 +12,11 @@ export const QUICK = { duration: 0.12, ease: EASE }
 /** 180ms: things appearing (windows, folds, notices). */
 export const BASE = { duration: 0.18, ease: EASE }
 
+/** A mobile bottom sheet and its backdrop share the same timing. */
+export const BOTTOM_SHEET = {
+  enter: { duration: 0.22, ease: EASE },
+  exit: { duration: 0.16, ease: EASE },
+}
+
 /** 250ms spring without bounce: things moving from one place to another (a switch's knob, the selected tab). */
 export const MOVE = { type: 'spring', duration: 0.25, bounce: 0 } as const

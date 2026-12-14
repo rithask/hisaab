@@ -1,5 +1,5 @@
 import { Info, CaretDown, CaretLeft, CaretRight, Check, MagnifyingGlass, X, type Icon as PhIcon } from '@phosphor-icons/react'
-import { AnimatePresence, motion, useIsPresent } from 'motion/react'
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react'
 import {
   useEffect,
   useId,
@@ -16,7 +16,7 @@ import {
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { money, money0 } from '../format'
-import { QUICK, BASE, MOVE } from '../motion'
+import { QUICK, BASE, MOVE, BOTTOM_SHEET } from '../motion'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -332,6 +332,9 @@ export function Sheet({ open, ...props }: SheetProps) {
 /** AnimatePresence keeps this component mounted until its last exit animation finishes. */
 function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps, 'open'>) {
   const present = useIsPresent()
+  const reducedMotion = useReducedMotion()
+  const timing = reducedMotion ? { enter: QUICK, exit: QUICK } : BOTTOM_SHEET
+  const hidden = reducedMotion ? { opacity: 0 } : { y: '100%' }
   const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches
 
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -426,13 +429,13 @@ function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps,
     </div>
   ) : half ? (
     <div className="fixed inset-0 z-[60] flex flex-col justify-end" {...dialogProps} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}>
-      <Dim onClose={onClose} />
+      <Dim onClose={onClose} timing={timing} />
       <motion.div
         className="relative flex max-h-[85dvh] flex-col overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-dialog bg-surface px-5 pb-safe shadow-[var(--shadow-float)]"
-        initial={{ y: '100%' }}
-        animate={{ y: 0 }}
-        exit={{ y: '100%', transition: QUICK }}
-        transition={MOVE}
+        initial={hidden}
+        animate={reducedMotion ? { opacity: 1 } : { y: '0%' }}
+        exit={{ ...hidden, transition: timing.exit }}
+        transition={timing.enter}
       >
         <div className="sticky top-0 z-20 -mx-5 bg-surface px-5">
           <div className="mx-auto mt-2 h-1 w-9 rounded-full bg-line-strong" aria-hidden />
@@ -463,8 +466,17 @@ function SheetContent({ onClose, title, children, half, view }: Omit<SheetProps,
 }
 
 /** The dimmed page behind a dialog or a half sheet; a tap on it closes the window. */
-function Dim({ onClose }: { onClose: () => void }) {
-  return <motion.div className="absolute inset-0 bg-black/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: QUICK }} transition={BASE} onClick={onClose} />
+function Dim({ onClose, timing = { enter: BASE, exit: QUICK } }: { onClose: () => void; timing?: typeof BOTTOM_SHEET }) {
+  return (
+    <motion.div
+      className="absolute inset-0 bg-black/40"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: timing.exit }}
+      transition={timing.enter}
+      onClick={onClose}
+    />
+  )
 }
 
 /** A phone sheet's top bar: Cancel on the left (or Done on the right, for a view) and the title between. */
