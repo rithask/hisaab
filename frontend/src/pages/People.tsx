@@ -1,4 +1,5 @@
 import { CaretRight, HandCoins, UserPlus, Users } from '@phosphor-icons/react'
+import { showInBalances } from '../people'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type Person } from '../api'
@@ -65,7 +66,7 @@ export default function People({ compact = false }: { compact?: boolean }) {
   const archived = (people.data ?? []).filter(person => person.archived && !person.outstanding)
   const [settledOpen, setSettledOpen] = useExpansion('settled')
   const [adding, setAdding] = useState(false)
-  const list = (people.data ?? []).filter(person => !person.archived || person.outstanding !== 0).sort((a, b) => Math.abs(b.outstanding) - Math.abs(a.outstanding))
+  const list = (people.data ?? []).filter(showInBalances).sort((a, b) => Math.abs(b.outstanding) - Math.abs(a.outstanding))
   const groups = [
     { label: 'You owe', people: list.filter((person) => person.outstanding < 0), tone: 'text-negative' },
     { label: 'Owed to you', people: list.filter((person) => person.outstanding > 0), tone: 'text-positive' },

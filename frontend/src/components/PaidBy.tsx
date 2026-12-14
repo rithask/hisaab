@@ -2,6 +2,7 @@ import { Users } from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { api, type Person, type Txn } from '../api'
 import { fromLocalInput, money, toLocalInput } from '../format'
+import { splitParticipants } from '../people'
 import { useCategories, useMoneyMutation, usePeople } from '../hooks'
 import { categoryIcon } from '../icons'
 import { DateTimePicker } from './DatePicker'
@@ -58,7 +59,8 @@ export function PersonPicker({ people, value, onChange }: { people: Person[]; va
  * transaction's current values are filled in.
  */
 export function PaidByForm({ person, txn, onDone }: { person?: Person; txn?: Txn; onDone: () => void }) {
-  const people = usePeople()
+  const people = usePeople(true)
+  const participants = splitParticipants(people.data ?? [], txn?.paidBy ? [txn.paidBy.id] : [])
   const cats = useCategories()
   const [total, setTotal] = useState(txn?.paidTotal != null ? String(txn.paidTotal) : '')
   // Who it's split between: me and them by default (half each); an edited one starts as it was saved.
@@ -80,7 +82,7 @@ export function PaidByForm({ person, txn, onDone }: { person?: Person; txn?: Txn
   const personId = shared.payer === 'me' ? '' : shared.payer
   const outcome = outcomeOf(value, shared)
   const share = outcome.kind === 'paidBy' ? outcome.share : 0
-  const who = (people.data ?? []).find((p) => p.id === personId)
+  const who = participants.find((p) => p.id === personId)
   const valid = personId !== '' && value > 0 && outcome.kind === 'paidBy' && !outcome.problem
   const body = { personId, total: value, share, categoryId: categoryId || null, where, occurredAt: fromLocalInput(when), notes }
   const save = useMoneyMutation('ledger',
@@ -99,14 +101,14 @@ export function PaidByForm({ person, txn, onDone }: { person?: Person; txn?: Txn
     >
       {!person && (
         <Group label="Who paid">
-          <PersonPicker people={people.data ?? []} value={personId} onChange={(id) => setShared((s) => withPayer(s, id))} />
+          <PersonPicker people={participants} value={personId} onChange={(id) => setShared((s) => withPayer(s, id))} />
         </Group>
       )}
       <Group label="What they paid">
         <Input autoFocus={!txn} inputMode="decimal" placeholder="₹" value={total} onChange={(e) => setTotal(e.target.value.replace(/[^\d.]/g, ''))} aria-label="What they paid" className="text-title" />
       </Group>
       {personId !== '' && (
-        <SharedPicker total={value} value={shared} onChange={setShared} people={people.data ?? []} fixedPayer />
+        <SharedPicker total={value} value={shared} onChange={setShared} people={participants} fixedPayer />
       )}
       <Group label="Category">
         <div className="flex flex-wrap gap-2">

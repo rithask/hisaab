@@ -70,6 +70,7 @@ export default function PersonDetail() {
   if (!d.data) return <PageSkeleton />
   const { person: p, shares, settlements, paidForMe } = d.data
   const first = firstName(p.name)
+  const hasHistory = shares.length > 0 || paidForMe.length > 0 || settlements.length > 0
 
   const lines: Line[] = [
     ...shares.map((s) => ({
@@ -200,7 +201,7 @@ export default function PersonDetail() {
           <Button variant="secondary" className="mt-8 w-full" disabled={archive.isPending} onClick={() => archive.mutate(false)}>
             Unarchive
           </Button>
-        ) : shares.length || paidForMe.length || settlements.length ? (
+        ) : hasHistory ? (
           v === 0 && (
             <Confirm ask="Hide this person and keep their history?" yes="Archive" busy={archive.isPending} onYes={() => archive.mutate(true)}>
               {(ask) => <Button variant="secondary" className="mt-8 w-full" onClick={ask}>Archive person</Button>}
