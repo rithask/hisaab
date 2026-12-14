@@ -9,6 +9,8 @@ must do when upgrading (marked **Upgrade:**).
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-14
+
 ### Changed
 - Show when a refresh returns no prices.
 - Start Home data and display code together after sign-in. Opening another screen skips Home code.
