@@ -14,10 +14,9 @@ must do when upgrading (marked **Upgrade:**).
 
 ### Changed
 - Centred dialogs open and close instantly with Reduce Motion enabled.
-- Skip the page entrance animation when Reduce Motion is enabled.
+- Skip page and list entrance animations when Reduce Motion is enabled.
 - Mobile bottom sheets slide a short distance as they fade and open instantly with Reduce Motion.
 - Keep the page still while a dialog closes and return keyboard focus when it disappears.
-- Show list rows together when opening a screen, changing filters or loading more results.
 - Keep API tokens restricted when the last allowed account or category is deleted.
 - Reject invalid financial entries and prevent a payment from being linked to multiple transfers.
 - Archive settled people and restore them from Splits. Existing shares stay editable. Accounts and people with financial history cannot be deleted.
