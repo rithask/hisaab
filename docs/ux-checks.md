@@ -40,6 +40,8 @@ due and paying the bank. Hisaab only records payments.
   and lakh amounts. Check text bounds separately from the extended tap area.
 - Navigate with Tab and Shift+Tab. Escape closes the top sheet. Verify the keyboard leaves the
   submit action reachable and Back restores the list position.
+- Close a nested sheet with Escape twice in quick succession. The parent should stay open and
+  scroll should remain locked until the final sheet disappears. Check focus after switching sheets.
 - Simulate slow requests, offline saving and a failed response. Check inline feedback and retries.
 - Compare untouched rows with the baseline. Verify changed totals against the expected differences.
 
