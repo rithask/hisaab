@@ -1,11 +1,11 @@
 import { ArrowsLeftRight, Bank, ChartBar, ChartLineUp, DotsThreeCircle, FileText, GearSix, House, Plus, Repeat, Target, Users, type Icon as PhIcon } from '@phosphor-icons/react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useOutletContext, useLocation, useNavigationType } from 'react-router-dom'
 import type { Feature } from '../api'
 import { useSettings } from '../hooks'
 import { useOnline } from '../pwa'
-import { MOVE, QUICK } from '../motion'
+import { MOVE } from '../motion'
 import { AddTxnSheet } from './TxnSheet'
 import { cx, IconButton, PageSkeleton } from './ui'
 
@@ -46,9 +46,7 @@ export const shown = (i: (typeof secondary)[number], f: Partial<Record<Feature, 
  */
 export default function Layout() {
   const { pathname } = useLocation()
-  const navigation = useNavigationType()
-  const reducedMotion = useReducedMotion()
-  usePageScroll(pathname, navigation)
+  usePageScroll(pathname)
   // The home-screen shortcut "Add transaction" opens /?add.
   const [adding, setAdding] = useState(() => new URLSearchParams(window.location.search).has('add'))
   useEffect(() => {
@@ -87,22 +85,16 @@ export default function Layout() {
           </span>
         </div>
       )}
-      {/* Only a new destination mounts a new main. Filter changes keep the same content in place. */}
-      <motion.main
-        key={pathname}
-        initial={navigation === 'PUSH' && !reducedMotion ? { opacity: 0.8 } : false}
-        animate={{ opacity: 1 }}
-        transition={QUICK}
-        className={cx(
-          'mx-auto min-w-0 w-full max-w-2xl px-4 pb-28 pt-[max(env(safe-area-inset-top),1rem)] sm:px-6 lg:px-10 lg:pb-12 lg:pt-10',
-          ['/accounts', '/reports', '/repeating', '/invest', '/people', '/statements'].includes(pathname) || pathname.startsWith('/people/')
-            ? 'lg:max-w-5xl' : 'lg:max-w-3xl xl:has-[[data-detail]]:max-w-5xl',
-        )}
-      >
+      {/* Each page mounts fresh and plays its own short fade (see <Page>). */}
+      <main key={pathname} className={cx(
+        'mx-auto min-w-0 w-full max-w-2xl px-4 pb-28 pt-[max(env(safe-area-inset-top),1rem)] sm:px-6 lg:px-10 lg:pb-12 lg:pt-10',
+        ['/accounts', '/reports', '/repeating', '/invest', '/people', '/statements'].includes(pathname) || pathname.startsWith('/people/')
+          ? 'lg:max-w-5xl' : 'lg:max-w-3xl xl:has-[[data-detail]]:max-w-5xl',
+      )}>
         <Suspense fallback={<PageSkeleton />}>
           <Outlet context={add} />
         </Suspense>
-      </motion.main>
+      </main>
 
       {/* Phones and tablets, floating just above the home indicator: tab bar */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 pb-[max(calc(env(safe-area-inset-bottom)_-_0.5rem),0.75rem)] lg:hidden">
@@ -126,7 +118,8 @@ export function AddTransactionButton() {
 }
 
 /** Keep list positions within this session. Changing a filter or opening a sheet stays on the same page. */
-function usePageScroll(pathname: string, navigation: ReturnType<typeof useNavigationType>) {
+function usePageScroll(pathname: string) {
+  const navigation = useNavigationType()
   const positions = useRef(new Map<string, number>())
   const previousPage = useRef(pathname)
   useLayoutEffect(() => {

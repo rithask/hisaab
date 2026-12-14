@@ -20,9 +20,14 @@ import { QUICK, BASE, MOVE, BACKDROP_FADE, DIALOG_POP, SHEET_SLIDE } from '../mo
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
-/** Layout owns the route transition, including pages with nested content. */
+/** A new page rises slightly as it fades in. */
 export function Page({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={className}>{children}</div>
+  const reducedMotion = useReducedMotion()
+  return (
+    <motion.div initial={reducedMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={BASE} className={className}>
+      {children}
+    </motion.div>
+  )
 }
 
 /** Plain block (kept so pages can group content; no animation of its own). */
