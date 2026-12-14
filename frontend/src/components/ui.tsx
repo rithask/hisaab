@@ -784,52 +784,21 @@ export function PageSkeleton() {
   )
 }
 
-/** Thin horizontal meter that fills from zero. Pass `status` to colour by utilisation thresholds instead of the accent. */
+/** Show the current value on mount. Only subsequent changes move the fill. */
 export function Meter({ pct, color, status, className }: { pct: number; color?: string; status?: boolean; className?: string }) {
-  const reducedMotion = useReducedMotion()
   const percent = Math.max(0, Math.min(100, pct))
-  const width = `${percent}%`
-  const background = status ? statusColor(percent) : (color ?? 'var(--ink)')
+  const backgroundColor = status ? statusColor(percent) : (color ?? 'var(--ink)')
   return (
     <div className={cx('h-1.5 w-full overflow-hidden rounded-full bg-surface-2', className)}>
-      {reducedMotion ? (
-        <div className="h-full rounded-full transition-none" style={{ background, width }} />
-      ) : (
-        <motion.div className="h-full rounded-full" initial={{ width: 0 }} animate={{ width }} transition={MOVE} style={{ background }} />
-      )}
+      <div
+        className="h-full origin-left rounded-full transition-[transform,background-color] duration-base ease-standard motion-reduce:transition-none"
+        style={{ backgroundColor, transform: `scaleX(${percent / 100})` }}
+      />
     </div>
   )
 }
 
 export const statusColor = (pct: number) => (pct >= 75 ? 'var(--negative)' : pct >= 40 ? 'var(--attention)' : 'var(--positive)')
-
-/** Circular progress ring with a centred label. */
-export function Ring({ pct, size = 56, stroke = 6, color, children, track = 'var(--line-strong)' }: { pct: number; size?: number; stroke?: number; color?: string; children?: ReactNode; track?: string }) {
-  const r = (size - stroke) / 2
-  const c = 2 * Math.PI * r
-  const v = Math.max(0, Math.min(100, pct))
-  return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: track }} strokeWidth={stroke} />
-        <motion.circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={c}
-          initial={{ strokeDashoffset: c }}
-          animate={{ strokeDashoffset: c * (1 - v / 100) }}
-          transition={MOVE}
-          style={{ stroke: color ?? statusColor(v) }}
-        />
-      </svg>
-      <div className="absolute inset-0 flex items-center justify-center text-center">{children}</div>
-    </div>
-  )
-}
 
 export function Amount({ value, direction, className, muted }: { value: number; direction?: 'DEBIT' | 'CREDIT'; className?: string; muted?: boolean }) {
   const color = muted ? 'text-ink-3' : direction === 'CREDIT' ? 'text-positive' : ''

@@ -45,8 +45,8 @@ export function CategoryList({
               <span className="mt-1.5 flex items-center gap-2">
                 <span className="h-1 flex-1 overflow-hidden rounded-full bg-line-strong">
                   <span
-                    className="block h-full rounded-full transition-[width] duration-base ease-standard"
-                    style={{ width: `${(r.total / max) * 100}%`, background: kind === 'expense' ? 'var(--bar)' : 'var(--positive)' }}
+                    className="block h-full origin-left rounded-full transition-transform duration-base ease-standard motion-reduce:transition-none"
+                    style={{ transform: `scaleX(${r.total / max})`, background: kind === 'expense' ? 'var(--bar)' : 'var(--positive)' }}
                   />
                 </span>
                 <span className="tabular ink-3 w-8 text-right text-micro font-medium">{sum ? Math.round((r.total / sum) * 100) : 0}%</span>
@@ -200,11 +200,11 @@ export function PeriodBars({
             <span className="flex w-full flex-1 items-end">
               <span
                 className={cx(
-                  'block w-full rounded-t-[4px] rounded-b-[2px] transition-[height,opacity] duration-base ease-standard',
+                  'block h-full w-full origin-bottom rounded-t-[4px] rounded-b-[2px] transition-[transform,opacity] duration-base ease-standard motion-reduce:transition-none',
                   dim ? 'opacity-30 group-hover:opacity-60' : on ? 'opacity-100' : 'opacity-70 group-hover:opacity-100',
                 )}
                 style={{
-                  height: `${Math.max(it.value > 0 ? 4 : 2, (it.value / max) * 100)}%`,
+                  transform: `scaleY(${Math.max(it.value > 0 ? 0.04 : 0.02, it.value / max)})`,
                   background: it.value > 0 ? 'var(--c-expense)' : 'var(--line-strong)',
                 }}
               />
